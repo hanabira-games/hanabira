@@ -280,7 +280,7 @@ function badge(g,x,y,k,t,txt){g.fillStyle='#fbf6ee';g.strokeStyle=DARKER[t];g.li
 let G=null,mode=null,code='',board=new Map(),slots=new Map(),reg=()=>0,rot=0,sel=null,hover=null,busy=false,seenLog=0,canMove=true;
 let net=null,uid='';const peers=new Map();
 const cam={x:0,y:0,z:1};
-try{uid=localStorage.getItem('hb_uid')||'';if(!uid){uid='p'+Math.random().toString(36).slice(2,10);localStorage.setItem('hb_uid',uid)}}catch(e){uid='p'+Math.random().toString(36).slice(2,10)}
+try{uid=sessionStorage.getItem('hb_uid')||'';if(!uid){uid='p'+Math.random().toString(36).slice(2,10);sessionStorage.setItem('hb_uid',uid)}}catch(e){uid='p'+Math.random().toString(36).slice(2,10)}
 try{$('nm').value=localStorage.getItem('hb_name')||''}catch(e){}
 const myName=()=>($('nm').value.trim()||'Gast').slice(0,16);
 
