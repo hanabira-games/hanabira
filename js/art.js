@@ -55,6 +55,14 @@ function teahouse(g,x,y,k){
   g.strokeStyle='#2f2a2e';g.lineWidth=.8*k;g.beginPath();g.moveTo(x+w/2+2*k,y-h);g.lineTo(x+w/2+2*k,y-h+2*k);g.stroke();
   g.fillStyle='#e0533f';g.beginPath();g.ellipse(x+w/2+2*k,y-h+4.4*k,2*k,2.6*k,0,0,7);g.fill();
 }
+function heartMark(g,x,y,k){g.save();g.translate(x,y);g.fillStyle='rgba(255,250,240,.9)';g.beginPath();g.arc(0,0,11*k,0,7);g.fill();g.strokeStyle='#c8423a';g.lineWidth=1.6*k;g.stroke();
+  g.fillStyle='#c8423a';g.beginPath();g.moveTo(0,6*k);g.bezierCurveTo(-11*k,-1*k,-5*k,-10*k,0,-4*k);g.bezierCurveTo(5*k,-10*k,11*k,-1*k,0,6*k);g.fill();g.restore()}
+function dragon(g,x,y,k){g.save();g.translate(x,y);g.fillStyle='rgba(60,50,40,.18)';g.beginPath();g.ellipse(2*k,16*k,12*k,3*k,0,0,7);g.fill();
+  g.strokeStyle='#d9a23a';g.lineCap='round';g.lineWidth=5*k;g.beginPath();g.moveTo(-14*k,4*k);g.bezierCurveTo(-8*k,-8*k,-2*k,10*k,4*k,-1*k);g.bezierCurveTo(8*k,-8*k,12*k,-6*k,13*k,-9*k);g.stroke();
+  g.strokeStyle='#c8423a';g.lineWidth=1.4*k;g.setLineDash([1.5*k,2.5*k]);g.beginPath();g.moveTo(-14*k,4*k);g.bezierCurveTo(-8*k,-8*k,-2*k,10*k,4*k,-1*k);g.stroke();g.setLineDash([]);
+  g.fillStyle='#c8423a';g.beginPath();g.ellipse(14*k,-10*k,4.4*k,3.2*k,-.4,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(15*k,-11*k,1*k,0,7);g.fill();
+  g.strokeStyle='#f6d27a';g.lineWidth=1*k;g.beginPath();g.moveTo(17*k,-8*k);g.quadraticCurveTo(21*k,-6*k,22*k,-2*k);g.moveTo(12*k,-13*k);g.lineTo(10*k,-17*k);g.stroke();
+  g.fillStyle='#e2789a';g.beginPath();g.moveTo(-14*k,4*k);g.lineTo(-19*k,1*k);g.lineTo(-17*k,7*k);g.closePath();g.fill();g.restore()}
 // flat: nur den Boden malen (ohne Rand und Schatten, damit Plättchen nahtlos aneinanderliegen)
 // und die Objekte als Liste {t,x,y,...} zurückgeben, die die 3D-Ansicht als Körper baut
 function drawTile(g,tile,rot,R,flat){
@@ -88,7 +96,7 @@ function drawTile(g,tile,rot,R,flat){
   if(!flat){const vg=g.createRadialGradient(0,0,R*.3,0,0,R);vg.addColorStop(0,'rgba(255,250,240,0)');vg.addColorStop(1,'rgba(110,70,60,.18)');g.fillStyle=vg;g.fillRect(-R,-R,2*R,2*R)}g.restore();
   if(!flat){hexPath(g,R);g.strokeStyle='rgba(110,75,70,.4)';g.lineWidth=1.2*k;g.stroke()}
   if([0,1,2,3,4,5].some(i=>E(i)==='P')){g.fillStyle='rgba(60,50,40,.25)';g.beginPath();g.ellipse(.6*k,1*k,4.6*k,3*k,0,0,7);g.fill();g.fillStyle='#ece5d3';g.beginPath();g.ellipse(0,0,4.4*k,2.9*k,0,0,7);g.fill()}
-  const ft=tile.feat||(tile.shrine?'shrine':null);if(ft==='shrine')objs.push([0,()=>torii(g,0,4*k,k),{t:'shrine',x:0,y:0}]);else if(ft==='pagode')objs.push([0,()=>pagoda(g,0,7*k,k),{t:'pagode',x:0,y:0}]);else if(ft==='teehaus')objs.push([0,()=>teahouse(g,0,7*k,k),{t:'teehaus',x:0,y:0}]);
+  const ft=tile.feat||(tile.shrine?'shrine':null);if(ft==='shrine')objs.push([0,()=>torii(g,0,4*k,k),{t:'shrine',x:0,y:0}]);else if(ft==='pagode')objs.push([0,()=>pagoda(g,0,7*k,k),{t:'pagode',x:0,y:0}]);else if(ft==='teehaus')objs.push([0,()=>teahouse(g,0,7*k,k),{t:'teehaus',x:0,y:0}]);else if(ft==='heart')objs.push([99,()=>heartMark(g,0,0,k),{t:'heart',x:0,y:0}]);else if(ft==='drache')objs.push([99,()=>dragon(g,0,-2*k,k),{t:'drache',x:0,y:0}]);
   if(flat)return objs.map(o=>o[2]);
   objs.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]());
 }

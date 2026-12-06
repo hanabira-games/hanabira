@@ -52,6 +52,14 @@ function init3d(T,HB,Art){
       else{const rc=ROOF[Math.floor(r()*3)];parts.push([G3.gable,rc,mat(x,y+h,z,d*1.55,h*.95,w*1.3,ry+Math.PI/2)])}}
     else if(o.t==='banner'){const fc=C({S:'#e2789a',R:'#e3ad3c',D:'#c8423a'}[o.c]||'#e2789a');parts.push([G3.cyl,cl.black,mat(x,y,z,.012,.36,.012)]);parts.push([G3.box,cl.black,mat(x+.05,y+.355,z,.11,.008,.008)]);
       parts.push([G3.box,fc,mat(x+.05,y+.17,z,.095,.18,.01)]);parts.push([G3.ball,cl.white,mat(x+.05,y+.29,z+.006,.018,.018,.006)])}
+    else if(o.t==='heart'){parts.push([G3.disc,cl.gravel,mat(0,y-.004,0,.3,.008,.3)]);parts.push([G3.cyl,cl.stone,mat(0,y,0,.09,.1,.09)]);
+      const hy=y+.3;parts.push([G3.box,cl.red,mat(0,hy-.105,0,.15,.15,.07,0,0,Math.PI/4)]);for(const sx of[-.075,.075])parts.push([G3.ball,cl.red,mat(sx,hy+.055,0,.088,.088,.045)])}
+    else if(o.t==='drache'){const gold=C('#d9a23a'),n=11;
+      for(let i=0;i<n;i++){const u=i/(n-1),px=-.42+u*.78,pz=Math.sin(u*Math.PI*2.2)*.16,py=y+.07+Math.abs(Math.sin(u*Math.PI*2.2+1))*.11+u*.06,rr=.05+Math.sin(u*Math.PI)*.035;
+        parts.push([G3.ball,i%3===1?cl.red:gold,mat(px,py,pz,rr,rr,rr)]);if(i%2===0&&i>0&&i<n-1)parts.push([G3.pyr,cl.red,mat(px,py+rr*.8,pz,.035,.06,.035)])}
+      parts.push([G3.ball,cl.red,mat(.44,y+.26,-.1,.085,.07,.07)]);parts.push([G3.box,cl.red,mat(.53,y+.21,-.1,.09,.045,.07)]);
+      for(const sz of[-.14,-.06]){parts.push([G3.ball,cl.white,mat(.47,y+.3,sz+.0,.018,.018,.018)]);parts.push([G3.pyr,cl.light,mat(.4,y+.31,sz,.022,.09,.022,0,0,.5)])}
+      parts.push([G3.pyr,PINK[2],mat(-.5,y+.06,0,.07,.1,.03,0,0,1.2)])}
     else if(o.t==='stone'){parts.push([G3.disc,cl.gravel,mat(x,y-.004,z,.1,.006,.1)]);parts.push([G3.stone,cl.stone,mat(x,y+.025,z,.055,.04,.045,r()*3,.2)]);
       parts.push([G3.stone,cl.stoneD,mat(x+.05,y+.012,z+.03,.028,.022,.025,r()*3)]);parts.push([G3.blob,cl.moss,mat(x-.04,y+.004,z+.04,.035,.012,.03)])}
     else if(o.t==='lantern'){parts.push([G3.box,cl.stone,mat(x,y,z,.055,.018,.055)]);parts.push([G3.cyl,cl.stone,mat(x,y+.018,z,.022,.06,.022)]);
