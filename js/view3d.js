@@ -182,7 +182,7 @@ function init3d(T,HB,Art){
     if(last){const[x,z]=hx(last.q,last.r);ring.position.set(x,TH+.004,z);ring.material.color.set(last.color);ring.visible=true}else ring.visible=false;
     clearLabels();
     for(const m of HB.markers()){const[x,z]=hx(m.q,m.r);
-      if(m.type==='task'){const d=el('div','lb3 wish3',m.txt);d.style.borderColor=Art.DARKER[m.t];d.title=m.title;addLabel(d,x,TH+.55,z)}
+      if(m.type==='task'){const d=el('div','lb3 wish3',m.txt);if(Art.iconURL){const im=new Image();im.src=Art.iconURL(m.t);im.alt='';im.style.cssText='width:16px;height:16px;border-radius:50%;vertical-align:-4px;margin-right:4px';d.prepend(im)}d.style.borderColor=(Art.TASKCOL||Art.DARKER)[m.t];d.title=m.title;addLabel(d,x,TH+.55,z)}
       else if(m.type==='feat'){const d=el('div','lb3 feat3');for(const f of m.ring){const i=el('i');if(f)i.className='on';d.append(i)}addLabel(d,x,TH+.62,z)}}
   }
   function syncSlots(){const cur=HB.curTile(),dark=HB.dark;let i=0,j=0;const c1=C(dark?'#5a4658':'#fffaf6'),c2=C(dark?'#3a2c40':'#efd0da');
