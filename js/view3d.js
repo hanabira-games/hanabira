@@ -39,20 +39,32 @@ function init3d(T,HB,Art){
       for(let i=0;i<P.count;i++,o++){V.fromBufferAttribute(P,i).applyMatrix4(m);pos.set([V.x,V.y,V.z],o*3);V.fromBufferAttribute(N,i).applyMatrix3(nm).normalize();nor.set([V.x,V.y,V.z],o*3);col.set([c.r,c.g,c.b],o*3)}}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));g.setAttribute('color',new T.BufferAttribute(col,3));return g}
   const PINK=['#f7c9d6','#f1a7bf','#ec8fae','#fbe2ea','#f4b8ca'].map(C),ROOF=['#4b5368','#5a5f74','#40485c'].map(C);
-  const cl={trunk:C('#6b4a3f'),wall:C('#f6efe2'),wood:C('#6b4a3f'),thatch:C('#9a7650'),red:C('#c8423a'),black:C('#2f2a2e'),stone:C('#a19d97'),stoneD:C('#8b8a86'),moss:C('#7f9a55'),light:C('#ffd877'),gravel:C('#e4dccb'),blue:C('#3f5a8a'),lamp:C('#e0533f'),tea:C('#7a5a3a'),white:C('#fff6f8'),pstone:C('#ece5d3'),rice:C('#7fa046'),riceD:C('#6a8f3a'),grain:C('#e6cf7a')};
+  const cl={trunk:C('#6b4a3f'),wall:C('#f6efe2'),wood:C('#6b4a3f'),thatch:C('#9a7650'),red:C('#c8423a'),black:C('#2f2a2e'),stone:C('#a19d97'),stoneD:C('#8b8a86'),moss:C('#7f9a55'),light:C('#ffd877'),gravel:C('#e4dccb'),blue:C('#3f5a8a'),lamp:C('#e0533f'),tea:C('#7a5a3a'),white:C('#fff6f8'),pstone:C('#ece5d3'),bush:['#8fb86a','#a5c77a','#7aa65c'].map(C),reed:C('#5f8a4a'),lily:C('#5f9a4e'),koi:C('#ee8a3c'),pine:C('#4f7a4a'),rice:C('#7fa046'),riceD:C('#6a8f3a'),grain:C('#e6cf7a')};
   function props(parts,o){const r=rng(hs(o.s||o.t)),x=o.x,z=o.y,y=TH+(o.dy||0);
+    if(o.t==='bush'){const n=2+Math.floor(r()*2);for(let i=0;i<n;i++){const rr=.035+r()*.03;parts.push([G3.blob,r()<.3?PINK[Math.floor(r()*5)]:cl.bush[Math.floor(r()*3)],mat(x+(r()-.5)*.07,y+rr*.6,z+(r()-.5)*.07,rr,rr*.8,rr,r()*3,r()*3)])}return}
+    if(o.t==='tuft'){for(let i=0;i<4;i++)parts.push([G3.pyr,cl.bush[i%3],mat(x+(r()-.5)*.04,y,z+(r()-.5)*.04,.012,.04+r()*.03,.012,r()*3,(r()-.5)*.6,(r()-.5)*.6)]);if(r()<.5)parts.push([G3.blob,r()<.5?cl.white:PINK[1],mat(x+(r()-.5)*.05,y+.03,z+(r()-.5)*.05,.011,.011,.011)]);return}
+    if(o.t==='reed'){for(let i=0;i<4;i++){const h=.09+r()*.07,px=x+(r()-.5)*.04,pz=z+(r()-.5)*.04;parts.push([G3.pyr,cl.reed,mat(px,y-.01,pz,.009,h,.009,0,(r()-.5)*.3,(r()-.5)*.3)]);if(i<2)parts.push([G3.cyl,cl.trunk,mat(px,y-.01+h*.72,pz,.012,.03,.012)])}return}
+    if(o.t==='lily'){const wy=TH-.034,a=r()*7;parts.push([G3.disc,cl.lily,mat(x,wy,z,.03+r()*.012,.003,.03+r()*.012,a)]);if(r()<.5){parts.push([G3.blob,PINK[1],mat(x,wy+.012,z,.014,.01,.014,a)]);parts.push([G3.blob,cl.white,mat(x,wy+.018,z,.007,.007,.007)])}return}
+    if(o.t==='koi'){const wy=TH-.05,a=r()*7,c=r()<.6?cl.koi:cl.white;parts.push([G3.blob,c,mat(x,wy,z,.034,.008,.012,a)]);parts.push([G3.blob,r()<.5?cl.koi:cl.white,mat(x-Math.cos(a)*.034,wy,z+Math.sin(a)*.034,.014,.006,.012,a)]);return}
+    if(o.t==='pine'){parts.push([G3.trunk,cl.trunk,mat(x,y,z,.03,.16,.03,0,.25,.1)]);for(const[dx,dy,dz,rr]of[[.02,.15,.03,.06],[-.05,.12,-.01,.045],[.06,.2,.05,.04],[.0,.22,.0,.035]])parts.push([G3.blob,cl.pine,mat(x+dx,y+dy,z+dz,rr,rr*.45,rr,r()*3)]);return}
+    if(o.t==='well'){parts.push([G3.disc,cl.stone,mat(x,y,z,.04,.035,.04)]);parts.push([G3.disc,cl.black,mat(x,y+.031,z,.028,.006,.028)]);for(const sx of[-.036,.036])parts.push([G3.cyl,cl.wood,mat(x+sx,y,z,.008,.1,.008)]);parts.push([G3.gable,cl.thatch,mat(x,y+.095,z,.07,.035,.11,Math.PI/2)]);return}
+    if(o.t==='stone'){parts.push([G3.ball,cl.moss,mat(x,y-.012,z,.1+r()*.03,.03,.08+r()*.02,r()*3)]);parts.push([G3.stone,cl.stoneD,mat(x+.05,y+.02,z+.03,.03,.05+r()*.03,.028,r()*3)]);parts.push([G3.stone,cl.stone,mat(x-.055,y+.008,z-.02,.026,.016,.03,r()*3)])}
     if(o.t==='pstone'){const b=o.big?1.35:1;parts.push([G3.stone,cl.pstone,mat(x,y+.006,z,.062*b,.022*b,.044*b,r()*3)]);return}
     if(o.t==='rice'){for(let i=0;i<5;i++){const a=r()*7,d=r()*.03;parts.push([G3.pyr,i%2?cl.rice:cl.riceD,mat(x+Math.cos(a)*d,y,z+Math.sin(a)*d,.014,.07+r()*.04,.014,r()*3,(r()-.5)*.5,(r()-.5)*.5)])}
       parts.push([G3.blob,cl.grain,mat(x+(r()-.5)*.03,y+.085,z+(r()-.5)*.03,.012,.018,.012)]);return}
     if(o.t==='tree'){const s=.85+r()*.35,lean=(r()-.5)*.25;parts.push([G3.trunk,cl.trunk,mat(x,y,z,.045*s,.17*s,.045*s,0,lean*.5,lean)]);
       const n=4+Math.floor(r()*3);for(let i=0;i<n;i++){const a=r()*7,d=r()*.06*s,rr=(.055+r()*.04)*s;parts.push([G3.blob,PINK[Math.floor(r()*PINK.length)],mat(x+Math.cos(a)*d+lean*.08,y+(.18+r()*.08)*s,z+Math.sin(a)*d,rr,rr*.85,rr,r()*3,r()*3)])}
       if(r()<.6)parts.push([G3.blob,PINK[3],mat(x+(r()-.5)*.12,y+.005,z+(r()-.5)*.12,.03,.006,.03)])}
-    else if(o.t==='house'){const s=.9+r()*.25,w=.17*s,d=.12*s,h=.085*s,ry=Math.atan2(z,x)+Math.PI/2+(r()<.5?0:Math.PI/2),th=r()<.3;
+    else if(o.t==='house'){const s=1+r()*.3,w=.19*s,d=.13*s,h=.08*s,ry=Math.atan2(z,x)+Math.PI/2+(r()<.5?0:Math.PI/2),th=r()<.3,two=!th&&r()<.22,rc=ROOF[Math.floor(r()*3)];
       const loc=(lx,lz)=>[x+lx*Math.cos(-ry)-lz*Math.sin(-ry),z+lx*Math.sin(-ry)+lz*Math.cos(-ry)];
-      parts.push([G3.box,cl.wall,mat(x,y,z,w,h,d,ry)]);parts.push([G3.box,cl.wood,mat(x,y+h*.45,z,w*1.02,h*.08,d*1.02,ry)]);
-      const[dx,dz]=loc(0,d/2+.002);parts.push([G3.box,cl.wood,mat(dx,y,dz,w*.2,h*.6,.006,ry)]);
-      if(th)parts.push([G3.pyr,cl.thatch,mat(x,y+h,z,w*1.35,h*1.25,d*1.5,ry)]);
-      else{const rc=ROOF[Math.floor(r()*3)];parts.push([G3.gable,rc,mat(x,y+h,z,d*1.55,h*.95,w*1.3,ry+Math.PI/2)])}}
+      parts.push([G3.box,cl.stone,mat(x,y-.02,z,w*1.22,.032,d*1.3,ry)]); // Steinsockel
+      parts.push([G3.box,cl.wood,mat(x,y+.012,z,w*1.14,.008,d*1.22,ry)]); // umlaufende Veranda
+      const storey=(y0,f)=>{parts.push([G3.box,cl.wall,mat(x,y0,z,w*f,h,d*f,ry)]);parts.push([G3.box,cl.wood,mat(x,y0,z,w*f*1.015,h*.3,d*f*1.02,ry)]);parts.push([G3.box,cl.wood,mat(x,y0+h*.9,z,w*f*1.02,h*.1,d*f*1.03,ry)]);
+        for(const sx of[-.5,0,.5]){const[px,pz]=loc(sx*w*f,d*f/2+.001);parts.push([G3.box,cl.wood,mat(px,y0,pz,.008,h,.006,ry)])}
+        for(const sx of[-.25,.25]){const[px,pz]=loc(sx*w*f,d*f/2+.002);parts.push([G3.box,cl.light,mat(px,y0+h*.32,pz,w*f*.36,h*.52,.004,ry)])}
+        if(th){parts.push([G3.pyr,cl.thatch,mat(x,y0+h,z,w*f*1.45,h*1.5,d*f*1.7,ry)]);parts.push([G3.box,cl.wood,mat(x,y0+h*2.32,z,w*f*.5,.012,.02,ry)])}
+        else{parts.push([G3.box,rc,mat(x,y0+h,z,w*f*1.42,h*.12,d*f*1.75,ry)]);parts.push([G3.gable,rc,mat(x,y0+h*1.1,z,d*f*1.45,h*.95,w*f*1.22,ry+Math.PI/2)]);parts.push([G3.box,cl.stone,mat(x,y0+h*2.02,z,w*f*1.24,.012,.016,ry)])}};
+      storey(y+.012,1);if(two)storey(y+.012+h*1.12,.62)}
     else if(o.t==='banner'){const fc=C({S:'#e2789a',R:'#e3ad3c',D:'#c8423a'}[o.c]||'#e2789a');parts.push([G3.cyl,cl.black,mat(x,y,z,.012,.36,.012)]);parts.push([G3.box,cl.black,mat(x+.05,y+.355,z,.11,.008,.008)]);
       parts.push([G3.box,fc,mat(x+.05,y+.17,z,.095,.18,.01)]);parts.push([G3.ball,cl.white,mat(x+.05,y+.29,z+.006,.018,.018,.006)])}
     else if(o.t==='heart'){parts.push([G3.disc,cl.gravel,mat(0,y-.004,0,.3,.008,.3)]);parts.push([G3.cyl,cl.stone,mat(0,y,0,.09,.1,.09)]);
@@ -93,12 +105,13 @@ function init3d(T,HB,Art){
   /* Plättchen: Boden als Textur (gleiche Malerei wie 2D), Objekte als 3D-Formen */
   const texCache=new Map();
   /* Wasser liegt tiefer: die Oberseite wird als feines Netz gebaut und dort abgesenkt, wo die Malerei Wasser zeigt (Maske aus js/art.js). */
-  const MS=96,DEPTH=.1,NS=20,waterGeo=new T.ShapeGeometry(shp).rotateX(-Math.PI/2).translate(0,TH-.036,0),waterMat=new T.MeshPhongMaterial({color:'#7cc0dc',transparent:true,opacity:.5,shininess:120,specular:'#ffffff',depthWrite:false});
+  const MS=112,NS=coarse?16:22,waterGeo=new T.ShapeGeometry(shp).rotateX(-Math.PI/2).translate(0,TH-.036,0),waterMat=new T.MeshPhongMaterial({color:'#7cc0dc',transparent:true,opacity:.5,shininess:120,specular:'#ffffff',depthWrite:false});
   function relief(tile){const c=document.createElement('canvas');c.width=c.height=MS;const g=c.getContext('2d',{willReadFrequently:true});g.translate(MS/2,MS/2);g.scale(1.04,1.04);
-    if(!Art.drawTile(g,tile,0,CAP*MS/2,'mask'))return null;
+    const water=Art.drawTile(g,tile,0,CAP*MS/2,'height');
     const d=g.getImageData(0,0,MS,MS).data,px=(i,j)=>d[(Math.max(0,Math.min(MS-1,j))*MS+Math.max(0,Math.min(MS-1,i)))*4]/255;
     const m=(x,z)=>{const fx=(.5+x/2)*MS-.5,fz=(.5+z/2)*MS-.5,i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j;return px(i,j)*(1-u)*(1-v)+px(i+1,j)*u*(1-v)+px(i,j+1)*(1-u)*v+px(i+1,j+1)*u*v};
-    const H=(x,z)=>TH-DEPTH*m(x,z),pos=[],uv=[],idx=[],map=new Map();
+    const C30=Math.cos(Math.PI/6)*CAP,fall=(x,z)=>{let d=0;for(let k=0;k<6;k++){const a=k*Math.PI/3;d=Math.max(d,Math.cos(a)*x+Math.sin(a)*z)}const f=Math.max(0,Math.min(1,(C30-d)/.22));return f*f*(3-2*f)};
+    const H=(x,z)=>{const v=m(x,z)*255/127-128/127;return TH+(v>0?v*.16*fall(x,z):v*.118)},pos=[],uv=[],idx=[],map=new Map();
     const vtx=(x,z)=>{const kk=Math.round(x*1e4)+','+Math.round(z*1e4);let i=map.get(kk);if(i==null){i=pos.length/3;pos.push(x,H(x,z),z);uv.push(.5+x/2,.5-z/2);map.set(kk,i)}return i};
     const cor=k=>{const a=(30-60*k)*Math.PI/180;return[Math.cos(a)*CAP,Math.sin(a)*CAP]};
     const tri=(a,b,c)=>{const ux=pos[b*3]-pos[a*3],uz=pos[b*3+2]-pos[a*3+2],vx=pos[c*3]-pos[a*3],vz=pos[c*3+2]-pos[a*3+2];if(uz*vx-ux*vz<0)idx.push(a,c,b);else idx.push(a,b,c)};
@@ -109,14 +122,14 @@ function init3d(T,HB,Art){
       pos.push(a[0],H(a[0],a[1]),a[1],b[0],H(b[0],b[1]),b[1],b[0],0,b[1],a[0],0,a[1]);uv.push(0,0,0,0,0,0,0,0);
       const nx=a[0]+b[0],nz=a[1]+b[1],ex=b[0]-a[0],ez=b[1]-a[1];if(ez*nx-ex*nz>0)idx.push(i,i+1,i+2,i,i+2,i+3);else idx.push(i,i+2,i+1,i,i+3,i+2)}}
     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.addGroup(0,nTop,0);geo.addGroup(nTop,idx.length-nTop,1);geo.computeVertexNormals();
-    return{geo,H}}
+    return{geo,H,water}}
   function tileLook(tile){const kk=tile.id;let L=texCache.get(kk);if(L)return L;
     const c=document.createElement('canvas');c.width=c.height=TX;const g=c.getContext('2d');g.translate(TX/2,TX/2);const Rp=CAP*TX/2;
     g.save();g.scale(1.04,1.04);const objs=Art.drawTile(g,tile,0,Rp,true);g.restore(); /* etwas größer malen: keine Naht am Rand */const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=aniso;tex.wrapS=tex.wrapT=T.ClampToEdgeWrapping;
-    const rl=relief(tile),parts=[];for(const o of objs){const x=o.x*1.04/Rp*CAP,y=o.y*1.04/Rp*CAP;props(parts,{...o,x,y,dy:rl?Math.max(rl.H(x,y)-TH,-.034):0})}
-    L={mat:new T.MeshLambertMaterial({map:tex}),geo:parts.length?merge(parts):null,tex,top:rl?rl.geo:tileGeo};texCache.set(kk,L);return L}
+    const rl=relief(tile),parts=[];for(const o of objs){const x=o.x*1.04/Rp*CAP,y=o.y*1.04/Rp*CAP;props(parts,{...o,x,y,dy:Math.max(rl.H(x,y)-TH,-.034)})}
+    L={mat:new T.MeshLambertMaterial({map:tex}),geo:parts.length?merge(parts):null,tex,top:rl.geo,water:rl.water};texCache.set(kk,L);return L}
   function tileGroup(tile){const L=tileLook(tile),g=new T.Group(),b=new T.Mesh(L.top,[L.mat,sideMat]);b.castShadow=b.receiveShadow=true;g.add(b);
-    if(L.top!==tileGeo){const w=new T.Mesh(waterGeo,waterMat);w.receiveShadow=true;g.add(w)}
+    if(L.water){const w=new T.Mesh(waterGeo,waterMat);w.receiveShadow=true;g.add(w)}
     if(L.geo){const p=new T.Mesh(L.geo,propMat);p.castShadow=true;p.receiveShadow=true;g.add(p)}return g}
   const hx=(q,r)=>[SQ3*(q+r/2),1.5*r];
   function w2h(x,z){let q=SQ3/3*x-z/3,r=2/3*z,s=-q-r;let rq=Math.round(q),rr=Math.round(r),rs=Math.round(s);const dq=Math.abs(rq-q),dr=Math.abs(rr-r),ds=Math.abs(rs-s);if(dq>dr&&dq>ds)rq=-rr-rs;else if(dr>ds)rr=-rq-rs;return[rq,rr]}
@@ -157,7 +170,7 @@ function init3d(T,HB,Art){
 
   /* Abgleich mit dem Spielzustand */
   const tiles=new Map();let seed=null,bkey='',skey='',drops=[];
-  function clearBoard(){for(const g of tiles.values())boardG.remove(g);tiles.clear();for(const L of texCache.values()){L.tex.dispose();L.mat.dispose();L.geo&&L.geo.dispose();L.top!==tileGeo&&L.top.dispose()}texCache.clear();clearLabels();slotMesh.count=0;okRing.count=0;ring.visible=false;ghost.clear();ghostId=null}
+  function clearBoard(){for(const g of tiles.values())boardG.remove(g);tiles.clear();for(const L of texCache.values()){L.tex.dispose();L.mat.dispose();L.geo&&L.geo.dispose();L.top.dispose()}texCache.clear();clearLabels();slotMesh.count=0;okRing.count=0;ring.visible=false;ghost.clear();ghostId=null}
   function syncBoard(){
     if(G.seed!==seed){clearBoard();seed=G.seed;center()}
     const fresh=tiles.size>0;let mnx=0,mxx=0,mnz=0,mxz=0;
