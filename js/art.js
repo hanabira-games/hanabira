@@ -175,6 +175,25 @@ function drawTile(g,tile,rot,R,flat){
   objs.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]());
 }
 function miniTile(cv,tile,rot){const g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);if(!tile)return;const R=cv.width*.4;g.translate(cv.width/2,cv.height/2);drawTile(g,tile,rot,R);if(tile.wish)badge(g,0,0,R/46,tile.wish.t,String(tile.wish.n))}
-function badge(g,x,y,k,t,txt){g.fillStyle='#fbf6ee';g.strokeStyle=DARKER[t];g.lineWidth=2.4*k;g.beginPath();g.arc(x,y,10*k,0,7);g.fill();g.stroke();g.fillStyle='#3a2f33';g.font=`700 ${txt.length>2?8*k:10*k}px "Zen Maru Gothic",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,x,y+.5*k)}
-return{GROUND,DARKER,hexPath,corner,drawTile,miniTile,badge};
+// Auftragszeichen: je Landschaft eine eigene, klar unterscheidbare Farbe und ein kleines Bild
+const TASKCOL={S:'#e0648c',R:'#e0a21f',D:'#b8432f',P:'#6f5f52',W:'#2f86c0',Z:'#9a8f7a'};
+function taskIcon(g,x,y,s,t){// s = Radius des Kreises
+  g.save();g.translate(x,y);g.fillStyle=TASKCOL[t]||'#888';g.beginPath();g.arc(0,0,s,0,7);g.fill();
+  g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=s*.12;g.stroke();
+  const u=s/10;g.fillStyle='#fff';g.strokeStyle='#fff';g.lineCap='round';g.lineJoin='round';
+  if(t==='S'){for(let i=0;i<5;i++){g.save();g.rotate(i*Math.PI*2/5);g.beginPath();g.ellipse(0,-3.6*u,2.4*u,3.6*u,0,0,7);g.fill();g.restore()}g.fillStyle=TASKCOL.S;g.beginPath();g.arc(0,0,1.5*u,0,7);g.fill()}
+  else if(t==='R'){g.lineWidth=1.3*u;g.beginPath();g.moveTo(0,6*u);g.lineTo(0,-6*u);g.stroke();for(let i=0;i<4;i++){const yy=(-4.6+i*2.6)*u;g.beginPath();g.ellipse(-1.9*u,yy,1.5*u,.9*u,-.6,0,7);g.fill();g.beginPath();g.ellipse(1.9*u,yy,1.5*u,.9*u,.6,0,7);g.fill()}}
+  else if(t==='D'){g.beginPath();g.moveTo(-6.5*u,-.5*u);g.lineTo(0,-6.5*u);g.lineTo(6.5*u,-.5*u);g.closePath();g.fill();g.fillRect(-4.5*u,-.5*u,9*u,6*u);g.fillStyle=TASKCOL.D;g.fillRect(-1.3*u,2*u,2.6*u,3.5*u)}
+  else if(t==='P'){for(const[a,b,r]of[[-3.8,3.4,2.1],[.4,.3,2],[3.9,-3.3,1.8],[-1.2,-4.8,1.2]]){g.beginPath();g.ellipse(a*u,b*u,r*u*1.25,r*u*.85,-.5,0,7);g.fill()}}
+  else if(t==='W'){g.lineWidth=1.6*u;for(const yy of[-2.6,2])
+    {g.beginPath();g.moveTo(-6*u,yy*u);g.bezierCurveTo(-4*u,(yy-2.4)*u,-2*u,(yy-2.4)*u,0,yy*u);g.bezierCurveTo(2*u,(yy+2.4)*u,4*u,(yy+2.4)*u,6*u,yy*u);g.stroke()}}
+  g.restore()}
+const iconCache={};
+function iconURL(t,px){const k=t+(px||64);if(!iconCache[k]){const c=document.createElement('canvas');c.width=c.height=px||64;taskIcon(c.getContext('2d'),c.width/2,c.height/2,c.width/2-1,t);iconCache[k]=c.toDataURL()}return iconCache[k]}
+function badge(g,x,y,k,t,txt){
+  g.save();g.font=`700 ${9.5*k}px "Zen Maru Gothic",sans-serif`;const tw=g.measureText(txt).width,ir=9*k,w=ir*2+tw+7*k,h=ir*2+2*k,x0=x-w/2;
+  g.fillStyle='rgba(60,40,40,.25)';g.beginPath();g.roundRect(x0+1*k,y-h/2+1.6*k,w,h,h/2);g.fill();
+  g.fillStyle='#fbf6ee';g.strokeStyle=TASKCOL[t];g.lineWidth=2*k;g.beginPath();g.roundRect(x0,y-h/2,w,h,h/2);g.fill();g.stroke();
+  taskIcon(g,x0+h/2,y,ir,t);g.fillStyle='#3a2f33';g.textAlign='left';g.textBaseline='middle';g.fillText(txt,x0+h+1.5*k,y+.5*k);g.restore()}
+return{GROUND,DARKER,TASKCOL,taskIcon,iconURL,hexPath,corner,drawTile,miniTile,badge};
 })();
