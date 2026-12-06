@@ -106,6 +106,8 @@ details .btn{margin-top:8px}
 #cHist details{border-bottom:1px solid var(--line);margin:0}#cHist summary{font-weight:500}#cHist .sheet{margin-top:6px}
 @media(max-width:600px){.sheet th img{width:26px;height:26px}.sheet table{font-size:13px}.sheet th:first-child,.sheet td:first-child{width:5.2em}}
 #bPlace.arm{background:#5a8a4a;border-color:#4a7a3a}
+#taskCard{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:var(--paper);border:3px solid #888;border-radius:18px;padding:7px 14px 7px 8px;box-shadow:0 6px 20px rgba(80,40,50,.2);width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;pointer-events:none}
+#taskCard[hidden]{display:none}#taskCard img{width:38px;height:38px}#taskCard b{display:block;font-size:16px}#taskCard span{display:block;font-size:12.5px;opacity:.75;line-height:1.3}@media(max-width:600px){#taskCard b{font-size:14.5px}#taskCard img{width:32px;height:32px}}
 #bKura{display:flex;align-items:center;gap:4px;padding:0 10px 0 4px;white-space:nowrap;font-size:13px}#bKura canvas{width:36px;height:36px}#bKura.on{background:#e2789a;color:#fff}
 #bHeart{color:var(--red);font-size:18px;padding:0 12px;white-space:nowrap}
 @media(max-width:600px){.brand{display:none}.top{gap:6px;padding:8px}.chip{padding:5px 9px}.top .btn{min-height:40px}.cur,.cur canvas{width:78px;height:78px}.nx canvas{width:32px;height:32px}.dock{gap:6px;padding:6px 8px}.btn.pri{padding:0 10px}h1{font-size:38px}}
@@ -149,6 +151,7 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
 </div>
 
 <div class="dock" id="dock" hidden>
+  <div id="taskCard" hidden><img id="taskIc" alt=""><div><b id="taskH"></b><span id="taskS"></span></div></div>
   <button class="btn ic" id="bRotL" type="button" aria-label="Nach links drehen">⟲</button>
   <div class="cur"><canvas id="curCv" width="184" height="184"></canvas><canvas id="cur3"></canvas><span id="left">noch 40</span></div>
   <button class="btn ic" id="bRotR" type="button" aria-label="Nach rechts drehen">⟳</button>
@@ -511,6 +514,8 @@ function refresh(){
   $('score').textContent=G.score;$('roundTxt').textContent=G.camp.round;$('left').textContent=G.done?'leer':'noch '+Math.max(0,G.lOrder.length-G.li);
   $('taskTxt').textContent=openTasks(G)+'/'+(G.mods.maxOpen||3);
   miniTile($('curCv'),cur,rot);
+  {const w=cur&&cur.wish,tc=$('taskCard');tc.hidden=!w;if(w){tc.style.borderColor=HBArt.TASKCOL[w.t];$('taskIc').src=HBArt.iconURL(w.t,76);$('taskH').textContent='Auftrag: '+NAME[w.t]+' · genau '+w.n;
+    $('taskS').textContent=(w.t==='P'||w.t==='W'?'Dieser '+(w.t==='P'?'Pfad':'Fluss')+' muss genau ':'Dieses '+NAME[w.t]+'-Gebiet muss genau ')+w.n+' Plättchen groß werden'}}
   $('bDiscard').hidden=canMove||!cur;
   {const st=G.store,bk=$('bKura');bk.hidden=G.done||!G.mods.speicher||(st==null&&!canKeep(G));bk.classList.toggle('on',!!G.useStore);
     miniTile($('kuraCv'),st==null?null:getTile(st),0);$('kuraTxt').textContent=st==null?'In den Speicher':G.useStore?'Zurücklegen':'Aus dem Speicher';
@@ -606,6 +611,7 @@ function previewText(q,r){const k=G.rev+':'+G.n+':'+q+','+r+':'+rot;if(k===pvKey
   const N=applyPlace(G,{k:'place',n:G.n,q,r,rot,u:uid,nm:''});if(!N)return'';
   const d=N.taskDone.length-G.taskDone.length,f=N.taskFail.length-G.taskFail.length,parts=[];
   if(d)parts.push(d===1?'Auftrag erfüllt':d+' Aufträge erfüllt');if(f)parts.push(f===1?'Auftrag scheitert':f+' Aufträge scheitern');
+  const cur=getTile(curId(G)),w=cur.wish;if(w&&!N.taskDone.includes(cur.id)&&!N.taskFail.includes(cur.id)){const z=regions(makeBoard(N.placed))(q,r,w.t);parts.unshift(NAME[w.t]+' '+z+'/'+w.n)}
   if(N.score!==G.score)parts.push((N.score>G.score?'+':'')+(N.score-G.score)+' Punkte');
   return pvTxt=parts.join(' · ')}
 function updPlace(){const cid=G?curId(G):null,cur=cid==null?null:getTile(cid);const ok=!!(cur&&sel&&evalPlace(board,cur,rot,sel[0],sel[1],G.mods).ok);$('bPlace').disabled=!ok||busy;
