@@ -128,7 +128,10 @@ function init3d(T,HB,Art){
   function groundAt(sx,sy){setRay(sx,sy);return ray.ray.intersectPlane(gp,hit)?[hit.x,hit.z]:null}
   function pick(sx,sy){setRay(sx,sy);if(ghost.visible&&ray.intersectObject(ghost,true).length)return ghost.userData.h;const g=ray.ray.intersectPlane(gp,hit);return g?w2h(hit.x,hit.z):null}
   function clampT(){cam3.tx=Math.max(tgtMin[0],Math.min(tgtMax[0],cam3.tx));cam3.tz=Math.max(tgtMin[1],Math.min(tgtMax[1],cam3.tz))}
-  function center(){let a=0,b=0,n=0;for(const p of HB.board.values()){const[x,z]=hx(p.q,p.r);a+=x;b+=z;n++}cam3.tx=n?a/n:0;cam3.tz=n?b/n+.6:0;cam3.yaw=0;cam3.dist=coarse?12:9.5}
+  // Mitte und Abstand so wählen, dass die ganze Landschaft zu sehen ist
+  function center(){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,n=0;for(const p of HB.board.values()){const[x,z]=hx(p.q,p.r);x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z);n++}
+    if(!n){x0=x1=z0=z1=0}const base=coarse?12:9.5,asp=innerWidth/innerHeight,need=Math.max((x1-x0+4)/Math.min(1,asp)*1.15,(z1-z0+4)*1.6);
+    cam3.tx=(x0+x1)/2;cam3.tz=(z0+z1)/2+.6;cam3.yaw=0;cam3.dist=Math.max(base,Math.min(40,need))}
 
   /* Abgleich mit dem Spielzustand */
   const tiles=new Map();let seed=null,bkey='',skey='',drops=[];
@@ -178,27 +181,43 @@ function init3d(T,HB,Art){
 
   /* Licht passend zum Hell-/Dunkelmodus */
   let litDark=null;
-  function light(){const dark=HB.dark;if(litDark===dark)return;litDark=dark;hemi.color.set(dark?'#cdbbe0':'#fff5f7');hemi.groundColor.set(dark?'#3a2c40':'#c9a3a8');hemi.intensity=dark?1.25:1.9;sun.color.set(dark?'#ffd2b0':'#fff0dc');sun.intensity=dark?1.5:2.4;ground.material.opacity=dark?.25:.14;sideMat.color.set(dark?'#d8c7b4':'#f1e4d0');bkey=skey=''}
+  function light(){const dark=HB.dark;litDark=dark;hemi.color.set(dark?'#cdbbe0':'#fff5f7');hemi.groundColor.set(dark?'#3a2c40':'#c9a3a8');hemi.intensity=dark?1.25:1.9;sun.color.set(dark?'#ffd2b0':'#fff0dc');sun.intensity=dark?1.5:2.4;ground.material.opacity=dark?.25:.14;sideMat.color.set(dark?'#d8c7b4':'#f1e4d0');bkey=skey=''}
 
-  function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+  function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();force=true}
+  glc.addEventListener('webglcontextrestored',()=>{force=true;bkey=skey=''});
   addEventListener('resize',()=>{if(on)resize()});
 
-  function loop(t){if(!on)return;requestAnimationFrame(loop);G=HB.G;
-    if(!G){if(seed!==null){clearBoard();seed=null;bkey=skey=''}placeCam();R.render(scene,camera);return}
-    light();
-    const bk=G.seed+'|'+G.placed.length+'|'+(G.rev||0)+'|'+G.taskDone.length+'|'+G.taskFail.length+'|'+G.blessed.length;if(bk!==bkey){bkey=bk;syncBoard();skey=''}
-    const cur=HB.curTile(),sk=bk+'|'+HB.rot+'|'+(cur?cur.id:'-')+'|'+G.done+'|'+HB.dark;if(sk!==skey){skey=sk;syncSlots()}
+  /* Zeichnet nur, wenn sich etwas geändert hat. Reine Zierde (Blütenblätter, schwebendes Plättchen) läuft mit
+     halber Bildrate, Schatten werden nur bei echten Änderungen neu berechnet. Das schont Akku und schwache Geräte. */
+  sun.shadow.autoUpdate=false;
+  let lastCamK='',lastGhostK='',lastDraw=0,force=true,quality=2,slowN=0,lastT=0,looping=false;
+  function lowerQuality(){quality--;slowN=0;if(quality===1)R.setPixelRatio(1);else if(quality===0){R.shadowMap.enabled=false;sun.castShadow=false;propMat.needsUpdate=true;sideMat.needsUpdate=true;for(const L of texCache.values())L.mat.needsUpdate=true}force=true}
+  function loop(t){if(!on){looping=false;return}requestAnimationFrame(loop);G=HB.G;const dtRaw=t-lastT;lastT=t;
+    if(!G){if(seed!==null){clearBoard();seed=null;bkey=skey='';force=true}if(force){force=false;placeCam();R.render(scene,camera)}return}
+    let dirty=force;force=false;
+    if(litDark!==HB.dark){light();dirty=true}
+    const bk=G.seed+'|'+G.placed.length+'|'+(G.rev||0)+'|'+G.taskDone.length+'|'+G.taskFail.length+'|'+G.blessed.length;if(bk!==bkey){bkey=bk;syncBoard();skey='';dirty=true}
+    const cur=HB.curTile(),sk=bk+'|'+HB.rot+'|'+(cur?cur.id:'-')+'|'+G.done+'|'+HB.dark;if(sk!==skey){skey=sk;syncSlots();dirty=true}
     clampT();placeCam();
-    const p=pitch(),sd=Math.max(7,Math.min(34,cam3.dist*.95));sun.position.set(cam3.tx-sd*.55,sd*1.3,cam3.tz+sd*.35);sun.target.position.set(cam3.tx,0,cam3.tz);
-    const sc=sun.shadow.camera;if(sc.right!==sd){sc.left=sc.bottom=-sd;sc.right=sc.top=sd;sc.near=.5;sc.far=sd*4;sc.updateProjectionMatrix()}
-    const now=performance.now();drops=drops.filter(d=>{const f=Math.min(1,(now-d.t0)/320);d.g.position.y=.5*(1-f)*(1-f)-(f>.85?Math.sin((f-.85)/.15*Math.PI)*.02:0);if(f>=1)d.g.position.y=0;return f<1});
-    syncGhost(t);
-    petalM.visible=!!HB.settings.petals;if(petalM.visible)for(let i=0;i<NP;i++){const q=pet[i];q.y-=q.v*(1+cam3.dist/12);q.x+=Math.sin(t/1400+q.w)*.004+.003;q.a+=.02;
+    const camK=cam3.tx.toFixed(3)+','+cam3.tz.toFixed(3)+','+cam3.dist.toFixed(3)+','+cam3.yaw.toFixed(4)+','+innerWidth+'x'+innerHeight;if(camK!==lastCamK){lastCamK=camK;dirty=true}
+    const now=performance.now();if(drops.length)dirty=true;
+    drops=drops.filter(d=>{const f=Math.min(1,(now-d.t0)/320);d.g.position.y=.5*(1-f)*(1-f)-(f>.85?Math.sin((f-.85)/.15*Math.PI)*.02:0);if(f>=1)d.g.position.y=0;return f<1});
+    const gAng0=gAng;syncGhost(t);
+    const ghostK=ghost.visible?ghost.position.x+','+ghost.position.z+','+!!HB.sel+','+(cur?cur.id:''):'';if(ghostK!==lastGhostK||Math.abs(gAng-gAng0)>1e-4){lastGhostK=ghostK;dirty=true}
+    const petalsOn=NP>0&&!!HB.settings.petals;if(petalM.visible!==petalsOn){petalM.visible=petalsOn;dirty=true}
+    const ambient=(petalsOn||(ghost.visible&&!reduceM))&&!document.querySelector('.ov:not([hidden])');
+    if(!dirty&&!(ambient&&t-lastDraw>=30)){drawMini();return}
+    // läuft es beim Ziehen dauerhaft zäh, Qualität senken: erst Auflösung, dann Schatten
+    if(ptr.size>0&&dirty&&quality>0){if(dtRaw>42&&dtRaw<400)slowN++;else if(dtRaw<28)slowN=Math.max(0,slowN-1);if(slowN>45)lowerQuality()}
+    const dt=Math.min(4,(t-lastDraw)/16.7)||1;lastDraw=t;
+    if(dirty&&R.shadowMap.enabled){const sd=Math.max(7,Math.min(34,cam3.dist*.95));sun.position.set(cam3.tx-sd*.55,sd*1.3,cam3.tz+sd*.35);sun.target.position.set(cam3.tx,0,cam3.tz);
+      const sc=sun.shadow.camera;if(sc.right!==sd){sc.left=sc.bottom=-sd;sc.right=sc.top=sd;sc.near=.5;sc.far=sd*4;sc.updateProjectionMatrix()}sun.shadow.needsUpdate=true}
+    if(petalsOn){for(let i=0;i<NP;i++){const q=pet[i];q.y-=q.v*(1+cam3.dist/12)*dt;q.x+=(Math.sin(t/1400+q.w)*.004+.003)*dt;q.a+=.02*dt;
       const sp=cam3.dist*1.1;if(q.y<0||Math.abs(q.x-cam3.tx)>sp||Math.abs(q.z-cam3.tz)>sp){q.y=cam3.dist*.45*(.4+Math.random()*.6);q.x=cam3.tx+(Math.random()-.5)*2*sp;q.z=cam3.tz+(Math.random()-.5)*2*sp}
       E3.set(q.a,q.a*.7,q.w);Q.setFromEuler(E3);M4.compose(V.set(q.x,q.y,q.z),Q,S3.set(1,1,1));petalM.setMatrixAt(i,M4)}
-    if(NP)petalM.instanceMatrix.needsUpdate=true;
+      petalM.instanceMatrix.needsUpdate=true}
     R.render(scene,camera);
-    for(const l of labels){V.copy(l.p).project(camera);const vis=V.z<1&&Math.abs(V.x)<1.1&&Math.abs(V.y)<1.1;l.node.style.display=vis?'':'none';if(vis)l.node.style.transform=`translate(${(V.x+1)/2*innerWidth}px,${(1-V.y)/2*innerHeight}px) translate(-50%,-50%)`}
+    if(dirty)for(const l of labels){V.copy(l.p).project(camera);const vis=V.z<1&&Math.abs(V.x)<1.1&&Math.abs(V.y)<1.1;l.node.style.display=vis?'':'none';if(vis)l.node.style.transform=`translate(${(V.x+1)/2*innerWidth}px,${(1-V.y)/2*innerHeight}px) translate(-50%,-50%)`}
     drawMini();
   }
 
@@ -216,16 +235,17 @@ function init3d(T,HB,Art){
       if(drag.moved){if(drag.btn===2||e.shiftKey){cam3.yaw=drag.yaw-dx*.006}else{placeCam();const g=groundAt(e.clientX,e.clientY);if(g&&drag.g){cam3.tx+=drag.g[0]-g[0];cam3.tz+=drag.g[1]-g[1]}}}}
     else if(e.pointerType==='mouse'&&HB.G){const h=pick(e.clientX,e.clientY);HB.hover=h&&HB.slots.has(key(h[0],h[1]))?h:null;glc.style.cursor=HB.hover?'pointer':'grab'}});
   const endPtr=e=>{const was=drag;ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;
-    if(was&&!was.moved&&ptr.size===0&&e.type==='pointerup'){if(was.btn===2)HB.rotate(5);else HB.tap(pick(e.clientX,e.clientY),e.pointerType==='mouse')}
+    if(was&&!was.moved&&ptr.size===0&&e.type==='pointerup'){if(was.btn===2)HB.rotate(1);else HB.tap(pick(e.clientX,e.clientY),e.pointerType==='mouse')}
     drag=null};
   glc.addEventListener('pointerup',endPtr);glc.addEventListener('pointercancel',endPtr);glc.addEventListener('contextmenu',e=>e.preventDefault());
   glc.addEventListener('wheel',e=>{e.preventDefault();const g0=groundAt(e.clientX,e.clientY);cam3.dist=Math.max(5,Math.min(40,cam3.dist*Math.exp(e.deltaY*.0012)));placeCam();const g1=groundAt(e.clientX,e.clientY);if(g0&&g1){cam3.tx+=g0[0]-g1[0];cam3.tz+=g0[1]-g1[1]}},{passive:false});
   addEventListener('keydown',e=>{if(!on||!HB.G||e.target.tagName==='INPUT')return;if(e.key==='q'||e.key==='Q')cam3.yaw+=Math.PI/6;if(e.key==='w'||e.key==='W')cam3.yaw-=Math.PI/6;if(e.key==='c'||e.key==='C')center()});
 
   return{
-    show(){on=true;glc.hidden=false;document.body.classList.add('v3');resize();requestAnimationFrame(loop)},
+    show(){on=true;force=true;glc.hidden=false;document.body.classList.add('v3');resize();if(!looping){looping=true;requestAnimationFrame(loop)}},
     hide(){on=false;glc.hidden=true;document.body.classList.remove('v3');lbBox.textContent='';labels.length=0;ptsEl.hidden=true;bkey=skey=''},
     reset(){center()},
+    info:()=>({calls:R.info.render.calls,tris:R.info.render.triangles,tex:R.info.memory.textures,geo:R.info.memory.geometries,quality}),
     _proj(q,r){const[x,z]=hx(q,r);V.set(x,TH,z).project(camera);return[(V.x+1)/2*innerWidth,(1-V.y)/2*innerHeight]}
   };
 }
