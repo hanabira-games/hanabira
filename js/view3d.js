@@ -39,8 +39,11 @@ function init3d(T,HB,Art){
       for(let i=0;i<P.count;i++,o++){V.fromBufferAttribute(P,i).applyMatrix4(m);pos.set([V.x,V.y,V.z],o*3);V.fromBufferAttribute(N,i).applyMatrix3(nm).normalize();nor.set([V.x,V.y,V.z],o*3);col.set([c.r,c.g,c.b],o*3)}}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));g.setAttribute('color',new T.BufferAttribute(col,3));return g}
   const PINK=['#f7c9d6','#f1a7bf','#ec8fae','#fbe2ea','#f4b8ca'].map(C),ROOF=['#4b5368','#5a5f74','#40485c'].map(C);
-  const cl={trunk:C('#6b4a3f'),wall:C('#f6efe2'),wood:C('#6b4a3f'),thatch:C('#9a7650'),red:C('#c8423a'),black:C('#2f2a2e'),stone:C('#a19d97'),stoneD:C('#8b8a86'),moss:C('#7f9a55'),light:C('#ffd877'),gravel:C('#e4dccb'),blue:C('#3f5a8a'),lamp:C('#e0533f'),tea:C('#7a5a3a'),white:C('#fff6f8')};
-  function props(parts,o){const r=rng(hs(o.s||o.t)),x=o.x,z=o.y,y=TH;
+  const cl={trunk:C('#6b4a3f'),wall:C('#f6efe2'),wood:C('#6b4a3f'),thatch:C('#9a7650'),red:C('#c8423a'),black:C('#2f2a2e'),stone:C('#a19d97'),stoneD:C('#8b8a86'),moss:C('#7f9a55'),light:C('#ffd877'),gravel:C('#e4dccb'),blue:C('#3f5a8a'),lamp:C('#e0533f'),tea:C('#7a5a3a'),white:C('#fff6f8'),pstone:C('#ece5d3'),rice:C('#7fa046'),riceD:C('#6a8f3a'),grain:C('#e6cf7a')};
+  function props(parts,o){const r=rng(hs(o.s||o.t)),x=o.x,z=o.y,y=TH+(o.dy||0);
+    if(o.t==='pstone'){const b=o.big?1.35:1;parts.push([G3.stone,cl.pstone,mat(x,y+.006,z,.062*b,.022*b,.044*b,r()*3)]);return}
+    if(o.t==='rice'){for(let i=0;i<5;i++){const a=r()*7,d=r()*.03;parts.push([G3.pyr,i%2?cl.rice:cl.riceD,mat(x+Math.cos(a)*d,y,z+Math.sin(a)*d,.014,.07+r()*.04,.014,r()*3,(r()-.5)*.5,(r()-.5)*.5)])}
+      parts.push([G3.blob,cl.grain,mat(x+(r()-.5)*.03,y+.085,z+(r()-.5)*.03,.012,.018,.012)]);return}
     if(o.t==='tree'){const s=.85+r()*.35,lean=(r()-.5)*.25;parts.push([G3.trunk,cl.trunk,mat(x,y,z,.045*s,.17*s,.045*s,0,lean*.5,lean)]);
       const n=4+Math.floor(r()*3);for(let i=0;i<n;i++){const a=r()*7,d=r()*.06*s,rr=(.055+r()*.04)*s;parts.push([G3.blob,PINK[Math.floor(r()*PINK.length)],mat(x+Math.cos(a)*d+lean*.08,y+(.18+r()*.08)*s,z+Math.sin(a)*d,rr,rr*.85,rr,r()*3,r()*3)])}
       if(r()<.6)parts.push([G3.blob,PINK[3],mat(x+(r()-.5)*.12,y+.005,z+(r()-.5)*.12,.03,.006,.03)])}
@@ -89,12 +92,31 @@ function init3d(T,HB,Art){
   }
   /* Plättchen: Boden als Textur (gleiche Malerei wie 2D), Objekte als 3D-Formen */
   const texCache=new Map();
+  /* Wasser liegt tiefer: die Oberseite wird als feines Netz gebaut und dort abgesenkt, wo die Malerei Wasser zeigt (Maske aus js/art.js). */
+  const MS=96,DEPTH=.1,NS=20,waterGeo=new T.ShapeGeometry(shp).rotateX(-Math.PI/2).translate(0,TH-.036,0),waterMat=new T.MeshPhongMaterial({color:'#7cc0dc',transparent:true,opacity:.5,shininess:120,specular:'#ffffff',depthWrite:false});
+  function relief(tile){const c=document.createElement('canvas');c.width=c.height=MS;const g=c.getContext('2d',{willReadFrequently:true});g.translate(MS/2,MS/2);g.scale(1.04,1.04);
+    if(!Art.drawTile(g,tile,0,CAP*MS/2,'mask'))return null;
+    const d=g.getImageData(0,0,MS,MS).data,px=(i,j)=>d[(Math.max(0,Math.min(MS-1,j))*MS+Math.max(0,Math.min(MS-1,i)))*4]/255;
+    const m=(x,z)=>{const fx=(.5+x/2)*MS-.5,fz=(.5+z/2)*MS-.5,i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j;return px(i,j)*(1-u)*(1-v)+px(i+1,j)*u*(1-v)+px(i,j+1)*(1-u)*v+px(i+1,j+1)*u*v};
+    const H=(x,z)=>TH-DEPTH*m(x,z),pos=[],uv=[],idx=[],map=new Map();
+    const vtx=(x,z)=>{const kk=Math.round(x*1e4)+','+Math.round(z*1e4);let i=map.get(kk);if(i==null){i=pos.length/3;pos.push(x,H(x,z),z);uv.push(.5+x/2,.5-z/2);map.set(kk,i)}return i};
+    const cor=k=>{const a=(30-60*k)*Math.PI/180;return[Math.cos(a)*CAP,Math.sin(a)*CAP]};
+    const tri=(a,b,c)=>{const ux=pos[b*3]-pos[a*3],uz=pos[b*3+2]-pos[a*3+2],vx=pos[c*3]-pos[a*3],vz=pos[c*3+2]-pos[a*3+2];if(uz*vx-ux*vz<0)idx.push(a,c,b);else idx.push(a,b,c)};
+    for(let k=0;k<6;k++){const A=cor(k),B=cor(k+1),P=(i,j)=>{const f=i/NS,t=i?j/i:0;return vtx(f*(A[0]+(B[0]-A[0])*t),f*(A[1]+(B[1]-A[1])*t))};
+      for(let i=0;i<NS;i++)for(let j=0;j<=i;j++){tri(P(i,j),P(i+1,j),P(i+1,j+1));if(j<i)tri(P(i,j),P(i+1,j+1),P(i,j+1))}}
+    const nTop=idx.length;
+    for(let k=0;k<6;k++){const A=cor(k),B=cor(k+1);for(let j=0;j<NS;j++){const p=t=>[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t],a=p(j/NS),b=p((j+1)/NS),i=pos.length/3;
+      pos.push(a[0],H(a[0],a[1]),a[1],b[0],H(b[0],b[1]),b[1],b[0],0,b[1],a[0],0,a[1]);uv.push(0,0,0,0,0,0,0,0);
+      const nx=a[0]+b[0],nz=a[1]+b[1],ex=b[0]-a[0],ez=b[1]-a[1];if(ez*nx-ex*nz>0)idx.push(i,i+1,i+2,i,i+2,i+3);else idx.push(i,i+2,i+1,i,i+3,i+2)}}
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.addGroup(0,nTop,0);geo.addGroup(nTop,idx.length-nTop,1);geo.computeVertexNormals();
+    return{geo,H}}
   function tileLook(tile){const kk=tile.id;let L=texCache.get(kk);if(L)return L;
     const c=document.createElement('canvas');c.width=c.height=TX;const g=c.getContext('2d');g.translate(TX/2,TX/2);const Rp=CAP*TX/2;
     g.save();g.scale(1.04,1.04);const objs=Art.drawTile(g,tile,0,Rp,true);g.restore(); /* etwas größer malen: keine Naht am Rand */const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=aniso;tex.wrapS=tex.wrapT=T.ClampToEdgeWrapping;
-    const parts=[];for(const o of objs)props(parts,{...o,x:o.x*1.04/Rp*CAP,y:o.y*1.04/Rp*CAP});
-    L={mat:new T.MeshLambertMaterial({map:tex}),geo:parts.length?merge(parts):null,tex};texCache.set(kk,L);return L}
-  function tileGroup(tile){const L=tileLook(tile),g=new T.Group(),b=new T.Mesh(tileGeo,[L.mat,sideMat]);b.castShadow=b.receiveShadow=true;g.add(b);
+    const rl=relief(tile),parts=[];for(const o of objs){const x=o.x*1.04/Rp*CAP,y=o.y*1.04/Rp*CAP;props(parts,{...o,x,y,dy:rl?Math.max(rl.H(x,y)-TH,-.034):0})}
+    L={mat:new T.MeshLambertMaterial({map:tex}),geo:parts.length?merge(parts):null,tex,top:rl?rl.geo:tileGeo};texCache.set(kk,L);return L}
+  function tileGroup(tile){const L=tileLook(tile),g=new T.Group(),b=new T.Mesh(L.top,[L.mat,sideMat]);b.castShadow=b.receiveShadow=true;g.add(b);
+    if(L.top!==tileGeo){const w=new T.Mesh(waterGeo,waterMat);w.receiveShadow=true;g.add(w)}
     if(L.geo){const p=new T.Mesh(L.geo,propMat);p.castShadow=true;p.receiveShadow=true;g.add(p)}return g}
   const hx=(q,r)=>[SQ3*(q+r/2),1.5*r];
   function w2h(x,z){let q=SQ3/3*x-z/3,r=2/3*z,s=-q-r;let rq=Math.round(q),rr=Math.round(r),rs=Math.round(s);const dq=Math.abs(rq-q),dr=Math.abs(rr-r),ds=Math.abs(rs-s);if(dq>dr&&dq>ds)rq=-rr-rs;else if(dr>ds)rr=-rq-rs;return[rq,rr]}
@@ -135,7 +157,7 @@ function init3d(T,HB,Art){
 
   /* Abgleich mit dem Spielzustand */
   const tiles=new Map();let seed=null,bkey='',skey='',drops=[];
-  function clearBoard(){for(const g of tiles.values())boardG.remove(g);tiles.clear();for(const L of texCache.values()){L.tex.dispose();L.mat.dispose();L.geo&&L.geo.dispose()}texCache.clear();clearLabels();slotMesh.count=0;okRing.count=0;ring.visible=false;ghost.clear();ghostId=null}
+  function clearBoard(){for(const g of tiles.values())boardG.remove(g);tiles.clear();for(const L of texCache.values()){L.tex.dispose();L.mat.dispose();L.geo&&L.geo.dispose();L.top!==tileGeo&&L.top.dispose()}texCache.clear();clearLabels();slotMesh.count=0;okRing.count=0;ring.visible=false;ghost.clear();ghostId=null}
   function syncBoard(){
     if(G.seed!==seed){clearBoard();seed=G.seed;center()}
     const fresh=tiles.size>0;let mnx=0,mxx=0,mnz=0,mxz=0;
