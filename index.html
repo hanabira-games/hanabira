@@ -105,6 +105,7 @@ details .btn{margin-top:8px}
 .lst.ladder{max-height:340px}.ladder li.hit span:first-child{font-weight:700;color:var(--pinkd)}.ladder li span:last-child{color:var(--pink);letter-spacing:1px}
 #cHist details{border-bottom:1px solid var(--line);margin:0}#cHist summary{font-weight:500}#cHist .sheet{margin-top:6px}
 @media(max-width:600px){.sheet th img{width:26px;height:26px}.sheet table{font-size:13px}.sheet th:first-child,.sheet td:first-child{width:5.2em}}
+#bPlace.arm{background:#5a8a4a;border-color:#4a7a3a}
 #bKura{display:flex;align-items:center;gap:4px;padding:0 10px 0 4px;white-space:nowrap;font-size:13px}#bKura canvas{width:36px;height:36px}#bKura.on{background:#e2789a;color:#fff}
 #bHeart{color:var(--red);font-size:18px;padding:0 12px;white-space:nowrap}
 @media(max-width:600px){.brand{display:none}.top{gap:6px;padding:8px}.chip{padding:5px 9px}.top .btn{min-height:40px}.cur,.cur canvas{width:78px;height:78px}.nx canvas{width:32px;height:32px}.dock{gap:6px;padding:6px 8px}.btn.pri{padding:0 10px}h1{font-size:38px}}
@@ -152,6 +153,7 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
   <div class="cur"><canvas id="curCv" width="184" height="184"></canvas><canvas id="cur3"></canvas><span id="left">noch 40</span></div>
   <button class="btn ic" id="bRotR" type="button" aria-label="Nach rechts drehen">⟳</button>
   <button class="btn pri" id="bPlace" type="button" disabled>Setzen</button>
+  <button class="btn ic" id="bUndo" type="button" hidden aria-label="Letzten Zug zurücknehmen" title="Letzten Zug zurücknehmen">↶</button>
   <button class="btn" id="bDiscard" type="button" hidden>Ablegen</button>
   <button class="btn kura" id="bKura" type="button" hidden title="Kura-Speicher"><canvas id="kuraCv" width="72" height="72"></canvas><span id="kuraTxt">Speicher</span></button>
   <button class="btn pri" id="bEndOpen" type="button" hidden>Rundenende</button>
@@ -210,6 +212,7 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
     <p><b>Kampagnenweg:</b> Die Erste Truhe bringt 5 weitere Aufträge, fünf Vierer und euer erstes rotes Herz. Die Zweite Truhe bringt 5 besondere Landschaften und den Erfolg „Blühende Runde“ (200 Punkte), der den Glücksdrachen und die Schreine freischaltet. Danach teilt sich der Weg: Matsuri-Bühne (10 Punkte, wenn rundum umbaut), Kura-Speicher (ein Landschaftsplättchen zurücklegen und später spielen) und Reisfeld-Steg (Reisfeld mit durchgehendem Pfad und Banner). Weitere Wegpunkte öffnen Erfolge: Erreicht ihr ihn am Ende einer Runde, gehört der Zusatz euch.</p>
     <p><b>Herzensrunde:</b> Holt ihr in einer Runde 6 Punkte mit roten Herzen, öffnen sich fünf Meister-Erfolge. Für 30 Auftragspunkte in einer Landschaft bekommt ihr ein Sonderplättchen (Hanami-Picknick, Reisernte-Fest, Burgturm, Pilgerzug, Fischerboot). Wird ein Auftrag dieser Landschaft erfüllt, während das Sonderplättchen zu seinem Gebiet gehört, zählt er doppelt. Sonderplättchen werden nie aussortiert.</p>
     <p><b>Rote Herzen</b> sind eigene Plättchen im Stapel: 1 Punkt für jede Kante, die zum Nachbarn passt. <b>Glücksdrache:</b> 2 Punkte pro Feld Abstand zum Startplättchen (höchstens 24).</p>
+    <p><b>Zurücknehmen:</b> Mit ↶ nehmt ihr euren letzten Zug zurück, solange noch niemand danach gezogen hat. Im Mehrspieler bestätigt ihr jeden Zug mit „Zug beenden“.</p>
     <p>Drehen mit den Pfeilen, der Taste R oder Rechtsklick. Am Handy: Feld antippen, nochmal tippen oder „Setzen“. Ziehen verschiebt, Mausrad oder zwei Finger zoomen. In der 3D-Ansicht drehst du die Kamera mit zwei Fingern, mit gedrückter rechter Maustaste oder mit Q und W; C holt die Landschaft zurück in die Mitte. Unter ⚙ Einstellungen wechselst du zwischen 3D und 2D.</p>
     <button class="btn pri" id="bHelpX" type="button">Weiter spielen</button>
   </div>
@@ -223,6 +226,7 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
     <div id="spend" hidden></div>
     <div class="row"><button class="btn pri" id="bNext" type="button">Nächste Runde starten</button></div>
     <div class="row"><button class="btn ghost" id="bView" type="button">Landschaft ansehen</button><button class="btn ghost" id="bAgain" type="button">Zur Lobby</button></div>
+    <div class="row"><button class="btn ghost" id="bUndoEnd" type="button" hidden>Letzten Zug zurücknehmen</button></div>
     <p class="small" id="endNote" style="text-align:center"></p>
   </div>
 </div>
@@ -292,7 +296,7 @@ const DBLF=['hanami','ernte','burg','pilger','boot'];// je Landschaft S,R,D,P,W
 const rewardOf=a=>(NODEINFO[a]&&NODEINFO[a].reward)||a;
 const achFor=id=>ACH.find(a=>rewardOf(a)===id&&a!==id)||(ACH.includes(id)?id:null);
 const NODES={start:{x:180,y:800},truhe1:{x:180,y:668},truhe2:{x:180,y:528},matsuri:{x:74,y:392},speicher:{x:180,y:330},steg:{x:286,y:392},pagode:{x:74,y:248},mond:{x:74,y:96},teehaus:{x:286,y:248},wunsch:{x:286,y:96}};
-const SEGS=[{id:'a',f:'start',t:'truhe1',n:5,h:[]},{id:'b',f:'truhe1',t:'truhe2',n:6,h:[3]},
+const SEGS=[{id:'a',f:'start',t:'truhe1',n:2,h:[]},{id:'b',f:'truhe1',t:'truhe2',n:5,h:[3]},
   {id:'m',f:'truhe2',t:'matsuri',n:6,h:[]},{id:'s',f:'truhe2',t:'speicher',n:7,h:[4]},{id:'t',f:'truhe2',t:'steg',n:6,h:[]},
   {id:'p',f:'matsuri',t:'pagode',n:7,h:[4]},{id:'q',f:'pagode',t:'mond',n:8,h:[]},
   {id:'u',f:'steg',t:'teehaus',n:7,h:[4]},{id:'w',f:'teehaus',t:'wunsch',n:8,h:[]}];
@@ -444,7 +448,13 @@ function spendPetals(S,mv){const c=S.camp,seg=SEGS.find(s=>s.id===mv.seg);if(!S.
     else if(DIRECT.includes(t)){nc.unlocked.push({id:t,...d});msgs.push('„'+NODEINFO[t].name+'“')}
     else if(ACH.includes(t)){nc.ach.push({id:t,...d});msgs.push('den Erfolg „'+NODEINFO[t].name+'“')}}
   N.log=[...N.log,{u:mv.u,nm:mv.nm,id:(S.rev||0)+1,t:'setzt '+k+' Blütenblätter'+(msgs.length?' und erreicht '+msgs.join(' und '):'')}].slice(-8);return N}
-function applyAction(S,mv){
+const snap=S=>{const c=JSON.parse(JSON.stringify(S));delete c.prev;delete c.prevBy;return c};
+function applyAction(S,mv){const N=applyAction0(S,mv);if(!N)return null;
+  if(['place','skip','keep','usestore'].includes(mv.k)){N.prev=snap(S);N.prevBy=mv.u}else if(mv.k!=='undo'){N.prev=null;N.prevBy=''}
+  return N}
+function applyAction0(S,mv){
+  if(mv.k==='undo'){if(!S.prev||mv.n!==S.n||(S.prevBy&&mv.u!==S.prevBy&&!mv.solo))return null;const R=JSON.parse(JSON.stringify(S.prev));
+    R.prev=null;R.prevBy='';R.n=S.n+1;R.players=S.players;R.host=S.host;R.log=[...(S.log||[]),{u:mv.u,nm:mv.nm,id:(S.rev||0)+1,t:'nimmt den letzten Zug zurück'}].slice(-8);return R}
   if(mv.k==='place'||mv.k==='skip'){if(S.done||mv.n!==S.n)return null;return applyPlace(S,mv)}
   if(mv.k==='spend')return spendPetals(S,mv);
   if(mv.k==='keep'||mv.k==='usestore'){if(S.done||mv.n!==S.n)return null;const N=JSON.parse(JSON.stringify(S));let t;
@@ -454,7 +464,7 @@ function applyAction(S,mv){
   if(mv.k==='next'){if(!S.done||mv.round!==S.camp.round)return null;const c=JSON.parse(JSON.stringify(S.camp));c.round+=1;return newRound(S.code,c,S.players,S.host,S.rev)}
   return null;
 }
-function clean(d){ // geteilte und geladene Daten sind nicht vertrauenswürdig
+function clean(d,deep){ // geteilte und geladene Daten sind nicht vertrauenswürdig
   if(!d||typeof d!=='object'||d.v!==4||!Array.isArray(d.placed))return null;
   const num=x=>Number.isFinite(+x)?+x:0,arr=x=>Array.isArray(x)?x:[],str=(x,n)=>String(x==null?'':x).slice(0,n||40);
   const nmap=(o,ks)=>{const r={};if(o&&typeof o==='object')for(const t of ks)if(o[t])r[t]=num(o[t]);return r};
@@ -472,7 +482,7 @@ function clean(d){ // geteilte und geladene Daten sind nicht vertrauenswürdig
   for(const b of MODB)mods[b]=!!dm[b];mods.dbl=arr(dm.dbl).filter(t=>TT.includes(t));
   const players={};if(d.players&&typeof d.players==='object')for(const[k,v]of Object.entries(d.players).slice(0,16))players[str(k)]={name:str(v&&v.name,16)||'Gast',c:num(v&&v.c)};
   const bonus=nmap(d.bonus,['shrine','pagode','teehaus']),marks={};if(d.marks&&typeof d.marks==='object')for(const[k,v]of Object.entries(d.marks))marks[num(k)]=Math.min(6,Math.max(4,num(v)));
-  return{v:4,code:str(d.code,5),host:str(d.host),seed:num(d.seed),n:num(d.n),lOrder:arr(d.lOrder).slice(0,80).map(num),li:num(d.li),tOrder:arr(d.tOrder).slice(0,40).map(num),ti:num(d.ti),marks,cont:!!d.cont,store:d.store==null?null:num(d.store),useStore:!!d.useStore,dbl:arr(d.dbl).map(num),
+  return{v:4,code:str(d.code,5),host:str(d.host),seed:num(d.seed),n:num(d.n),lOrder:arr(d.lOrder).slice(0,80).map(num),li:num(d.li),tOrder:arr(d.tOrder).slice(0,40).map(num),ti:num(d.ti),marks,cont:!!d.cont,store:d.store==null?null:num(d.store),prev:!deep&&d.prev?clean(d.prev,1):null,prevBy:str(d.prevBy),useStore:!!d.useStore,dbl:arr(d.dbl).map(num),
     score:num(d.score),bonus:{shrine:bonus.shrine||0,pagode:bonus.pagode||0,teehaus:bonus.teehaus||0},
     placed:d.placed.filter(a=>Array.isArray(a)).map(a=>[num(a[0]),num(a[1]),num(a[2]),((num(a[3])%6)+6)%6,str(a[4])]),
     taskDone:arr(d.taskDone).map(num),taskFail:arr(d.taskFail).map(num),blessed:arr(d.blessed).map(num),
@@ -566,7 +576,7 @@ function renderEnd(){const c=G.camp,h=c.history.find(x=>x.round===c.round);
   ec.append(progressEl(c));
   const mb=el('div','mapbox mini');mb.innerHTML=mapSvg(c);ec.append(mb);
   spendButtons();const pend=c.petals>0&&frontier(c).length>0;
-  $('bNext').hidden=pend;$('bNext').textContent='Runde '+(c.round+1)+' starten';
+  $('bNext').hidden=pend;$('bUndoEnd').hidden=!G.prev||!(mode==='solo'||G.prevBy===uid);$('bNext').textContent='Runde '+(c.round+1)+' starten';
   $('endNote').textContent=mode==='online'?'Jeder am Tisch kann Blütenblätter setzen und die nächste Runde starten.':'';
 }
 function renderCamp(){const c=G.camp;$('cRound').textContent=c.round;$('cTotal').textContent=c.total;$('cUnl').textContent=c.unlocked.length+'/'+UNLS.length;
@@ -595,11 +605,16 @@ function previewText(q,r){const k=G.rev+':'+G.n+':'+q+','+r+':'+rot;if(k===pvKey
   if(d)parts.push(d===1?'Auftrag erfüllt':d+' Aufträge erfüllt');if(f)parts.push(f===1?'Auftrag scheitert':f+' Aufträge scheitern');
   if(N.score!==G.score)parts.push((N.score>G.score?'+':'')+(N.score-G.score)+' Punkte');
   return pvTxt=parts.join(' · ')}
-function updPlace(){const cid=G?curId(G):null,cur=cid==null?null:getTile(cid);const ok=!!(cur&&sel&&evalPlace(board,cur,rot,sel[0],sel[1],G.mods).ok);$('bPlace').disabled=!ok||busy}
+function updPlace(){const cid=G?curId(G):null,cur=cid==null?null:getTile(cid);const ok=!!(cur&&sel&&evalPlace(board,cur,rot,sel[0],sel[1],G.mods).ok);$('bPlace').disabled=!ok||busy;
+  const ar=!!(ok&&mode==='online'&&armed&&armed===armKey(sel[0],sel[1]));$('bPlace').textContent=ar?'Zug beenden ✓':'Setzen';$('bPlace').classList.toggle('arm',ar);
+  if(G){const u=$('bUndo');u.hidden=!G.prev||!(mode==='solo'||G.prevBy===uid);u.disabled=busy}}
 function toast(t){const d=el('div','toast',t);$('toasts').append(d);setTimeout(()=>d.remove(),4200);while($('toasts').children.length>3)$('toasts').firstChild.remove()}
 
 /* Aktionen: Solo und Spielleitung rechnen selbst, alle anderen schicken an die Spielleitung */
-function place(q,r){if(G&&!G.done&&!busy)act({k:'place',n:G.n,q,r,rot})}
+let armed='';const armKey=(q,r)=>G.n+':'+q+','+r+':'+rot;
+function place(q,r){if(!G||G.done||busy)return;
+  if(mode==='online'&&armed!==armKey(q,r)){armed=armKey(q,r);sel=[q,r];updPlace();toast('Passt alles? Dann „Zug beenden“ tippen. Drehen geht noch.');return}
+  armed='';act({k:'place',n:G.n,q,r,rot})}
 function hostApply(mv){
   const N=applyAction(G,mv);if(!N)return false;N.rev=(G.rev||0)+1;
   const fresh=N.seed!==G.seed;G=N;
@@ -610,7 +625,8 @@ function hostApply(mv){
 }
 async function act(mv){
   if(!G||busy)return;mv={...mv,u:uid,nm:myName()};
-  if(mode==='solo'||G.host===uid){hostApply(mv);return}
+  if(mode==='solo'){mv.solo=1;hostApply(mv);return}
+  if(G.host===uid){hostApply(mv);return}
   if(!net)return;busy=true;updPlace();const r0=G.rev,seed0=G.seed;
   net.act.send(mv).catch(()=>{});
   const turn=mv.k==='place'||mv.k==='skip',mine=()=>G.log.find(l=>l.u===uid&&l.id>r0);
@@ -657,7 +673,7 @@ function connect(c){
     if(S.rev<G.rev||(S.rev===G.rev&&!(S.host!==G.host&&S.host<G.host)))return;
     if(S.seed!==G.seed){rot=0;sel=null;tileMemo.clear();endHidden=-1}else if(S.n!==G.n)rot=0;
     G=S;refresh()});
-  actA.onMessage(d=>{if(!G||G.host!==uid||!d||typeof d!=='object')return;const k=String(d.k);if(!['place','skip','spend','next','keep','usestore'].includes(k))return;
+  actA.onMessage(d=>{if(!G||G.host!==uid||!d||typeof d!=='object')return;const k=String(d.k);if(!['place','skip','spend','next','keep','usestore','undo'].includes(k))return;
     hostApply({k,n:+d.n,q:+d.q,r:+d.r,rot:(((+d.rot||0)%6)+6)%6,seg:String(d.seg||'').slice(0,4),round:+d.round,u:String(d.u||'').slice(0,40),nm:String(d.nm||'Gast').slice(0,16)})});
 }
 function createGame(){
@@ -702,11 +718,11 @@ $('bCamp').onclick=()=>{renderCamp();$('camp').hidden=false};$('bCampX').onclick
 $('bExp').onclick=async()=>{const t=exportText();$('expTxt').value=t;try{await navigator.clipboard.writeText(t);toast('Spielstand kopiert. Bewahre den Text gut auf.')}catch(e){$('expTxt').select();toast('Markiere den Text und kopiere ihn.')}};
 $('bReset').onclick=()=>{const b=$('bReset');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich? Alles von vorn. Nochmal tippen';setTimeout(()=>{b.dataset.sure='';b.textContent='Neue Kampagne beginnen'},4000);return}
   b.dataset.sure='';$('camp').hidden=true;solo(true)};
-$('bAgain').onclick=leave;$('bView').onclick=()=>{endHidden=G.camp.round;$('end').hidden=true};$('bEndOpen').onclick=()=>{endHidden=-1;$('end').hidden=false};
+$('bAgain').onclick=leave;$('bUndoEnd').onclick=()=>{if(G)act({k:'undo',n:G.n})};$('bView').onclick=()=>{endHidden=G.camp.round;$('end').hidden=true};$('bEndOpen').onclick=()=>{endHidden=-1;$('end').hidden=false};
 $('bNext').onclick=()=>{if(G)act({k:'next',round:G.camp.round})};
-const rotate=d=>{rot=(rot+d+6)%6;if(G&&curId(G)!=null)miniTile($('curCv'),getTile(curId(G)),rot);updPlace()};
+const rotate=d=>{const wasArmed=!!(sel&&G&&armed===armKey(sel[0],sel[1]));rot=(rot+d+6)%6;if(wasArmed)armed=armKey(sel[0],sel[1]);if(G&&curId(G)!=null)miniTile($('curCv'),getTile(curId(G)),rot);updPlace()};
 $('bRotL').onclick=()=>rotate(5);$('bRotR').onclick=()=>rotate(1); // rotate(1) dreht im Uhrzeigersinn
-$('bPlace').onclick=()=>{if(sel)place(sel[0],sel[1])};$('bDiscard').onclick=()=>{if(G)act({k:'skip',n:G.n})};$('bKura').onclick=()=>{if(G)act({k:G.store==null?'keep':'usestore',n:G.n})};
+$('bPlace').onclick=()=>{if(sel)place(sel[0],sel[1])};$('bUndo').onclick=()=>{if(G)act({k:'undo',n:G.n})};$('bDiscard').onclick=()=>{if(G)act({k:'skip',n:G.n})};$('bKura').onclick=()=>{if(G)act({k:G.store==null?'keep':'usestore',n:G.n})};
 if(/^#[A-Z0-9]{5}$/.test(location.hash))$('code').value=location.hash.slice(1);
 renderSaves();
 const netReady=()=>{$('onlineNote').textContent='Erstelle eine Kampagne und gib den Code weiter. Mitspielende öffnen diese Seite und geben ihren Namen und den Code ein. Ihr verbindet euch direkt miteinander, ganz ohne Konto.';$('bNew').disabled=$('bJoin').disabled=false;if(/^[A-Z0-9]{5}$/.test($('code').value)&&$('nm').value.trim())joinGame()};
