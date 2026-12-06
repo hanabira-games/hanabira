@@ -106,11 +106,11 @@ function init3d(T,HB,Art){
   const texCache=new Map();
   /* Wasser liegt tiefer: die Oberseite wird als feines Netz gebaut und dort abgesenkt, wo die Malerei Wasser zeigt (Maske aus js/art.js). */
   const MS=112,NS=coarse?16:22,waterGeo=new T.ShapeGeometry(shp).rotateX(-Math.PI/2).translate(0,TH-.036,0),waterMat=new T.MeshPhongMaterial({color:'#7cc0dc',transparent:true,opacity:.5,shininess:120,specular:'#ffffff',depthWrite:false});
-  function relief(tile){const c=document.createElement('canvas');c.width=c.height=MS;const g=c.getContext('2d',{willReadFrequently:true});g.translate(MS/2,MS/2);g.scale(1.04,1.04);
-    const water=Art.drawTile(g,tile,0,CAP*MS/2,'height');
+  function relief(tile,terr){const c=document.createElement('canvas');c.width=c.height=MS;const g=c.getContext('2d',{willReadFrequently:true});g.translate(MS/2,MS/2);g.scale(1.04,1.04);
+    const water=Art.drawTile(g,tile,0,CAP*MS/2,'height',terr);
     const d=g.getImageData(0,0,MS,MS).data,px=(i,j)=>d[(Math.max(0,Math.min(MS-1,j))*MS+Math.max(0,Math.min(MS-1,i)))*4]/255;
     const m=(x,z)=>{const fx=(.5+x/2)*MS-.5,fz=(.5+z/2)*MS-.5,i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j;return px(i,j)*(1-u)*(1-v)+px(i+1,j)*u*(1-v)+px(i,j+1)*(1-u)*v+px(i+1,j+1)*u*v};
-    const C30=Math.cos(Math.PI/6)*CAP,fall=(x,z)=>{let d=0;for(let k=0;k<6;k++){const a=k*Math.PI/3;d=Math.max(d,Math.cos(a)*x+Math.sin(a)*z)}const f=Math.max(0,Math.min(1,(C30-d)/.22));return f*f*(3-2*f)};
+    const C30=Math.cos(Math.PI/6)*CAP,fall=(x,z)=>{let d=0;for(let k=0;k<6;k++){if(terr&&tile.e[k]==='R')continue;const a=-k*Math.PI/3;d=Math.max(d,Math.cos(a)*x+Math.sin(a)*z)}const f=Math.max(0,Math.min(1,(C30-d)/.22));return f*f*(3-2*f)};
     const H=(x,z)=>{const v=m(x,z)*255/127-128/127;return TH+(v>0?v*.16*fall(x,z):v*.118)},pos=[],uv=[],idx=[],map=new Map();
     const vtx=(x,z)=>{const kk=Math.round(x*1e4)+','+Math.round(z*1e4);let i=map.get(kk);if(i==null){i=pos.length/3;pos.push(x,H(x,z),z);uv.push(.5+x/2,.5-z/2);map.set(kk,i)}return i};
     const cor=k=>{const a=(30-60*k)*Math.PI/180;return[Math.cos(a)*CAP,Math.sin(a)*CAP]};
@@ -123,12 +123,15 @@ function init3d(T,HB,Art){
       const nx=a[0]+b[0],nz=a[1]+b[1],ex=b[0]-a[0],ez=b[1]-a[1];if(ez*nx-ex*nz>0)idx.push(i,i+1,i+2,i,i+2,i+3);else idx.push(i,i+2,i+1,i,i+3,i+2)}}
     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.addGroup(0,nTop,0);geo.addGroup(nTop,idx.length-nTop,1);geo.computeVertexNormals();
     return{geo,H,water}}
-  function tileLook(tile){const kk=tile.id;let L=texCache.get(kk);if(L)return L;
+  const PHI=.38,TW=.235; // Reisterrassen: überall dieselbe Richtung und Breite
+  function tileLook(tile,pos){const wr=pos&&tile.e.includes('R'),kk=wr?tile.id+'|'+pos.q+'|'+pos.r+'|'+pos.rot:tile.id;let L=texCache.get(kk);if(L)return L;
+    let terr;if(wr){const[cx,cz]=hx(pos.q,pos.r);terr={ang:PHI-pos.rot*Math.PI/3,c:-Math.sin(PHI)*cx+Math.cos(PHI)*cz,w:TW,s:1.04}}
     const c=document.createElement('canvas');c.width=c.height=TX;const g=c.getContext('2d');g.translate(TX/2,TX/2);const Rp=CAP*TX/2;
-    g.save();g.scale(1.04,1.04);const objs=Art.drawTile(g,tile,0,Rp,true);g.restore(); /* etwas größer malen: keine Naht am Rand */const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=aniso;tex.wrapS=tex.wrapT=T.ClampToEdgeWrapping;
-    const rl=relief(tile),parts=[];for(const o of objs){const x=o.x*1.04/Rp*CAP,y=o.y*1.04/Rp*CAP;props(parts,{...o,x,y,dy:Math.max(rl.H(x,y)-TH,-.034)})}
-    L={mat:new T.MeshLambertMaterial({map:tex}),geo:parts.length?merge(parts):null,tex,top:rl.geo,water:rl.water};texCache.set(kk,L);return L}
-  function tileGroup(tile){const L=tileLook(tile),g=new T.Group(),b=new T.Mesh(L.top,[L.mat,sideMat]);b.castShadow=b.receiveShadow=true;g.add(b);
+    g.save();g.scale(1.04,1.04);const objs=Art.drawTile(g,tile,0,Rp,true,terr);g.restore(); /* etwas größer malen: keine Naht am Rand */const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=aniso;tex.wrapS=tex.wrapT=T.ClampToEdgeWrapping;
+    const rl=relief(tile,terr),parts=[];let bump=null;
+    {const c2=document.createElement('canvas');c2.width=c2.height=TX;const g2=c2.getContext('2d');g2.translate(TX/2,TX/2);g2.scale(1.04,1.04);if(Art.drawTile(g2,tile,0,Rp,'bump')){bump=new T.CanvasTexture(c2);bump.anisotropy=aniso;bump.wrapS=bump.wrapT=T.ClampToEdgeWrapping}}for(const o of objs){const x=o.x*1.04/Rp*CAP,y=o.y*1.04/Rp*CAP;props(parts,{...o,x,y,dy:Math.max(rl.H(x,y)-TH,-.034)})}
+    L={mat:new T.MeshLambertMaterial(bump?{map:tex,bumpMap:bump,bumpScale:4}:{map:tex}),geo:parts.length?merge(parts):null,tex,bump,top:rl.geo,water:rl.water};texCache.set(kk,L);return L}
+  function tileGroup(tile,pos){const L=tileLook(tile,pos),g=new T.Group(),b=new T.Mesh(L.top,[L.mat,sideMat]);b.castShadow=b.receiveShadow=true;g.add(b);
     if(L.water){const w=new T.Mesh(waterGeo,waterMat);w.receiveShadow=true;g.add(w)}
     if(L.geo){const p=new T.Mesh(L.geo,propMat);p.castShadow=true;p.receiveShadow=true;g.add(p)}return g}
   const hx=(q,r)=>[SQ3*(q+r/2),1.5*r];
@@ -170,12 +173,12 @@ function init3d(T,HB,Art){
 
   /* Abgleich mit dem Spielzustand */
   const tiles=new Map();let seed=null,bkey='',skey='',drops=[];
-  function clearBoard(){for(const g of tiles.values())boardG.remove(g);tiles.clear();for(const L of texCache.values()){L.tex.dispose();L.mat.dispose();L.geo&&L.geo.dispose();L.top.dispose()}texCache.clear();clearLabels();slotMesh.count=0;okRing.count=0;ring.visible=false;ghost.clear();ghostId=null}
+  function clearBoard(){for(const g of tiles.values())boardG.remove(g);tiles.clear();for(const L of texCache.values()){L.tex.dispose();L.bump&&L.bump.dispose();L.mat.dispose();L.geo&&L.geo.dispose();L.top.dispose()}texCache.clear();clearLabels();slotMesh.count=0;okRing.count=0;ring.visible=false;ghost.clear();ghostId=null}
   function syncBoard(){
     if(G.seed!==seed){clearBoard();seed=G.seed;center()}
     const fresh=tiles.size>0;let mnx=0,mxx=0,mnz=0,mxz=0;
     for(const p of HB.board.values()){const k=key(p.q,p.r),[x,z]=hx(p.q,p.r);mnx=Math.min(mnx,x);mxx=Math.max(mxx,x);mnz=Math.min(mnz,z);mxz=Math.max(mxz,z);
-      if(tiles.has(k))continue;const g=tileGroup(p.tile);g.position.set(x,0,z);g.rotation.y=-p.rot*Math.PI/3;boardG.add(g);tiles.set(k,g);
+      if(tiles.has(k))continue;const g=tileGroup(p.tile,p);g.position.set(x,0,z);g.rotation.y=-p.rot*Math.PI/3;boardG.add(g);tiles.set(k,g);
       if(fresh&&!reduceM){g.position.y=.5;drops.push({g,t0:performance.now()})}}
     tgtMin=[mnx-3,mnz-3];tgtMax=[mxx+3,mxz+3];
     const last=HB.lastPlaced();

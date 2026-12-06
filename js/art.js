@@ -95,7 +95,7 @@ function special(g,ft,k,ang){const col={hanami:'#e2789a',ernte:'#e3ad3c',burg:'#
 const AREA=['R','Z','D','S'];
 const bz=(p,t)=>{const u=1-t,a=u*u*u,b=3*u*u*t,c=3*u*t*t,d=t*t*t;return[a*p[0][0]+b*p[1][0]+c*p[2][0]+d*p[3][0],a*p[0][1]+b*p[1][1]+c*p[2][1]+d*p[3][1]]};
 const qd=(p,t)=>{const u=1-t;return[u*u*p[0][0]+2*u*t*p[1][0]+t*t*p[2][0],u*u*p[0][1]+2*u*t*p[1][1]+t*t*p[2][1]]};
-function drawTile(g,tile,rot,R,flat){
+function drawTile(g,tile,rot,R,flat,terr){
   const k=R/46,a0=rot*Math.PI/3,ca=Math.cos(a0),sa=Math.sin(a0),T=p=>[p[0]*ca-p[1]*sa,p[0]*sa+p[1]*ca];
   const e=tile.e,m6=i=>((i%6)+6)%6,rs=n=>rng(hs(tile.id+n)),has=t=>e.includes(t);
   const K=(c,f=1)=>T(corner(m6(c),R*f)),M=(i,f=1)=>{const a=corner(m6(i),R*f),b=corner(m6(i+1),R*f);return T([(a[0]+b[0])/2,(a[1]+b[1])/2])};
@@ -123,8 +123,17 @@ function drawTile(g,tile,rot,R,flat){
   const WS=[0,1,2,3,4,5].filter(i=>e[i]==='W'),PS=[0,1,2,3,4,5].filter(i=>e[i]==='P');
   g.save();hexPath(g,R);g.clip();g.lineJoin='round';g.lineCap='round';
   // Reisterrassen: Richtung und Breite (gilt für Malerei und Höhenbild)
-  const tr=rs('terr'),tAng=a0+(tr()-.5)*.7+(tr()<.5?0:Math.PI/2),tW=(8.5+tr()*3)*k,tLv=[.14,.34,.54,.34];
-  const terraces=fn=>{g.save();g.rotate(tAng);let n=0;for(let y=-R*1.3;y<R*1.3;y+=tW,n++)fn(y,n);g.restore()};
+  // terr = {ang,c,w,s} legt sie in Weltkoordinaten fest, damit sie über Plättchengrenzen hinweg durchlaufen
+  const tr=rs('terr'),tAng=terr?terr.ang:a0+(tr()-.5)*.7+(tr()<.5?0:Math.PI/2),tW=terr?terr.w*R/terr.s:(8.5+tr()*3)*k,tC=terr?terr.c*R/terr.s:0,tLv=[.14,.34,.54,.34];
+  const terraces=fn=>{g.save();g.rotate(tAng);for(let N=Math.floor((tC-R*1.3)/tW);N*tW-tC<R*1.3;N++)fn(N*tW-tC,((N%4)+4)%4);g.restore()};
+  // Harkenlinien und Steinplätze im Zengarten (für Malerei und Relief gleich)
+  const zStones=[0,1,2,3,4,5].filter(i=>e[i]==='Z').map(i=>{const r=rs('zs'+i);return[i,P(i,.56+r()*.18,.32+r()*.36)]});
+  const rake=()=>{g.save();g.rotate(a0);for(let y=-R;y<R;y+=3.2*k){g.beginPath();for(let x=-R*1.1;x<=R*1.1;x+=6*k)g.lineTo(x,y+Math.sin(x/(9*k))*1.2*k);g.stroke()}g.restore()};
+  /* Feinrelief für die 3D-Ansicht (Bump-Bild): Harkenrillen im Sand. */
+  if(flat==='bump'){g.fillStyle='rgb(128,128,128)';g.fillRect(-R*1.3,-R*1.3,R*2.6,R*2.6);if(!has('Z'))return false;
+    g.save();hexPath(g,R);g.clip();g.clip(shape('Z'));g.fillStyle='rgb(175,175,175)';g.fillRect(-R*1.3,-R*1.3,R*2.6,R*2.6);g.strokeStyle='rgb(60,60,60)';g.lineWidth=1.25*k;rake();
+    for(const[,st]of zStones){g.fillStyle='rgb(175,175,175)';g.beginPath();g.arc(st[0],st[1],11.6*k,0,7);g.fill();for(let rr=5.2;rr<=11;rr+=2.9){g.beginPath();g.arc(st[0],st[1]-1*k,rr*k,0,7);g.stroke()}}
+    g.restore();return true}
   /* Höhenbild für die 3D-Ansicht: Grau 128 = eben, heller = höher, dunkler = tiefer. Gleiche Formen wie die Malerei. */
   if(flat==='height'){const L=h=>{const v=Math.round(128+127*h);return`rgb(${v},${v},${v})`};
     g.fillStyle=L(0);g.fillRect(-R*1.3,-R*1.3,R*2.6,R*2.6);
@@ -159,8 +168,8 @@ function drawTile(g,tile,rot,R,flat){
         g.fillStyle='#93a45c';g.fillRect(-R*1.3,y-1.3*k,R*2.6,2.6*k);g.fillStyle='rgba(255,250,220,.3)';g.fillRect(-R*1.3,y-1.3*k,R*2.6,.8*k)})}
     if(t==='R'&&!flat){g.save();g.rotate(a0+(r()-.5)*.5);g.strokeStyle='rgba(120,160,70,.6)';g.lineWidth=1.1*k;for(let y=-R;y<R;y+=4.2*k){g.beginPath();g.moveTo(-R*1.1,y);g.lineTo(R*1.1,y+2*k);g.stroke()}
       g.strokeStyle='rgba(215,236,245,.65)';g.lineWidth=1.6*k;for(let y=-R+2*k;y<R;y+=12.6*k){g.beginPath();g.moveTo(-R*1.1,y);g.quadraticCurveTo(0,y+5*k,R*1.1,y+2*k);g.stroke()}g.restore()}
-    if(t==='Z'){g.save();g.rotate(a0);g.strokeStyle='rgba(180,160,120,.55)';g.lineWidth=.9*k;for(let y=-R;y<R;y+=3.2*k){g.beginPath();for(let x=-R*1.1;x<=R*1.1;x+=6*k)g.lineTo(x,y+Math.sin(x/(9*k))*1.2*k);g.stroke()}g.restore();
-      for(let i=0;i<6;i++)if(e[i]===t){const st=P(i,.56+r()*.18,.32+r()*.36);g.fillStyle=GROUND.Z;g.beginPath();g.arc(st[0],st[1],11*k,0,7);g.fill();for(let rr=6;rr<=11;rr+=2.5){g.beginPath();g.arc(st[0],st[1]-1*k,rr*k,0,7);g.stroke()}objs.push([st[1],()=>stone(g,st[0],st[1],k),{t:'stone',x:st[0],y:st[1],s:tile.id+'z'+i}])}}
+    if(t==='Z'){g.strokeStyle=flat?'rgba(180,160,120,.3)':'rgba(180,160,120,.55)';g.lineWidth=.9*k;rake();
+      for(const[i,st]of zStones){g.fillStyle=GROUND.Z;g.beginPath();g.arc(st[0],st[1],11*k,0,7);g.fill();for(let rr=flat?5.2:6;rr<=11;rr+=flat?2.9:2.5){g.beginPath();g.arc(st[0],st[1]-1*k,rr*k,0,7);g.stroke()}objs.push([st[1],()=>stone(g,st[0],st[1],k),{t:'stone',x:st[0],y:st[1],s:tile.id+'z'+i}])}}
     if(t==='S'){g.strokeStyle='rgba(110,140,70,.5)';g.lineWidth=.9*k;for(let i=0;i<6;i++)if(e[i]===t){for(let j=0;j<10;j++){const[x,y]=P(i,.15+r()*.85,r());g.beginPath();g.moveTo(x,y);g.lineTo(x+.6*k,y-2.4*k);g.stroke()}
       g.fillStyle='#f2a9c0';for(let j=0;j<9;j++){const[x,y]=P(i,.15+r()*.85,r());g.beginPath();g.ellipse(x,y,1.3*k,.8*k,r()*3,0,7);g.fill()}}}
     if(t==='D'){g.fillStyle='rgba(150,125,90,.3)';for(let i=0;i<6;i++)if(e[i]===t)for(let j=0;j<7;j++){const[x,y]=P(i,.15+r()*.85,r());g.beginPath();g.ellipse(x,y,1.5*k,1*k,r()*3,0,7);g.fill()}
