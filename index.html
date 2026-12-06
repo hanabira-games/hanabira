@@ -75,6 +75,32 @@ textarea{display:block;width:100%;min-height:70px;font:12px/1.4 ui-monospace,mon
 details{margin-top:6px;font-size:14px}summary{cursor:pointer;font-weight:700;min-height:32px;padding:4px 0}
 details .btn{margin-top:8px}
 .btn.sm{min-height:36px;padding:0 12px;font-size:14px;flex:none}
+.card.camp{width:min(820px,100%)}
+.cgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:700px){.cgrid{grid-template-columns:minmax(0,1fr)}}
+.mapbox{border-radius:20px;background:linear-gradient(180deg,#f7dfe7,#f3ecdc 55%,#e6efd6);padding:6px;color:#3a2f33}
+.map{width:100%;height:auto;display:block}
+.map .pon{fill:none;stroke:#d9577e;stroke-width:5;stroke-linecap:round;stroke-dasharray:0 11}
+.map .poff{fill:none;stroke:#c9b8a3;stroke-width:4;stroke-linecap:round;stroke-dasharray:0 11}
+.map .pnext{fill:none;stroke:#e2789a;stroke-width:4;stroke-linecap:round;stroke-dasharray:0 11;opacity:.7}
+.map polygon{stroke-width:2}.map .nc polygon{fill:#e2789a;stroke:#b9506f}.map .nc text{fill:#fff}
+.map .np polygon{fill:#fff8f1;stroke:#d9577e;stroke-width:3;stroke-dasharray:7 4}.map .np text{fill:#b9506f}
+.map .nl polygon{fill:#6d4558;stroke:#4f3040}.map .nl text{fill:#fbe9ef}.map .nx{opacity:.35}.map .nx polygon{fill:#d9cbb8;stroke:#b9a68e}.map .nx text{fill:#3a2f33}
+.map .t1{font:700 12.5px "Zen Maru Gothic",sans-serif;text-anchor:middle}.map .t2{font:500 10.5px "Zen Maru Gothic",sans-serif;text-anchor:middle;fill:#5a4a50}
+.map .th{font:800 13px "Shippori Mincho",serif;text-anchor:middle;fill:#b9506f}.map .hz{font:16px sans-serif;text-anchor:middle;fill:#c8423a}
+.sheet{background:#fbf3e6;color:#3a2f33;border-radius:18px;border:1px solid #e2cfb6;padding:10px;margin:0 0 10px}
+.sheet table{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
+.sheet th{background:#6d4558;padding:5px 1px}.sheet th:first-child{border-radius:10px 0 0 0}.sheet th:last-child{border-radius:0 10px 0 0}
+.sheet th img{width:34px;height:34px;display:block;margin:auto}
+.sheet td{text-align:center;padding:6px 1px;border-bottom:1px solid #ead9c4;font-variant-numeric:tabular-nums}
+.sheet td:first-child{text-align:left;padding-left:6px;font-size:13px;color:#6b5a60}.sheet th:first-child,.sheet td:first-child{width:6.4em}
+.sheet tr.sum td{font-weight:700;color:#b9506f}.sheet tr.info td{font-size:12px;color:#7d6f74;border-bottom:0}
+.bon{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;font-size:14px;margin:8px 4px 10px}.bon>span{display:flex;justify-content:space-between;border-bottom:1px dotted #d8c4ab}
+.total{display:flex;align-items:center;justify-content:space-between;background:#6d4558;color:#fff;border-radius:14px;padding:6px 14px}.total b{font:800 30px/1.1 "Shippori Mincho",serif}
+.rank{text-align:center;margin:8px 0 2px;font:800 19px/1.2 "Shippori Mincho",serif;color:#b9506f}
+.lst.ladder{max-height:340px}.ladder li.hit span:first-child{font-weight:700;color:var(--pinkd)}.ladder li span:last-child{color:var(--pink);letter-spacing:1px}
+#cHist details{border-bottom:1px solid var(--line);margin:0}#cHist summary{font-weight:500}#cHist .sheet{margin-top:6px}
+@media(max-width:600px){.sheet th img{width:26px;height:26px}.sheet table{font-size:13px}.sheet th:first-child,.sheet td:first-child{width:5.2em}}
 #bHeart{color:var(--red);font-size:18px;padding:0 12px;white-space:nowrap}
 @media(max-width:600px){.brand{display:none}.top{gap:6px;padding:8px}.chip{padding:5px 9px}.top .btn{min-height:40px}.cur,.cur canvas{width:78px;height:78px}.nx canvas{width:32px;height:32px}.dock{gap:6px;padding:6px 8px}.btn.pri{padding:0 10px}h1{font-size:38px}}
 @media(prefers-reduced-motion:reduce){.toast{animation:none}}
@@ -86,7 +112,7 @@ details .btn{margin-top:8px}
 <div class="top" id="top" hidden>
   <span class="brand">Hanabira</span>
   <span class="chip" id="codeChip" hidden>Code <b id="codeTxt"></b><button id="bCopy" type="button">Link kopieren</button></span>
-  <button class="chip bt" id="bCamp" type="button">Runde <b id="roundTxt">1</b></button>
+  <button class="chip bt" id="bCamp" type="button" aria-label="Kampagnenblatt öffnen">Runde <b id="roundTxt">1</b> ›</button>
   <span class="chip">Punkte <b id="score">0</b></span>
   <span class="chip" id="players"></span>
   <span class="sp"></span>
@@ -145,25 +171,26 @@ details .btn{margin-top:8px}
 </div>
 
 <div class="ov" id="end" hidden>
-  <div class="card wide" style="text-align:center">
-    <h2 id="endH">Runde 1 geschafft</h2>
-    <div class="big" id="endScore">0</div>
-    <p id="endTitle" class="sub"></p>
-    <div id="endCamp" style="text-align:left"></div>
-    <div id="endChoice" hidden style="text-align:left"><h3 id="choiceH">Meilenstein erreicht!</h3><div class="opts" id="opts"></div></div>
+  <div class="card wide">
+    <h2 id="endH" style="text-align:center">Rundenblatt</h2>
+    <div id="endSheet"></div>
+    <div id="endCamp"></div>
+    <div id="endChoice" hidden><h3 id="choiceH">Meilenstein erreicht!</h3><div class="opts" id="opts"></div></div>
     <div class="row"><button class="btn pri" id="bNext" type="button">Nächste Runde starten</button></div>
     <div class="row"><button class="btn ghost" id="bView" type="button">Landschaft ansehen</button><button class="btn ghost" id="bAgain" type="button">Zur Lobby</button></div>
-    <p class="small" id="endNote"></p>
+    <p class="small" id="endNote" style="text-align:center"></p>
   </div>
 </div>
 
 <div class="ov" id="camp" hidden>
-  <div class="card wide">
-    <h2>Kampagne</h2>
+  <div class="card camp">
+    <h2>Kampagnenblatt</h2>
     <div class="stats"><div><b id="cRound">1</b><span>Runde</span></div><div><b id="cTotal">0</b><span>Gesamtpunkte</span></div><div><b id="cUnl">0</b><span>Zusätze</span></div></div>
     <div id="cNext"></div>
-    <h3>Gewählter Pfad</h3><ul class="lst" id="cPath"></ul>
-    <h3>Runden</h3><ul class="lst" id="cHist"></ul>
+    <div class="cgrid">
+      <div><h3>Pfad der Zusätze</h3><div class="mapbox" id="cMap"></div></div>
+      <div><h3>Eure Ränge</h3><ul class="lst ladder" id="cRanks"></ul><h3>Rundenblätter</h3><div id="cHist"></div></div>
+    </div>
     <h3>Sicherheitskopie</h3>
     <p class="small" style="margin-top:0">Alles wird automatisch in diesem Browser gespeichert. Für ein anderes Gerät oder zur Sicherheit kopierst du diesen Text und lädst ihn später in der Lobby.</p>
     <textarea id="expTxt" readonly aria-label="Spielstand als Text"></textarea>
@@ -204,7 +231,12 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fmtDate=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?(+m[3])+'.'+(+m[2])+'.'+m[1]:'–'};
 function modsOf(path){const s=new Set((path||[]).map(p=>p.id));return{hearts:['herz1','herz2','herz3'].filter(x=>s.has(x)).length,extra:(s.has('stapel1')?6:0)+(s.has('stapel2')?6:0)+(s.has('stapel3')?8:0),pagode:s.has('pagode'),teehaus:s.has('teehaus'),koi:s.has('koi'),laterne:s.has('laterne'),wunsch:s.has('wunsch'),segen:s.has('segen'),mond:s.has('mond'),kirsch:s.has('kirsch')}}
 function newCampaign(){return{round:1,total:0,history:[],path:[],reached:[],pending:null,started:today()}}
-function newRound(code,camp,players,host,rev){const mods=modsOf(camp.path);return{v:2,code,seed:hs(code+Date.now()+Math.random())%1e9,placed:[[0,0,-1,0,'']],n:0,left:START+mods.extra,hearts:mods.hearts,score:0,wishDone:[],blessed:[],log:[],players:players||{},host:host||'',done:false,mods,camp,rev:rev||0,started:today(),savedAt:today()}}
+function newRound(code,camp,players,host,rev){const mods=modsOf(camp.path);return{v:2,code,seed:hs(code+Date.now()+Math.random())%1e9,placed:[[0,0,-1,0,'']],n:0,left:START+mods.extra,hearts:mods.hearts,score:0,stats:emptyStats(),wishDone:[],blessed:[],log:[],players:players||{},host:host||'',done:false,mods,camp,rev:rev||0,started:today(),savedAt:today()}}
+const COLS=['S','R','D','P','W','Z'];
+const emptyStats=()=>({edge:{},wish:{},feat:{shrine:0,pagode:0,teehaus:0},harm:0});
+const RANKS=[[0,'Wanderin'],[150,'Teepflückerin'],[250,'Reisbauer'],[330,'Fischerin'],[410,'Laternenträger'],[490,'Gärtnerin'],[570,'Töpfer'],[650,'Kalligraphin'],[730,'Teemeister'],[810,'Mönch'],[900,'Hofdichterin'],[1000,'Samurai'],[1120,'Daimyō'],[1250,'Hofdame'],[1400,'Shōgun'],[1600,'Kaiserin']];
+const rankIdx=s=>{let i=0;RANKS.forEach(([a],j)=>{if(s>=a)i=j});return i};
+const rankName=s=>RANKS[rankIdx(s)][1];
 function checkMilestone(c){if(c.pending!=null)return;const L=c.path.length,P=PATH[L];if(P&&c.total>=P.at){c.pending=L;if(!c.reached.some(x=>x.level===L))c.reached.push({level:L,round:c.round,date:today()})}}
 
 /* ---------- Plättchen ---------- */
@@ -238,6 +270,7 @@ function regions(m){
   const cnt=new Map();for(const k of par.keys()){const r=f(k);cnt.set(r,(cnt.get(r)||0)+1)}
   return(q,r,t)=>{const k=key(q,r)+t;return par.has(k)?cnt.get(f(k)):0};
 }
+function bigOf(m){const rg=regions(m),b={};for(const p of m.values())for(const t of new Set(p.tile.e)){const z=rg(p.q,p.r,t);if(z>(b[t]||0))b[t]=z}return b}
 function slotsOf(m){const s=new Map();for(const p of m.values())for(const[dq,dr]of DIRS){const k=key(p.q+dq,p.r+dr);if(!m.has(k))s.set(k,[p.q+dq,p.r+dr])}return s}
 function evalPlace(m,tile,rot,q,r,mods){
   mods=mods||{};let nb=0,match=0,bad=false;const marks=[];
@@ -256,23 +289,24 @@ function applyPlace(S,mv){
   else{
     const ev=evalPlace(m0,tile,mv.rot,mv.q,mv.r,mods);if(!ev.ok)return null;
     N.placed.push([mv.q,mv.r,S.n,mv.rot,mv.u]);pts+=ev.points;plus+=ev.tiles;
+    const st=N.stats||(N.stats=emptyStats());ev.marks.forEach((mk,i)=>{if(mk==='ok'){const t=tile.e[(i+mv.rot)%6];st.edge[t]=(st.edge[t]||0)+10}});st.harm+=ev.points-ev.match*10;
     if(ev.perfect)msgs.push('Vollkommene Harmonie! +'+ev.tiles+' Plättchen');else if(ev.harmony)msgs.push('Harmonie! +1 Plättchen');
     const m=makeBoard(N.placed),reg=regions(m);
     for(const p of m.values()){
       const w=p.tile.wish;
-      if(w&&!N.wishDone.includes(p.tile.id)&&reg(p.q,p.r,w.t)>=w.n){const dbl=(mods.koi&&w.t==='W')||(mods.kirsch&&w.t==='S'),wp=w.n*10*(dbl?2:1);N.wishDone.push(p.tile.id);pts+=wp;plus+=2;msgs.push('Wunsch erfüllt: '+NAME[w.t]+' '+w.n+' · +'+wp+', +2 Plättchen')}
+      if(w&&!N.wishDone.includes(p.tile.id)&&reg(p.q,p.r,w.t)>=w.n){const dbl=(mods.koi&&w.t==='W')||(mods.kirsch&&w.t==='S'),wp=w.n*10*(dbl?2:1);N.wishDone.push(p.tile.id);pts+=wp;N.stats.wish[w.t]=(N.stats.wish[w.t]||0)+wp;plus+=2;msgs.push('Wunsch erfüllt: '+NAME[w.t]+' '+w.n+' · +'+wp+', +2 Plättchen')}
       const f=p.tile.feat;
       if(f&&!N.blessed.includes(p.tile.id)&&DIRS.every(([a,b])=>m.has(key(p.q+a,p.r+b)))){
         N.blessed.push(p.tile.id);
-        if(f==='shrine'){const sp=50+(mods.segen?30:0);pts+=sp;plus+=2;msgs.push('Schrein gesegnet · +'+sp+', +2 Plättchen')}
-        else{const t=f==='pagode'?'S':'D',c=DIRS.filter(([a,b])=>m.get(key(p.q+a,p.r+b)).tile.e.includes(t)).length;pts+=c*15;plus+=1;msgs.push((f==='pagode'?'Pagode':'Teehaus')+' vollendet · +'+(c*15)+', +1 Plättchen')}
+        if(f==='shrine'){const sp=50+(mods.segen?30:0);pts+=sp;N.stats.feat.shrine+=sp;plus+=2;msgs.push('Schrein gesegnet · +'+sp+', +2 Plättchen')}
+        else{const t=f==='pagode'?'S':'D',c=DIRS.filter(([a,b])=>m.get(key(p.q+a,p.r+b)).tile.e.includes(t)).length;pts+=c*15;N.stats.feat[f]+=c*15;plus+=1;msgs.push((f==='pagode'?'Pagode':'Teehaus')+' vollendet · +'+(c*15)+', +1 Plättchen')}
       }
     }
     txt='+'+pts+' Punkte'+(msgs.length?' · '+msgs.join(' · '):'');
   }
   N.n=S.n+1;N.left=S.left-1+plus;N.score=S.score+pts;N.done=N.left<=0;
   N.log=[...(S.log||[]),{u:mv.u,nm:mv.nm,id:(S.rev||0)+1,t:txt}].slice(-8);
-  if(N.done){const c=N.camp;c.history.push({round:c.round,date:today(),score:N.score,tiles:N.placed.length-1});c.total+=N.score;checkMilestone(c)}
+  if(N.done){const c=N.camp;c.history.push({round:c.round,date:today(),score:N.score,tiles:N.placed.length-1,stats:N.stats,big:bigOf(makeBoard(N.placed))});c.total+=N.score;checkMilestone(c)}
   return N;
 }
 function applyAction(S,mv){
@@ -286,15 +320,17 @@ function applyAction(S,mv){
 function clean(d){ // geteilte und geladene Daten sind nicht vertrauenswürdig
   if(!d||typeof d!=='object'||!Array.isArray(d.placed))return null;
   const num=x=>Number.isFinite(+x)?+x:0,arr=x=>Array.isArray(x)?x:[],str=(x,n)=>String(x==null?'':x).slice(0,n||40);
+  const nmap=o=>{const r={};if(o&&typeof o==='object')for(const t of COLS)if(o[t])r[t]=num(o[t]);return r};
+  const cst=x=>x&&typeof x==='object'?{edge:nmap(x.edge),wish:nmap(x.wish),feat:{shrine:num(x.feat&&x.feat.shrine),pagode:num(x.feat&&x.feat.pagode),teehaus:num(x.feat&&x.feat.teehaus)},harm:num(x.harm)}:null;
   const c=d.camp&&typeof d.camp==='object'?d.camp:newCampaign();
   const camp={round:Math.max(1,num(c.round)),total:num(c.total),started:str(c.started,10),pending:c.pending==null||!PATH[num(c.pending)]?null:num(c.pending),
-    history:arr(c.history).slice(-500).map(h=>({round:num(h&&h.round),date:str(h&&h.date,10),score:num(h&&h.score),tiles:num(h&&h.tiles)})),
+    history:arr(c.history).slice(-500).map(h=>({round:num(h&&h.round),date:str(h&&h.date,10),score:num(h&&h.score),tiles:num(h&&h.tiles),stats:cst(h&&h.stats),big:nmap(h&&h.big)})),
     path:arr(c.path).filter(p=>p&&OPT[p.id]).map(p=>({level:num(p.level),id:String(p.id),round:num(p.round),date:str(p.date,10),by:str(p.by,16)})),
     reached:arr(c.reached).map(x=>({level:num(x&&x.level),round:num(x&&x.round),date:str(x&&x.date,10)}))};
   const dm=d.mods&&typeof d.mods==='object'?d.mods:modsOf(camp.path),mods={hearts:num(dm.hearts),extra:num(dm.extra)};
   for(const b of['pagode','teehaus','koi','laterne','wunsch','segen','mond','kirsch'])mods[b]=!!dm[b];
   const players={};if(d.players&&typeof d.players==='object')for(const[k,v]of Object.entries(d.players).slice(0,16))players[str(k)]={name:str(v&&v.name,16)||'Gast',c:num(v&&v.c)};
-  return{v:2,code:str(d.code,5),host:str(d.host),seed:num(d.seed),n:num(d.n),left:num(d.left),score:num(d.score),hearts:num(d.hearts),
+  return{v:2,code:str(d.code,5),host:str(d.host),seed:num(d.seed),n:num(d.n),left:num(d.left),score:num(d.score),hearts:num(d.hearts),stats:cst(d.stats)||emptyStats(),
     placed:d.placed.filter(a=>Array.isArray(a)).map(a=>[num(a[0]),num(a[1]),num(a[2]),((num(a[3])%6)+6)%6,str(a[4])]),
     wishDone:arr(d.wishDone).map(num),blessed:arr(d.blessed).map(num),
     log:arr(d.log).slice(-8).map(l=>({u:str(l&&l.u),nm:str(l&&l.nm,16),id:num(l&&l.id),t:str(l&&l.t,300)})),
@@ -395,7 +431,6 @@ const cam={x:0,y:0,z:1};
 try{uid=sessionStorage.getItem('hb_uid')||'';if(!uid){uid='p'+Math.random().toString(36).slice(2,10);sessionStorage.setItem('hb_uid',uid)}}catch(e){uid='p'+Math.random().toString(36).slice(2,10)}
 try{$('nm').value=localStorage.getItem('hb_name')||''}catch(e){}
 const myName=()=>($('nm').value.trim()||'Gast').slice(0,16);
-const titleFor=s=>s<400?'Ein kleiner, stiller Hain.':s<900?'Ein blühendes Tal.':s<1600?'Ein Garten, von dem man noch lange erzählt.':'Ein kaiserlicher Kirschblütengarten.';
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
 const li=(a,b)=>{const l=el('li');l.append(el('span','',a),el('span','',b));return l};
 
@@ -424,8 +459,38 @@ function progressEl(c){const d=el('div'),lv=c.path.length+(c.pending!=null?1:0),
   const prev=lv?PATH[lv-1].at:0,f=Math.max(0,Math.min(1,(c.total-prev)/(P.at-prev)));
   const bar=el('div','bar'),i=el('i');i.style.width=(f*100).toFixed(1)+'%';bar.append(i);
   d.append(el('p','small','Gesamt '+c.total+' Punkte · nächster Meilenstein bei '+P.at),bar);return d}
-function renderEnd(){const c=G.camp,pend=c.pending!=null?PATH[c.pending]:null;
-  $('endH').textContent='Runde '+c.round+' geschafft';$('endScore').textContent=G.score;$('endTitle').textContent=titleFor(G.score);
+const iconCache={};
+function iconURL(t){if(!iconCache[t]){const c=document.createElement('canvas');c.width=c.height=72;const g=c.getContext('2d');g.translate(36,38);drawTile(g,{id:'icon'+t,e:[t,t,t,t,t,t]},0,28);iconCache[t]=c.toDataURL()}return iconCache[t]}
+function sheetEl(st,big,score){const d=el('div','sheet');big=big||{};
+  if(!st){d.append(el('p','small','Für diese Runde gibt es noch keine Aufschlüsselung.'),Object.assign(el('div','total'),{}));d.lastChild.append(el('span','','Ergebnis'),el('b','',String(score)));d.append(el('p','rank','Rang: '+rankName(score)));return d}
+  const e=st.edge||{},w=st.wish||{},f=st.feat||{},tb=el('table'),th=el('thead'),hr=el('tr'),bd=el('tbody');hr.append(el('th'));
+  COLS.forEach(t=>{const c=el('th'),im=new Image();im.src=iconURL(t);im.alt=NAME[t];im.title=NAME[t];c.append(im);hr.append(c)});th.append(hr);tb.append(th);
+  const row=(lab,fn,cls)=>{const tr=el('tr',cls);tr.append(el('td','',lab));COLS.forEach(t=>tr.append(el('td','',String(fn(t)))));bd.append(tr)};
+  row('Kanten',t=>e[t]||0);row('Wünsche',t=>w[t]||0);row('Summe',t=>(e[t]||0)+(w[t]||0),'sum');row('Größtes Gebiet',t=>big[t]?big[t]+' Pl.':'–','info');
+  tb.append(bd);d.append(tb);
+  const bon=el('div','bon');[['Schreine',f.shrine],['Pagoden',f.pagode],['Teehäuser',f.teehaus],['Harmonie',st.harm]].forEach(([a,v])=>{const x=el('span');x.append(el('span','',a),el('b','',String(v||0)));bon.append(x)});d.append(bon);
+  const tot=el('div','total');tot.append(el('span','','Ergebnis der Runde'),el('b','',String(score)));d.append(tot,el('p','rank','Rang: '+rankName(score)));return d}
+function mapSvg(c){
+  const W=360,row=140,n=PATH.length,H=row*n+110,X=[84,276],CX=180,yOf=i=>H-44-(i+1)*row;
+  const esc=x=>String(x).replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';');
+  const hex=(x,y,r)=>[0,1,2,3,4,5].map(k=>{const a=(30+60*k)*Math.PI/180;return(x+Math.cos(a)*r).toFixed(1)+','+(y+Math.sin(a)*r).toFixed(1)}).join(' ');
+  const curve=(a,b,cls)=>{const y0=a[1]-a[2],y1=b[1]+66,my=(y0+y1)/2;return'<path class="'+cls+'" d="M'+a[0]+','+y0+' C'+a[0]+','+my+' '+b[0]+','+my+' '+b[0]+','+y1+'"/>'};
+  let lines='',nodes='',prev=[CX,H-40,30];
+  nodes+='<g class="nc"><polygon points="'+hex(CX,H-40,26)+'"/><text class="t1" x="'+CX+'" y="'+(H-36)+'">Start</text></g><text class="t2" x="'+CX+'" y="'+(H-6)+'">'+esc(fmtDate(c.started))+'</text>';
+  for(let i=0;i<n;i++){const y=yOf(i),ch=c.path.find(p=>p.level===i),rc=c.reached.find(x=>x.level===i),pend=c.pending===i;let next=[CX,y-14,0];
+    nodes+='<text class="th" x="'+CX+'" y="'+(y+5)+'">'+PATH[i].at+'</text>';
+    PATH[i].opts.forEach((o,j)=>{const x=X[j],isC=!!ch&&ch.id===o.id,cls=isC?'nc':ch?'nx':pend?'np':'nl';
+      lines+=curve(prev,[x,y],isC?'pon':pend?'pnext':'poff');if(isC)next=[x,y,46];
+      const words=o.name.split(' '),l1=words.length>1?words[0]:o.name,l2=words.length>1?words.slice(1).join(' '):'';
+      let sub=isC?'Runde '+(rc?rc.round:ch.round)+' · '+fmtDate(rc?rc.date:ch.date):pend?'jetzt wählen':ch?'':'ab '+PATH[i].at+' Punkten';
+      const fs=w=>w.length>11?' style="font-size:10px"':'';nodes+='<g class="'+cls+'"><polygon points="'+hex(x,y,44)+'"/>'+(o.id.startsWith('herz')?'<text class="hz" x="'+x+'" y="'+(y-14)+'">♥</text>':'')+
+        '<text class="t1"'+fs(l1)+' x="'+x+'" y="'+(l2?y+3:y+6)+'">'+esc(l1)+'</text>'+(l2?'<text class="t1"'+fs(l2)+' x="'+x+'" y="'+(y+18)+'">'+esc(l2)+'</text>':'')+'</g>'+
+        (sub?'<text class="t2" x="'+x+'" y="'+(y+60)+'">'+esc(sub)+'</text>':'')});
+    prev=next}
+  return'<svg class="map" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Pfad der Zusätze">'+lines+nodes+'</svg>'}
+function renderEnd(){const c=G.camp,pend=c.pending!=null?PATH[c.pending]:null,h=c.history.find(x=>x.round===c.round);
+  $('endH').textContent='Rundenblatt · Runde '+c.round;
+  const es=$('endSheet');es.textContent='';es.append(sheetEl(G.stats,h?h.big:bigOf(board),G.score));
   const ec=$('endCamp');ec.textContent='';ec.append(progressEl(c));
   $('endChoice').hidden=!pend;const os=$('opts');os.textContent='';
   if(pend){$('choiceH').textContent='Meilenstein '+(c.pending+1)+' erreicht! Wählt einen Zusatz:';pend.opts.forEach(o=>{const b=el('button','opt');b.type='button';b.append(el('b','',o.name),el('span','',o.desc));b.onclick=()=>act({k:'choose',level:c.pending,id:o.id});os.append(b)})}
@@ -434,13 +499,13 @@ function renderEnd(){const c=G.camp,pend=c.pending!=null?PATH[c.pending]:null;
 }
 function renderCamp(){const c=G.camp;$('cRound').textContent=c.round;$('cTotal').textContent=c.total;$('cUnl').textContent=c.path.length;
   const n=$('cNext');n.textContent='';n.append(progressEl(c));
-  const cp=$('cPath');cp.textContent='';
-  if(!c.path.length&&c.pending==null)cp.append(li('Noch kein Zusatz','erster Meilenstein bei '+PATH[0].at));
-  c.path.forEach(p=>{const o=OPT[p.id],r=c.reached.find(x=>x.level===p.level)||p;cp.append(li('Stufe '+(p.level+1)+': '+o.name,'Runde '+r.round+' · '+fmtDate(r.date)))});
-  if(c.pending!=null)cp.append(li('Stufe '+(c.pending+1)+': Wahl offen','am Rundenende wählen'));
+  $('cMap').innerHTML=mapSvg(c);
+  const rk=$('cRanks');rk.textContent='';const cnt=RANKS.map(()=>0);c.history.forEach(h=>cnt[rankIdx(h.score)]++);
+  for(let i=RANKS.length-1;i>=0;i--){const l=li(RANKS[i][0]+'+ '+RANKS[i][1],cnt[i]?'✿'.repeat(Math.min(cnt[i],6))+(cnt[i]>6?' ×'+cnt[i]:''):'');if(cnt[i])l.className='hit';rk.append(l)}
   const ch=$('cHist');ch.textContent='';
-  if(!G.done)ch.append(li('Runde '+c.round+' läuft · '+G.score+' Punkte','seit '+fmtDate(G.started)));
-  c.history.slice().reverse().forEach(h=>ch.append(li('Runde '+h.round+' · '+h.score+' Punkte',fmtDate(h.date))));
+  if(!G.done){const d=el('details');d.append(el('summary','','Runde '+c.round+' (läuft) · '+G.score+' Punkte'),sheetEl(G.stats,bigOf(board),G.score));ch.append(d)}
+  c.history.slice().reverse().forEach(h=>{const d=el('details');d.append(el('summary','','Runde '+h.round+' · '+h.score+' Punkte · '+fmtDate(h.date)),sheetEl(h.stats,h.big,h.score));ch.append(d)});
+  if(!ch.children.length)ch.append(el('p','small','Noch keine Runde gespielt.'));
   $('expTxt').value=exportText();$('bReset').hidden=mode!=='solo';$('bReset').textContent='Neue Kampagne beginnen';
 }
 function exportText(){try{return'HANABIRA1:'+btoa(unescape(encodeURIComponent(JSON.stringify(G))))}catch(e){return''}}
