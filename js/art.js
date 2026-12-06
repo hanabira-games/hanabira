@@ -65,6 +65,28 @@ function dragon(g,x,y,k){g.save();g.translate(x,y);g.fillStyle='rgba(60,50,40,.1
   g.fillStyle='#e2789a';g.beginPath();g.moveTo(-14*k,4*k);g.lineTo(-19*k,1*k);g.lineTo(-17*k,7*k);g.closePath();g.fill();g.restore()}
 // flat: nur den Boden malen (ohne Rand und Schatten, damit Plättchen nahtlos aneinanderliegen)
 // und die Objekte als Liste {t,x,y,...} zurückgeben, die die 3D-Ansicht als Körper baut
+function sign(g,x,y,k,col){g.fillStyle='rgba(60,50,40,.25)';g.beginPath();g.ellipse(x+1*k,y+.6*k,3*k,1.2*k,0,0,7);g.fill();g.fillStyle='#6b4a3f';g.fillRect(x-.7*k,y-9*k,1.4*k,9*k);
+  g.fillStyle='#3a2f2e';g.fillRect(x-7*k,y-16*k,14*k,8*k);g.strokeStyle=col;g.lineWidth=1.2*k;g.strokeRect(x-6.2*k,y-15.2*k,12.4*k,6.4*k);
+  g.fillStyle='#fff6e8';g.font=`700 ${6*k}px "Zen Maru Gothic",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('×2',x,y-11.8*k)}
+function special(g,ft,k,ang){const col={hanami:'#e2789a',ernte:'#e3ad3c',burg:'#c8423a',pilger:'#8ea56c',boot:'#5d97b5'}[ft];
+  g.fillStyle='rgba(60,50,40,.18)';g.beginPath();g.ellipse(0,3*k,15*k,5*k,0,0,7);g.fill();
+  if(ft==='matsuri'){g.fillStyle='#c79a6a';g.fillRect(-14*k,-4*k,28*k,8*k);g.fillStyle='#a5764a';g.fillRect(-14*k,3*k,28*k,1.6*k);
+    g.fillStyle='#c8423a';g.fillRect(-13*k,-16*k,2*k,13*k);g.fillRect(11*k,-16*k,2*k,13*k);g.fillStyle='#2f2a2e';g.beginPath();g.moveTo(-16*k,-15*k);g.quadraticCurveTo(0,-20*k,16*k,-15*k);g.lineTo(14*k,-13*k);g.lineTo(-14*k,-13*k);g.closePath();g.fill();
+    for(let i=0;i<5;i++){const x=(-10+i*5)*k;g.strokeStyle='#3a2f2e';g.lineWidth=.6*k;g.beginPath();g.moveTo(x,-13*k);g.lineTo(x,-10.5*k);g.stroke();g.fillStyle=i%2?'#fff6e8':'#e0533f';g.beginPath();g.ellipse(x,-8.6*k,1.8*k,2.4*k,0,0,7);g.fill()}
+    g.fillStyle='#3f5a8a';g.beginPath();g.arc(0,-2*k,3*k,0,7);g.fill();return}
+  if(ft==='steg'){g.save();g.rotate(ang||0);g.fillStyle='#8a6a4a';for(let i=-3;i<=3;i++)g.fillRect(-4.5*k,(i*3.2-1.1)*k,9*k,2.2*k);g.strokeStyle='#5a4232';g.lineWidth=1*k;g.beginPath();g.moveTo(-5*k,-12*k);g.lineTo(-5*k,12*k);g.moveTo(5*k,-12*k);g.lineTo(5*k,12*k);g.stroke();g.restore();return}
+  if(ft==='hanami'){g.fillStyle='#e2789a';g.fillRect(-9*k,-3*k,14*k,9*k);g.fillStyle='rgba(255,255,255,.5)';for(let i=0;i<3;i++)g.fillRect((-9+i*5)*k,-3*k,2.4*k,9*k);
+    g.fillStyle='#3a2f2e';g.fillRect(-4*k,-1*k,5*k,3.5*k);g.fillStyle='#f6d27a';g.beginPath();g.arc(2.5*k,2*k,1.6*k,0,7);g.fill()}
+  if(ft==='ernte'){for(const[x,y]of[[-8,0],[-2,3],[4,-1]]){g.fillStyle='#e3ad3c';g.beginPath();g.moveTo((x-3)*k,y*k);g.lineTo(x*k,(y-9)*k);g.lineTo((x+3)*k,y*k);g.closePath();g.fill();g.strokeStyle='#a5764a';g.lineWidth=.8*k;g.beginPath();g.moveTo((x-2)*k,(y-3)*k);g.lineTo((x+2)*k,(y-3)*k);g.stroke()}
+    g.fillStyle='#c8423a';g.beginPath();g.arc(8*k,-6*k,2.2*k,0,7);g.fill()}
+  if(ft==='burg'){g.fillStyle='#9b9893';g.beginPath();g.moveTo(-10*k,4*k);g.lineTo(-7*k,-4*k);g.lineTo(7*k,-4*k);g.lineTo(10*k,4*k);g.closePath();g.fill();
+    for(let i=0;i<3;i++){const w=(9-i*2.5)*k,yy=(-4-i*6)*k;g.fillStyle='#f6efe2';g.fillRect(-w*.6,yy-5*k,w*1.2,5*k);g.fillStyle='#40485c';g.beginPath();g.moveTo(-w-2*k,yy-4.5*k);g.lineTo(-w*.4,yy-7.5*k);g.lineTo(w*.4,yy-7.5*k);g.lineTo(w+2*k,yy-4.5*k);g.closePath();g.fill()}}
+  if(ft==='pilger'){for(const[x,y]of[[-7,2],[0,-1],[7,2]]){g.fillStyle='#f6efe2';g.fillRect((x-1.6)*k,(y-5)*k,3.2*k,5*k);g.fillStyle='#c9a66b';g.beginPath();g.ellipse(x*k,(y-5.5)*k,4*k,1.4*k,0,0,7);g.fill();g.beginPath();g.moveTo((x-2)*k,(y-5.5)*k);g.lineTo(x*k,(y-8)*k);g.lineTo((x+2)*k,(y-5.5)*k);g.fill();
+    g.strokeStyle='#6b4a3f';g.lineWidth=.7*k;g.beginPath();g.moveTo((x+2.4)*k,y*k);g.lineTo((x+2.4)*k,(y-8)*k);g.stroke()}}
+  if(ft==='boot'){g.fillStyle='#8a6a4a';g.beginPath();g.moveTo(-12*k,-1*k);g.quadraticCurveTo(0,6*k,12*k,-1*k);g.lineTo(9*k,-3*k);g.lineTo(-9*k,-3*k);g.closePath();g.fill();
+    g.fillStyle='#f6efe2';g.fillRect(-3*k,-9*k,7*k,6*k);g.fillStyle='#40485c';g.beginPath();g.moveTo(-5*k,-9*k);g.lineTo(.5*k,-12*k);g.lineTo(6*k,-9*k);g.closePath();g.fill();
+    g.strokeStyle='#e0533f';g.lineWidth=.8*k;g.beginPath();g.moveTo(-9*k,-3*k);g.lineTo(-9*k,-8*k);g.stroke();g.fillStyle='#e0533f';g.beginPath();g.ellipse(-9*k,-8.5*k,1.4*k,1.8*k,0,0,7);g.fill()}
+  if(col)sign(g,11*k,10*k,k,col)}
 function drawTile(g,tile,rot,R,flat){
   const k=R/46,E=i=>tile.e[(i+rot)%6];
   if(!flat){g.save();hexPath(g,R,0,R*.09);g.fillStyle='rgba(90,55,60,.32)';g.fill();hexPath(g,R,0,R*.045);g.fillStyle='#d8c3a6';g.fill();g.restore()}
@@ -96,7 +118,7 @@ function drawTile(g,tile,rot,R,flat){
   if(!flat){const vg=g.createRadialGradient(0,0,R*.3,0,0,R);vg.addColorStop(0,'rgba(255,250,240,0)');vg.addColorStop(1,'rgba(110,70,60,.18)');g.fillStyle=vg;g.fillRect(-R,-R,2*R,2*R)}g.restore();
   if(!flat){hexPath(g,R);g.strokeStyle='rgba(110,75,70,.4)';g.lineWidth=1.2*k;g.stroke()}
   if([0,1,2,3,4,5].some(i=>E(i)==='P')){g.fillStyle='rgba(60,50,40,.25)';g.beginPath();g.ellipse(.6*k,1*k,4.6*k,3*k,0,0,7);g.fill();g.fillStyle='#ece5d3';g.beginPath();g.ellipse(0,0,4.4*k,2.9*k,0,0,7);g.fill()}
-  const ft=tile.feat||(tile.shrine?'shrine':null);if(ft==='shrine')objs.push([0,()=>torii(g,0,4*k,k),{t:'shrine',x:0,y:0}]);else if(ft==='pagode')objs.push([0,()=>pagoda(g,0,7*k,k),{t:'pagode',x:0,y:0}]);else if(ft==='teehaus')objs.push([0,()=>teahouse(g,0,7*k,k),{t:'teehaus',x:0,y:0}]);else if(ft==='heart')objs.push([99,()=>heartMark(g,0,0,k),{t:'heart',x:0,y:0}]);else if(ft==='drache')objs.push([99,()=>dragon(g,0,-2*k,k),{t:'drache',x:0,y:0}]);
+  const ft=tile.feat||(tile.shrine?'shrine':null);if(ft==='shrine')objs.push([0,()=>torii(g,0,4*k,k),{t:'shrine',x:0,y:0}]);else if(ft==='pagode')objs.push([0,()=>pagoda(g,0,7*k,k),{t:'pagode',x:0,y:0}]);else if(ft==='teehaus')objs.push([0,()=>teahouse(g,0,7*k,k),{t:'teehaus',x:0,y:0}]);else if(ft==='heart')objs.push([99,()=>heartMark(g,0,0,k),{t:'heart',x:0,y:0}]);else if(ft==='drache')objs.push([99,()=>dragon(g,0,-2*k,k),{t:'drache',x:0,y:0}]);else if(['matsuri','steg','hanami','ernte','burg','pilger','boot'].includes(ft)){const i0=[0,1,2,3,4,5].find(i=>E(i)==='P');objs.push([ft==='steg'?-99:50,()=>special(g,ft,k,i0==null?0:Math.PI/2-i0*Math.PI/3),{t:ft,x:0,y:0}])}
   if(flat)return objs.map(o=>o[2]);
   objs.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]());
 }
