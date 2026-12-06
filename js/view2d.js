@@ -2,7 +2,7 @@
    Kennt keine Spielregeln: liest alles über HB und meldet Eingaben über HB.tap/HB.rotate. */
 (window.HBViews=window.HBViews||{})['2d']=function(HB,Art){
   const cv=document.getElementById('cv'),cx=cv.getContext('2d'),{SQ3,key}=HB,HS=46;
-  let W=0,H=0,dpr=1,paper=null,paperDark=null,on=false,seed=null;
+  let W=0,H=0,dpr=1,paper=null,paperDark=null,on=false,seed=null,looping=false;
   const cam={x:0,y:0,z:1};
   /* Bilder der Plättchen, je Spiel zwischengespeichert */
   const CR=84,CW=Math.ceil(CR*2.8),imgCache=new Map();
@@ -21,7 +21,7 @@
   const MC={ok:'#4f9a5c',bad:'#c8423a',no:'#e3a948'};
 
   function frame(t){
-    if(!on)return;requestAnimationFrame(frame);
+    if(!on){looping=false;return}requestAnimationFrame(frame);
     if(paperDark!==HB.dark)makePaper();
     cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle=paper||'#f3eadb';cx.fillRect(0,0,W,H);
     const G=HB.G;
@@ -60,14 +60,14 @@
     if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>7)drag.moved=true;if(drag.moved){cam.x=drag.cx+dx;cam.y=drag.cy+dy}}
     else if(e.pointerType==='mouse'&&HB.G){const h=s2h(e.clientX,e.clientY);HB.hover=HB.slots.has(key(h[0],h[1]))?h:null;cv.style.cursor=HB.hover?'pointer':'grab'}});
   const endPtr=e=>{const was=drag;ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;
-    if(was&&!was.moved&&ptr.size===0&&e.type==='pointerup'){if(was.btn===2)HB.rotate(5);else HB.tap(s2h(e.clientX,e.clientY),e.pointerType==='mouse')}
+    if(was&&!was.moved&&ptr.size===0&&e.type==='pointerup'){if(was.btn===2)HB.rotate(1);else HB.tap(s2h(e.clientX,e.clientY),e.pointerType==='mouse')}
     drag=null};
   cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
   cv.addEventListener('contextmenu',e=>e.preventDefault());
   cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,cam.z*Math.exp(-e.deltaY*.0015))},{passive:false});
 
   return{
-    show(){on=true;cv.hidden=false;resize();requestAnimationFrame(frame)},
+    show(){on=true;cv.hidden=false;resize();if(!looping){looping=true;requestAnimationFrame(frame)}},
     hide(){on=false;cv.hidden=true},
     reset(){const w=innerWidth;cam.z=w<600?.8:1;cam.x=w/2;cam.y=innerHeight/2-40}
   };
