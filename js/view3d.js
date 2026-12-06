@@ -75,6 +75,17 @@ function init3d(T,HB,Art){
     else if(o.t==='teehaus'){parts.push([G3.disc,cl.gravel,mat(0,y-.004,0,.3,.006,.26)]);parts.push([G3.box,cl.wall,mat(0,y,0,.32,.11,.22)]);
       parts.push([G3.box,cl.blue,mat(0,y+.07,.111,.12,.035,.004)]);parts.push([G3.box,cl.wood,mat(0,y,.111,.05,.065,.004)]);
       parts.push([G3.pyr,cl.tea,mat(0,y+.11,0,.46,.11,.34)]);parts.push([G3.ball,cl.lamp,mat(.19,y+.07,.13,.022,.028,.022)])}
+    else if(o.t==='matsuri'){parts.push([G3.box,cl.tea,mat(0,y,0,.42,.05,.26)]);for(const sx of[-.19,.19])parts.push([G3.cyl,cl.red,mat(sx,y+.05,-.1,.022,.22,.022)]);
+      parts.push([G3.box,cl.black,mat(0,y+.27,-.1,.48,.025,.05)]);for(let i=0;i<5;i++)parts.push([G3.ball,i%2?cl.white:cl.lamp,mat(-.14+i*.07,y+.22,-.1,.022,.03,.022)]);
+      parts.push([G3.ball,cl.blue,mat(0,y+.1,.02,.05,.05,.05)])}
+    else if(o.t==='steg'){for(let i=-3;i<=3;i++)parts.push([G3.box,cl.wood,mat(i*.065,y,0,.045,.02,.16)]);for(const sz of[-.085,.085])parts.push([G3.box,cl.trunk,mat(0,y+.02,sz,.46,.015,.012)])}
+    else if(['hanami','ernte','burg','pilger','boot'].includes(o.t)){const fc=C({hanami:'#e2789a',ernte:'#e3ad3c',burg:'#c8423a',pilger:'#8ea56c',boot:'#5d97b5'}[o.t]);
+      if(o.t==='hanami'){parts.push([G3.box,fc,mat(-.03,y,0,.2,.006,.14)]);parts.push([G3.box,cl.black,mat(-.03,y+.006,0,.06,.03,.05)])}
+      else if(o.t==='ernte'){for(const[sx,sz]of[[-.12,0],[0,.06],[.11,-.03]])parts.push([G3.pyr,C('#e3ad3c'),mat(sx,y,sz,.08,.14,.08)])}
+      else if(o.t==='burg'){parts.push([G3.box,cl.stone,mat(0,y,0,.24,.07,.24)]);let yy=y+.07;for(let i=0;i<3;i++){const w=.17-i*.04;parts.push([G3.box,cl.wall,mat(0,yy,0,w,.07,w)]);parts.push([G3.pyr,ROOF[0],mat(0,yy+.06,0,w*1.8,.05,w*1.8)]);yy+=.09}}
+      else if(o.t==='pilger'){for(const sx of[-.1,0,.1]){parts.push([G3.cyl,cl.wall,mat(sx,y,sx*.4,.04,.1,.04)]);parts.push([G3.pyr,C('#c9a66b'),mat(sx,y+.1,sx*.4,.1,.04,.1)])}}
+      else{parts.push([G3.box,cl.wood,mat(0,y,0,.3,.04,.1)]);parts.push([G3.box,cl.wall,mat(0,y+.04,0,.1,.07,.08)]);parts.push([G3.pyr,ROOF[0],mat(0,y+.11,0,.16,.05,.12)])}
+      parts.push([G3.cyl,cl.wood,mat(.22,y,.2,.012,.16,.012)]);parts.push([G3.box,cl.black,mat(.22,y+.16,.2,.13,.07,.012)]);parts.push([G3.box,fc,mat(.22,y+.18,.207,.06,.03,.004)])}
   }
   /* Plättchen: Boden als Textur (gleiche Malerei wie 2D), Objekte als 3D-Formen */
   const texCache=new Map();
