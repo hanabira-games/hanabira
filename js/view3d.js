@@ -51,7 +51,7 @@ function init3d(T,HB,Art){
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));g.setAttribute('color',new T.BufferAttribute(col,3));g.setAttribute('sw',new T.BufferAttribute(sw,1));return g}
   const PINK=['#f7c9d6','#f1a7bf','#ec8fae','#fbe2ea','#f4b8ca'].map(C),ROOF=['#4b5368','#5a5f74','#40485c'].map(C);
   const cl={trunk:C('#6b4a3f'),wall:C('#f6efe2'),wood:C('#6b4a3f'),thatch:C('#9a7650'),red:C('#c8423a'),black:C('#2f2a2e'),stone:C('#a19d97'),stoneD:C('#8b8a86'),moss:C('#7f9a55'),light:C('#ffd877'),gravel:C('#e4dccb'),blue:C('#3f5a8a'),lamp:C('#e0533f'),tea:C('#7a5a3a'),white:C('#fff6f8'),pstone:C('#ece5d3'),bush:['#8fb86a','#a5c77a','#7aa65c'].map(C),reed:C('#5f8a4a'),lily:C('#5f9a4e'),koi:C('#ee8a3c'),pine:C('#4f7a4a'),gold:C('#d9a23a'),skin:C('#f0d2b0'),straw:C('#d8bd7a'),pinkc:C('#e2789a'),dark:C('#3a3f52'),rice:C('#7fa046'),riceD:C('#6a8f3a'),grain:C('#e6cf7a')};
-  const HERO=new Set(['shrine','pagode','teehaus','matsuri','steg','hanami','ernte','burg','pilger','boot','moench','bridge','burgstadt','hirsch','dorftor','gaertnerin','bauernhof','hokora']),i3=v=>Math.round(v*100)%2;
+  const HERO=new Set(['shrine','pagode','teehaus','matsuri','steg','hanami','ernte','burg','pilger','boot','moench','bridge','burgstadt','hirsch','dorftor','gaertnerin','bauernhof','hokora','bluetentunnel','huegel','wolke']),i3=v=>Math.round(v*100)%2;
   function props(parts,o){const r=rng(hs(o.s||o.t)),x=o.x,z=o.y,y=TH+(o.dy||0);
     if(o.t==='bush'){const n=2+Math.floor(r()*2);for(let i=0;i<n;i++){const rr=.035+r()*.03;parts.push([G3.blob,r()<.3?PINK[Math.floor(r()*5)]:cl.bush[Math.floor(r()*3)],mat(x+(r()-.5)*.07,y+rr*.6,z+(r()-.5)*.07,rr,rr*.8,rr,r()*3,r()*3)])}return}
     if(o.t==='tuft'){for(let i=0;i<4;i++)parts.push([G3.pyr,cl.bush[i%3],mat(x+(r()-.5)*.04,y,z+(r()-.5)*.04,.012,.04+r()*.03,.012,r()*3,(r()-.5)*.6,(r()-.5)*.6)]);if(r()<.5)parts.push([G3.blob,r()<.5?cl.white:PINK[1],mat(x+(r()-.5)*.05,y+.03,z+(r()-.5)*.05,.011,.011,.011)]);return}
@@ -122,6 +122,14 @@ function init3d(T,HB,Art){
         B(G3.box,cl.white,0,.2,.06,.3,.012,.012);for(const sx of[-.08,0,.08])B(G3.box,cl.white,sx,.165,.06,.022,.035,.004);
         B(G3.box,cl.stone,0,0,-.17,.18,.03,.15);B(G3.box,cl.wall,0,.03,-.17,.12,.08,.1);B(G3.box,cl.red,0,.03,-.118,.05,.06,.004);B(G3.box,cl.dark,0,.11,-.17,.2,.012,.18);B(G3.gable,cl.dark,0,.12,-.17,.17,.06,.19,Math.PI/2);B(G3.ball,cl.gold,0,.185,-.17,.012,.012,.012);
         for(const sx of[-.24,.24])props(parts,{t:'lantern',x:P2(sx,.16)[0],y:P2(sx,.16)[1],dy:o.dy,s:'sl'+sx})}
+      else if(o.t==='bluetentunnel'){// Pergola über dem Bach (Bach entlang lokal x), darauf ein Blütendach
+        for(const sx of[-.16,.16])for(const sz of[-.19,.19])B(G3.cyl,cl.red,sx,0,sz,.016,.26,.016);for(const sx of[-.16,.16])B(G3.box,cl.wood,sx,.25,0,.03,.025,.46);for(const sz of[-.19,.19])B(G3.box,cl.wood,0,.27,sz,.44,.02,.025);
+        const rb=rng(hs('bt'+o.x+o.y));for(let i=0;i<16;i++){const lx=(rb()-.5)*.5,lz=(rb()-.5)*.46;B(G3.ball,[cl.pinkc,cl.white,cl.bush[0]][i%7?0:i%2?1:0],lx,.3+rb()*.06,lz,.07+rb()*.04,.045,.07+rb()*.04)}}
+      else if(o.t==='huegel'){B(G3.ball,cl.bush[1],0,-.05,0,.4,.14,.36);B(G3.ball,cl.bush[0],.02,.0,-.01,.25,.12,.22);
+        for(const sx of[-.07,.07])for(const sz of[-.06,.06])B(G3.cyl,cl.red,sx,.1,sz,.012,.12,.012);B(G3.box,cl.wood,0,.13,0,.12,.012,.05);B(G3.pyr,cl.dark,0,.22,0,.22,.07,.2);B(G3.ball,cl.gold,0,.29,0,.012,.012,.012);
+        props(parts,{t:'lantern',x:P2(-.24,.1)[0],y:P2(-.24,.1)[1],dy:(o.dy||0)+.03,s:'hg'})}
+      else if(o.t==='wolke'){B(G3.box,cl.stone,.02,0,-.06,.2,.02,.14);B(G3.box,cl.wall,.02,.02,-.06,.17,.09,.12);B(G3.box,cl.wood,.02,.02,.002,.04,.06,.004);B(G3.pyr,cl.red,.02,.11,-.06,.24,.08,.18);
+        const rw=rng(hs('wk'+o.x+o.y));for(let i=0;i<40;i++){const a=i/40*Math.PI*2+rw()*.3,d=.34+rw()*.14,s2=.04+rw()*.08;B(G3.ball,i%5?cl.white:cl.gravel,Math.cos(a)*d,rw()*.12,Math.sin(a)*d,s2*(1.2+rw()*.6),s2*(.7+rw()*.4),s2*(1.2+rw()*.6))}}
       else if(o.t==='hokora'){B(G3.disc,cl.gravel,0,-.004,0,.3,.006,.26);B(G3.box,cl.stone,-.04,0,-.03,.28,.04,.22);B(G3.box,cl.wood,-.04,.04,-.03,.19,.15,.15);B(G3.box,cl.black,-.04,.06,.046,.1,.1,.004);B(G3.box,cl.red,-.04,.09,.05,.06,.025,.004);B(G3.ball,cl.light,-.04,.075,.05,.012,.012,.012);
         B(G3.box,cl.dark,-.04,.19,-.03,.25,.014,.21);B(G3.gable,cl.dark,-.04,.2,-.03,.21,.08,.25,Math.PI/2);for(const sx of[-.13,.05])B(G3.cyl,cl.wood,sx,.04,.04,.012,.15,.012);
         B(G3.cyl,cl.stone,.17,0,.1,.045,.09,.045);B(G3.ball,cl.stone,.17,.115,.1,.036,.036,.036);B(G3.box,cl.red,.17,.07,.142,.07,.04,.006);B(G3.cyl,cl.stone,.17,0,.1,.06,.012,.06);

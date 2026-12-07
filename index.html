@@ -263,7 +263,7 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
     <p><b>Längster Pfad und längstes Wasser:</b> je 1 Punkt pro Plättchen. Zengärten sind ruhige Flächen ohne Wertung.</p>
     <p><b>Ende:</b> Ist der Landschaftsstapel leer, endet die Runde. Euer Ergebnis ergibt einen Rang und Blütenblätter. Damit geht ihr auf dem Kampagnenweg weiter.</p>
     <p><b>Stapel:</b> 48 Landschaften, von denen vor jeder Runde 3 zufällig aussortiert werden, und 25 Aufträge (je 5 pro Landschaft mit den Zahlen 4, 5, 5, 6, 6).</p>
-    <p><b>Kampagnenweg:</b> Die Erste Truhe bringt 5 weitere Aufträge, fünf Vierer und euer erstes rotes Herz. Die Zweite Truhe bringt 5 besondere Landschaften und den Erfolg „Blühende Runde“ (200 Punkte), der den Glücksdrachen und die Schreine freischaltet. Danach geht es auf drei Spuren mit Querwegen weiter. Links: Kura-Speicher (ein Landschaftsplättchen zurücklegen und später spielen), Reisfeld-Steg (Reisfeld mit durchgehendem Pfad und Banner) und Dorftor (Pfad durch ein Dorf-Torhaus, mit Banner). Mitte: Wandermönch (Pfad-Ende, 2 Punkte je verbundenem Übergang) und Bonsai-Gärtnerin (1 Punkt je verbundenem Bonsai). Rechts: Matsuri-Bühne (10 Punkte, wenn rundum umbaut), Sika-Hirsch, Burgstadt und Minka-Hof (je ein Auftrag mit dem Siebener-Marker). Auf den drei langen Wegstücken liegt je ein rotes Herz. Weitere Wegpunkte öffnen Erfolge: Erreicht ihr ihn am Ende einer Runde, gehört der Zusatz euch.</p>
+    <p><b>Kampagnenweg:</b> Die Erste Truhe bringt 5 weitere Aufträge, fünf Vierer und euer erstes rotes Herz. Die Zweite Truhe bringt 5 besondere Landschaften und den Erfolg „Blühende Runde“ (200 Punkte), der den Glücksdrachen und die Schreine freischaltet. Danach geht es auf drei Spuren mit Querwegen weiter. Links: Kura-Speicher (ein Landschaftsplättchen zurücklegen und später spielen), Reisfeld-Steg (Reisfeld mit durchgehendem Pfad und Banner) und Dorftor (Pfad durch ein Dorf-Torhaus, mit Banner). Mitte: Wandermönch (Pfad-Ende, 2 Punkte je verbundenem Übergang) und Bonsai-Gärtnerin (1 Punkt je verbundenem Bonsai). Rechts: Matsuri-Bühne (10 Punkte, wenn rundum umbaut), Sika-Hirsch, Burgstadt und Minka-Hof (je ein Auftrag mit dem Siebener-Marker). Ganz oben: Blütentunnel (Bach unter Kirschblüten, teilt den Hain nicht), Aussichtshügel (2 Punkte je Auftragsplättchen im Umkreis von 2) und als Krönung die Wolkeninsel, ein Joker, der an jeder Kante passt. Pagoden und Mondschein liegen als Seitenwege daneben. Auf den drei langen Wegstücken liegt je ein rotes Herz. Weitere Wegpunkte öffnen Erfolge: Erreicht ihr ihn am Ende einer Runde, gehört der Zusatz euch.</p>
     <p><b>Herzensrunde:</b> Holt ihr in einer Runde 6 Punkte mit roten Herzen, öffnen sich fünf Meister-Erfolge. Für 30 Auftragspunkte in einer Landschaft bekommt ihr ein Sonderplättchen (Hanami-Picknick, Reisernte-Fest, Burgturm, Pilgerzug, Fischerboot). Wird ein Auftrag dieser Landschaft erfüllt, während das Sonderplättchen zu seinem Gebiet gehört, zählt er doppelt. Sonderplättchen werden nie aussortiert.</p>
     <p><b>Rote Herzen:</b> Nach dem Legen eines normalen Landschaftsplättchens (kein Auftrag, kein Banner, kein Sonderplättchen) dürft ihr mit ♥ ein Herz darauf legen. Es bringt 1 Punkt für jede Kante, die zum Nachbarn passt. Das erste Herz kommt mit der Ersten Truhe, bis zu drei weitere liegen auf den Wegen. <b>Glücksdrache:</b> 2 Punkte pro Feld Abstand zur Mitte (erstes Plättchen) (höchstens 24).</p>
     <p><b>Zurücknehmen:</b> Mit ↶ nehmt ihr euren letzten Zug zurück, solange noch niemand danach gezogen hat. Im Mehrspieler bestätigt ihr jeden Zug mit „Zug beenden“.</p>
@@ -329,6 +329,9 @@ const NODEINFO={
   hirsch:{name:'Sika-Hirsch',desc:'Ein zusätzliches Kirschhain-Auftragsplättchen mit dem Siebener-Marker: Das Gebiet muss genau 7 Plättchen groß werden.'},
   burgstadt:{name:'Burgstadt',desc:'Ein zusätzliches Dorf-Auftragsplättchen mit dem Siebener-Marker: Das Dorf muss genau 7 Plättchen groß werden.'},
   dorftor:{name:'Dorftor',desc:'Sonderplättchen: Ein Dorf ringsum, durch dessen Torhaus ein Pilgerpfad mitten hindurchführt. Der Pfad ist durchgehend verbunden und zählt als Übergang. Dazu ein weiteres Banner.'},
+  bluetentunnel:{name:'Blütentunnel',desc:'Sonderplättchen: Ein Bach fließt unter einem Dach aus Kirschblüten hindurch. Der Kirschhain wird dabei nicht geteilt, der Fluss ist durchgehend verbunden. Dazu ein weiteres Banner.'},
+  huegel:{name:'Aussichtshügel',desc:'Sonderplättchen: Am Rundenende 2 Punkte für jedes Auftragsplättchen, das höchstens 2 Plättchen vom Hügel entfernt liegt, egal ob sein Auftrag erfüllt ist.'},
+  wolke:{name:'Wolkeninsel',desc:'Sonderplättchen, der Joker: Die Wolkeninsel passt an jeder Kante zu allem, was angrenzt. Pfade und Flüsse dürfen in ihr enden oder sich an beliebig vielen Kanten verzweigen.'},
   gaertnerin:{name:'Bonsai-Gärtnerin',desc:'Sonderplättchen: Am Rundenende 1 Punkt für jeden Bonsai, der mit ihr verbunden ist. Ein Bonsai ist verbunden, wenn sein Plättchen an ihres grenzt oder über andere Plättchen mit Bonsais an ihres angrenzt.'},
   bauernhof:{name:'Minka-Hof',desc:'Ein zusätzliches Reisfeld-Auftragsplättchen mit dem Siebener-Marker: Das Reisfeld muss genau 7 Plättchen groß werden.'},
   steg:{name:'Reisfeld-Steg',desc:'Sonderplättchen: Reisfeld mit durchgehendem Pilgerpfad und einem weiteren Banner.'},
@@ -352,18 +355,20 @@ const NODEINFO={
   boot:{name:'Fischerboot',desc:'Sonderplättchen: Erfüllte Wasser-Aufträge in seinem Gewässer zählen doppelt.'}
 };
 const ACH=['pagode','mond','bluete','herz6','m_S','m_R','m_D','m_P','m_W'];
-const DIRECT=['truhe1','truhe2','matsuri','speicher','steg','moench','hirsch','burgstadt','dorftor','gaertnerin','bauernhof'];
+const DIRECT=['truhe1','truhe2','matsuri','speicher','steg','moench','hirsch','burgstadt','dorftor','gaertnerin','bauernhof','bluetentunnel','huegel','wolke'];
 const DBLF=['hanami','ernte','burg','pilger','boot'];// je Landschaft S,R,D,P,W
 const rewardOf=a=>(NODEINFO[a]&&NODEINFO[a].reward)||a;
 const achFor=id=>ACH.find(a=>rewardOf(a)===id&&a!==id)||(ACH.includes(id)?id:null);
 // Kampagnenkarte nach dem Aufbau des Originalplans: drei Spuren mit Querwegen, die Felder sind Ziele, die Punkte dazwischen die Schritte
-const NODES={start:{x:180,y:1102},truhe1:{x:180,y:989},truhe2:{x:180,y:815},speicher:{x:70,y:725},matsuri:{x:290,y:725},steg:{x:70,y:534},moench:{x:180,y:534},hirsch:{x:290,y:534},
-  dorftor:{x:70,y:309},gaertnerin:{x:180,y:309},burgstadt:{x:290,y:309},pagode:{x:70,y:50},mond:{x:180,y:50},bauernhof:{x:290,y:50}};
+const NODES={start:{x:180,y:1312},truhe1:{x:180,y:1199},truhe2:{x:180,y:1025},speicher:{x:70,y:935},matsuri:{x:290,y:935},steg:{x:70,y:744},moench:{x:180,y:744},hirsch:{x:290,y:744},
+  dorftor:{x:70,y:519},gaertnerin:{x:180,y:519},burgstadt:{x:290,y:519},bluetentunnel:{x:70,y:280},huegel:{x:180,y:280},bauernhof:{x:290,y:280},wolke:{x:180,y:58},pagode:{x:46,y:120},mond:{x:314,y:120}};
 const SEGS=[{id:'a',f:'start',t:'truhe1',n:2,h:[]},{id:'b',f:'truhe1',t:'truhe2',n:5,h:[]},
   {id:'nc',f:'truhe2',t:'speicher',n:3,h:[]},{id:'nd',f:'truhe2',t:'matsuri',n:3,h:[]},
   {id:'ne',f:'speicher',t:'steg',n:6,h:[]},{id:'nf',f:'speicher',t:'moench',n:6,h:[]},{id:'ng',f:'matsuri',t:'moench',n:6,h:[]},{id:'ni',f:'matsuri',t:'hirsch',n:6,h:[]},
   {id:'nj',f:'steg',t:'dorftor',n:8,h:[4]},{id:'nk',f:'moench',t:'gaertnerin',n:8,h:[4]},{id:'nl',f:'hirsch',t:'burgstadt',n:8,h:[4]},
-  {id:'no',f:'dorftor',t:'pagode',n:10,h:[]},{id:'nr',f:'gaertnerin',t:'mond',n:10,h:[]},{id:'nu',f:'burgstadt',t:'bauernhof',n:10,h:[]}];
+  {id:'no',f:'dorftor',t:'bluetentunnel',n:10,h:[]},{id:'nr',f:'gaertnerin',t:'huegel',n:10,h:[]},{id:'nu',f:'burgstadt',t:'bauernhof',n:10,h:[]},
+  {id:'nv',f:'bluetentunnel',t:'wolke',n:10,h:[]},{id:'nw',f:'huegel',t:'wolke',n:10,h:[]},{id:'nx',f:'bauernhof',t:'wolke',n:10,h:[]},
+  {id:'px',f:'bluetentunnel',t:'pagode',n:6,h:[]},{id:'py',f:'bauernhof',t:'mond',n:6,h:[]}];
 // alter Kampagnenweg (bis 7.12.2026): erreichte Ziele bleiben erreicht, angefangene Wegstücke werden als Blütenblätter zurückgegeben
 const OLDSEGS={m:['truhe2','matsuri',6],s:['truhe2','speicher',7],t:['truhe2','steg',6],p:['matsuri','pagode',7],q:['pagode','mond',8],v:['speicher','moench',7],x:['steg','hirsch',7],y:['hirsch','burgstadt',8]};
 function migrateProg(c){const o=c.prog||{};if(!Object.keys(OLDSEGS).some(k=>o[k]))return;const reached=new Set(['start']),np={a:o.a||0,b:o.b||0};let back=0;
@@ -380,9 +385,9 @@ const fmtDate=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?(+m[3])
 const nodeReached=(c,id)=>id==='start'||SEGS.some(s=>s.t===id&&(c.prog[s.id]||0)>=s.n);
 const frontier=c=>SEGS.filter(s=>nodeReached(c,s.f)&&(c.prog[s.id]||0)<s.n);
 const hasU=(c,id)=>c.unlocked.some(x=>x.id===id);
-const MODB=['truhe1','truhe2','drache','schrein','pagode','teehaus','mond','matsuri','speicher','steg','moench','hirsch','burgstadt','dorftor','gaertnerin','bauernhof'];
+const MODB=['truhe1','truhe2','drache','schrein','pagode','teehaus','mond','matsuri','speicher','steg','moench','hirsch','burgstadt','dorftor','gaertnerin','bauernhof','bluetentunnel','huegel','wolke'];
 function modsOf(c){const u=new Set(c.unlocked.map(x=>x.id));return{truhe1:u.has('truhe1'),truhe2:u.has('truhe2'),drache:u.has('drache'),schrein:u.has('drache'),hearts:Math.min(4,c.hearts.length),maxOpen:u.has('wunsch')?4:3,
-  pagode:u.has('pagode'),teehaus:u.has('teehaus'),mond:u.has('mond'),matsuri:u.has('matsuri'),speicher:u.has('speicher'),steg:u.has('steg'),moench:u.has('moench'),hirsch:u.has('hirsch'),burgstadt:u.has('burgstadt'),dorftor:u.has('dorftor'),gaertnerin:u.has('gaertnerin'),bauernhof:u.has('bauernhof'),dbl:TT.filter((t,i)=>u.has(DBLF[i]))}}
+  pagode:u.has('pagode'),teehaus:u.has('teehaus'),mond:u.has('mond'),matsuri:u.has('matsuri'),speicher:u.has('speicher'),steg:u.has('steg'),moench:u.has('moench'),hirsch:u.has('hirsch'),burgstadt:u.has('burgstadt'),dorftor:u.has('dorftor'),gaertnerin:u.has('gaertnerin'),bauernhof:u.has('bauernhof'),bluetentunnel:u.has('bluetentunnel'),huegel:u.has('huegel'),wolke:u.has('wolke'),dbl:TT.filter((t,i)=>u.has(DBLF[i]))}}
 function newCampaign(){return{round:1,total:0,history:[],prog:{},petals:0,unlocked:[],hearts:[],ach:[],started:today()}}
 const TT=['S','R','D','P','W'];
 function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -390,7 +395,7 @@ function newRound(code,camp,players,host,rev){
   const mods={...modsOf(camp),lin:true,cross:2,mono:true,few:true},seed=hs(code+Date.now()+Math.random())%1e9,r=rng(seed+7);
   let L=[...Array(48).keys()];if(mods.truhe2)L.push(2000,2001,2002,2003,2004);
   L=shuffle(L,r).slice(3);// Sonderplättchen kommen erst nach dem Aussortieren dazu
-  if(mods.drache)L.push(4000);if(mods.matsuri)L.push(5000);if(mods.steg)L.push(5001);if(mods.moench)L.push(5002);if(mods.dorftor)L.push(5003);if(mods.gaertnerin)L.push(5004);
+  if(mods.drache)L.push(4000);if(mods.matsuri)L.push(5000);if(mods.steg)L.push(5001);if(mods.moench)L.push(5002);if(mods.dorftor)L.push(5003);if(mods.gaertnerin)L.push(5004);if(mods.bluetentunnel)L.push(5005);if(mods.huegel)L.push(5006);if(mods.wolke)L.push(5007);
   for(const t of mods.dbl)L.push(6000+TT.indexOf(t));L=shuffle(L,r);
   const T0=[...Array(mods.truhe1?30:25).keys()].map(i=>1000+i);if(mods.hirsch)T0.push(1030);if(mods.burgstadt)T0.push(1031);if(mods.bauernhof)T0.push(1032);
   const T=shuffle(T0,r),marks={},pools={};
@@ -417,6 +422,9 @@ function genTile(seed,id,mods){
   else if(id===5001){e=['P','R','R','P','R','R'];flag='R';feat='steg'}
   else if(id===5003){e=['P','D','D','P','D','D'];flag='D';feat='dorftor'}
   else if(id===5004){e=['Z','Z','Z','Z','Z','Z'];feat='gaertnerin'}
+  else if(id===5005){e=['W','S','S','W','S','S'];flag='S';feat='bluetentunnel'}
+  else if(id===5006){e=['Z','Z','Z','Z','Z','Z'];feat='huegel'}
+  else if(id===5007){e=['Z','Z','Z','Z','Z','Z'];feat='wolke'}
   else if(id>=6000&&id<6005){const i=id-6000,t=TT[i];feat=DBLF[i];e=t==='P'||t==='W'?[t,'Z','Z',t,'Z','Z']:[t,t,t,t,'Z','Z']}
   else if(isTaskId(id)){
     const t=taskType(id);
@@ -456,12 +464,15 @@ function getTile(id){const k=G.seed+':'+id;if(!tileMemo.has(k)){const t=genTile(
 const edgeOf=(p,i)=>p.tile.e[(i+p.rot)%6];
 
 /* ---------- Spielregeln (rein, deterministisch) ---------- */
-function makeBoard(placed){const m=new Map();for(const[q,r,id,rot,by]of placed)m.set(key(q,r),{q,r,tile:getTile(id),rot,by});return m}
+function makeBoard(placed){const m=new Map();for(const[q,r,id,rot,by]of placed)m.set(key(q,r),{q,r,tile:getTile(id),rot,by});
+  // Wolkeninsel: jede Kante nimmt an, was angrenzt (offene Kanten und andere Wolken zählen als Zengarten)
+  for(const p of m.values())if(p.tile.feat==='wolke'){const e=['Z','Z','Z','Z','Z','Z'];for(let i=0;i<6;i++){const n=m.get(key(p.q+DIRS[i][0],p.r+DIRS[i][1]));if(n&&n.tile.feat!=='wolke')e[(i+p.rot)%6]=edgeOf(n,i+3)}p.tile={...p.tile,e}}
+  return m}
 // Fluss und Pfad teilen ein Plättchen in Abschnitte: gleiche Landschaft auf verschiedenen Seiten gehört zu verschiedenen Gebieten.
 // Auch an Kreuzungen (Pfad über Fluss) trennen beide; die Brücke verbindet nur den Pfad.
 // Ausnahme: Reisfeld-Steg und Dorftor führen den Pfad unter der Landschaft durch, dort trennt der Pfad nicht.
 const grpMemo=new WeakMap();
-function grpOf(tile){let g=grpMemo.get(tile);if(g)return g;const e=tile.e,cut=j=>e[j]==='W'||(e[j]==='P'&&tile.feat!=='steg'&&tile.feat!=='dorftor');
+function grpOf(tile){let g=grpMemo.get(tile);if(g)return g;const e=tile.e,f=tile.feat,cut=j=>f!=='wolke'&&((e[j]==='W'&&f!=='bluetentunnel')||(e[j]==='P'&&f!=='steg'&&f!=='dorftor'));
   const cuts=[0,1,2,3,4,5].filter(cut);g=[0,0,0,0,0,0];
   if(cuts.length>=2){let s=0,j0=cuts[0];for(let k=1;k<=6;k++){const j=(j0+k)%6;if(cut(j)){if(k<6)s++;continue}g[j]=s%cuts.length}}
   for(let j=0;j<6;j++)if(e[j]==='W'||e[j]==='P')g[j]=0;
@@ -486,7 +497,7 @@ function slotsOf(m){const s=new Map();if(!m.size){s.set(key(0,0),[0,0]);return s
 function evalPlace(m,tile,rot,q,r){
   let nb=0,match=0,bad=false;const marks=[];
   for(let i=0;i<6;i++){const n=m.get(key(q+DIRS[i][0],r+DIRS[i][1]));if(!n){marks.push(null);continue}
-    nb++;const a=tile.e[(i+rot)%6],b=edgeOf(n,i+3);
+    nb++;if(tile.feat==='wolke'||n.tile.feat==='wolke'){match++;marks.push('ok');continue}const a=tile.e[(i+rot)%6],b=edgeOf(n,i+3);
     if((STRICT(a)||STRICT(b))&&a!==b){bad=true;marks.push('bad')}else if(a===b){match++;marks.push('ok')}else marks.push('no')}
   return{ok:!m.has(key(q,r))&&(nb>0||(!m.size&&!q&&!r))&&!bad,nb,match,marks};
 }
@@ -500,7 +511,7 @@ const heartsLeft=S=>Math.max(0,((S.mods&&S.mods.hearts)||0)-(S.heartOn||[]).leng
 const canHeart=S=>{if(!S||S.done||!heartsLeft(S)||!S.placed.length)return false;const id=S.placed[S.placed.length-1][2];if(!(id>=0&&id<48)||(S.heartOn||[]).includes(id))return false;const t=getTile(id);return!t.flag&&!t.feat&&!t.wish};
 const canKeep=S=>{const c=curId(S);return!!(S&&!S.done&&S.mods&&S.mods.speicher&&S.store==null&&c!=null&&c>=0&&c<3000&&!isTaskId(c))};
 function sheetOf(S){
-  const m=makeBoard(S.placed),rg=regions(m),mods=S.mods||{},task={},nTask={},flag={},flagMax={},bon={herz:0,shrine:S.bonus.shrine||0,pagode:S.bonus.pagode||0,teehaus:S.bonus.teehaus||0,matsuri:0,moench:0,gaertnerin:0,doppelt:0,drache:0};let nFlags=0;
+  const m=makeBoard(S.placed),rg=regions(m),mods=S.mods||{},task={},nTask={},flag={},flagMax={},bon={herz:0,shrine:S.bonus.shrine||0,pagode:S.bonus.pagode||0,teehaus:S.bonus.teehaus||0,matsuri:0,moench:0,gaertnerin:0,huegel:0,doppelt:0,drache:0};let nFlags=0;
   for(const id of S.taskDone){const w=getTile(id).wish;if(w){task[w.t]=(task[w.t]||0)+w.n;nTask[w.t]=(nTask[w.t]||0)+1}}
   for(const id of S.dbl||[])if(S.taskDone.includes(id)){const w=getTile(id).wish;if(w)bon.doppelt+=w.n}
   const seen=new Set();
@@ -510,6 +521,7 @@ function sheetOf(S){
     if(p.tile.feat==='heart'||(S.heartOn||[]).includes(p.tile.id))for(let i=0;i<6;i++){const nb=m.get(key(p.q+DIRS[i][0],p.r+DIRS[i][1]));if(nb&&edgeOf(nb,i+3)===edgeOf(p,i))bon.herz++}
     if(p.tile.feat==='moench'){const root=rg.root(p.q,p.r,'P');for(const o of m.values())if(o!==p&&o.tile.e.includes('P')&&(o.tile.e.includes('W')||o.tile.feat==='steg'||o.tile.feat==='dorftor')&&rg.root(o.q,o.r,'P')===root)bon.moench+=2}
     if(p.tile.feat==='gaertnerin'){const seen2=new Set([key(p.q,p.r)]),st=[[p.q,p.r]];while(st.length){const[q,r]=st.pop();for(const[a,b]of DIRS){const k2=key(q+a,r+b),o=m.get(k2);if(o&&!seen2.has(k2)&&o.tile.bonsai){seen2.add(k2);bon.gaertnerin++;st.push([q+a,r+b])}}}}
+    if(p.tile.feat==='huegel')for(const o of m.values()){const dq=o.q-p.q,dr=o.r-p.r;if(o!==p&&o.tile.wish&&(Math.abs(dq)+Math.abs(dr)+Math.abs(dq+dr))/2<=2)bon.huegel+=2}
     if(p.tile.feat==='matsuri'&&DIRS.every(([a,b])=>m.has(key(p.q+a,p.r+b))))bon.matsuri+=10;
     if(p.tile.feat==='drache')bon.drache+=2*Math.min(12,(Math.abs(p.q)+Math.abs(p.r)+Math.abs(p.q+p.r))/2);
   }
@@ -582,10 +594,12 @@ function clean(d,deep){ // geteilte und geladene Daten sind nicht vertrauenswür
   if(c.prog&&typeof c.prog==='object')migrateProg(c);const prog={};if(c.prog&&typeof c.prog==='object')for(const s of SEGS)if(c.prog[s.id])prog[s.id]=Math.max(0,Math.min(s.n,num(c.prog[s.id])));
   const camp={round:Math.max(1,num(c.round)),total:num(c.total),started:str(c.started,10),petals:Math.max(0,num(c.petals)),prog,
     history:arr(c.history).slice(-500).map(h=>{const sh=h&&h.sheet||{};return{...dd(h),score:num(h&&h.score),ach:arr(h&&h.ach).map(x=>str(x,40)),
-      sheet:{task:nmap(sh.task,COLS),nTask:nmap(sh.nTask,COLS),flag:nmap(sh.flag,COLS),long:nmap(sh.long,['P','W']),bonus:nmap(sh.bonus,['herz','shrine','pagode','teehaus','matsuri','moench','gaertnerin','doppelt','drache']),total:num(sh.total)}}}),
+      sheet:{task:nmap(sh.task,COLS),nTask:nmap(sh.nTask,COLS),flag:nmap(sh.flag,COLS),long:nmap(sh.long,['P','W']),bonus:nmap(sh.bonus,['herz','shrine','pagode','teehaus','matsuri','moench','gaertnerin','huegel','doppelt','drache']),total:num(sh.total)}}}),
     unlocked:arr(c.unlocked).filter(x=>x&&NODEINFO[x.id]&&!/^(bluete|herz6|m_.)$/.test(x.id)).map(x=>({id:String(x.id),...dd(x)})),
     ach:arr(c.ach).filter(x=>x&&ACH.includes(x.id)).map(x=>({id:String(x.id),...dd(x)})),
     hearts:arr(c.hearts).slice(0,10).map(dd)};
+  // Kampagnenkarte v6 (7.12.2026): Blütentunnel/Aussichtshügel liegen jetzt dort, wo Pagoden/Mondschein lagen; wer sie schon erreicht hatte, behält beides
+  for(const[sg,nd,old,sg2]of[['no','bluetentunnel','pagode','px'],['nr','huegel','mond','py']])if((prog[sg]||0)>=10&&!camp.unlocked.some(x=>x.id===nd)){camp.unlocked.push({id:nd,round:camp.round,date:today()});if(camp.ach.some(x=>x.id===old)||camp.unlocked.some(x=>x.id===old))prog[sg2]=6}
   if(camp.unlocked.some(x=>x.id==='truhe1')&&!camp.ach.some(x=>x.id==='herz6'))camp.ach.push({id:'herz6',round:camp.round,date:today()});
   const dm=d.mods&&typeof d.mods==='object'?d.mods:modsOf(camp),mods={hearts:num(dm.hearts),maxOpen:Math.min(4,Math.max(3,num(dm.maxOpen)||3))};
   for(const b of MODB)mods[b]=!!dm[b];mods.lin=!!dm.lin;mods.cross=dm.cross===2?2:!!dm.cross;mods.mono=!!dm.mono;mods.few=!!dm.few;mods.dbl=arr(dm.dbl).filter(t=>TT.includes(t));
@@ -616,7 +630,7 @@ let unlSeen=null;const unlQ=[];
 function unlTilesOf(id){const gt=(i,n)=>{const t=JSON.parse(JSON.stringify(genTile(G.seed,i,G.mods)));if(t.wish&&n)t.wish.n=n;return t};
   const L={truhe1:()=>[1025,1026,1027,1028,1029].map(i=>gt(i,4)),heart:()=>[],truhe2:()=>[2000,2001,2002,2003,2004].map(i=>gt(i)),
     drache:()=>[gt(4000),{id:'dsh',e:['S','S','R','D','D','Z'],feat:'shrine'}],matsuri:()=>[gt(5000)],steg:()=>[gt(5001)],moench:()=>[gt(5002)],
-    hirsch:()=>[gt(1030,7)],burgstadt:()=>[gt(1031,7)],bauernhof:()=>[gt(1032,7)],dorftor:()=>[gt(5003)],gaertnerin:()=>[gt(5004)],pagode:()=>[{id:'dpg',e:['S','S','S','Z','Z','S'],feat:'pagode'}],teehaus:()=>[{id:'dth',e:['D','D','D','Z','Z','D'],feat:'teehaus'}]};
+    hirsch:()=>[gt(1030,7)],burgstadt:()=>[gt(1031,7)],bauernhof:()=>[gt(1032,7)],dorftor:()=>[gt(5003)],gaertnerin:()=>[gt(5004)],bluetentunnel:()=>[gt(5005)],huegel:()=>[gt(5006)],wolke:()=>[gt(5007)],pagode:()=>[{id:'dpg',e:['S','S','S','Z','Z','S'],feat:'pagode'}],teehaus:()=>[{id:'dth',e:['D','D','D','Z','Z','D'],feat:'teehaus'}]};
   DBLF.forEach((f,i)=>L[f]=()=>[gt(6000+i)]);return L[id]?L[id]():[]}
 function checkUnlocks(){const c=G.camp,keys=[...c.unlocked.map(x=>'u:'+x.id),...c.hearts.map((h,i)=>'h:'+i),...c.ach.map(x=>'a:'+x.id)];
   if(unlSeen==null){unlSeen=new Set(keys);return}
@@ -668,7 +682,7 @@ function refresh(){
 function drawPlayers(){const pl=$('players');pl.textContent='';const ps=Object.entries(G.players||{}).slice(0,8),on=onlineSet();
   if(mode==='solo'||!ps.length){pl.textContent='Allein';return}
   ps.forEach(([id,p])=>{const d=el('span','dot');d.style.background=PCOL[(+p.c||0)%PCOL.length];d.style.opacity=on.has(id)?1:.3;d.title=p.name+(on.has(id)?'':' (offline)');pl.append(d);if(ps.length<=3){const s=el('span','',p.name+(id===uid?' (du)':''));s.style.opacity=on.has(id)?1:.5;pl.append(s)}})}
-const UNLS=['truhe1','truhe2','speicher','matsuri','steg','moench','hirsch','dorftor','gaertnerin','burgstadt','bauernhof','pagode','mond','drache','paket4',...DBLF];
+const UNLS=['truhe1','truhe2','speicher','matsuri','steg','moench','hirsch','dorftor','gaertnerin','burgstadt','bauernhof','bluetentunnel','huegel','wolke','pagode','mond','drache','paket4',...DBLF];
 const achOpen=(c,id)=>c.ach.some(x=>x.id===id)&&!hasU(c,rewardOf(id));
 function progressEl(c){const d=el('div'),fr=frontier(c),left=SEGS.reduce((a,s)=>a+s.n-(c.prog[s.id]||0),0);
   d.append(el('p','small',c.petals>0?'Ihr habt '+c.petals+' Blütenblätter zu setzen.':left?'Gesamt '+c.total+' Punkte · '+c.unlocked.length+' von '+UNLS.length+' Zusätzen freigeschaltet'+(c.ach.some(a=>achOpen(c,a.id))?' · offene Erfolge: '+c.ach.filter(a=>achOpen(c,a.id)).map(a=>NODEINFO[a.id].name).join(', '):''):'Der ganze Weg ist gegangen. Alle Zusätze sind freigeschaltet.'));
@@ -686,7 +700,7 @@ function sheetEl(sh,score){const d=el('div','sheet');
   row('Längste',t=>t==='P'||t==='W'?String(v(sh.long,t)):'·');
   row('Summe',t=>String(v(sh.task,t)+v(sh.flag,t)+v(sh.long,t)),'sum');
   tb.append(bd);d.append(tb);
-  const b=sh.bonus||{},items=[['Rote Herzen',b.herz],['Glücksdrache',b.drache],['Matsuri-Bühne',b.matsuri],['Wandermönch',b.moench],['Bonsai-Gärtnerin',b.gaertnerin],['Doppelte Aufträge',b.doppelt],['Schreine',b.shrine],['Pagoden',b.pagode],['Teehäuser',b.teehaus]].filter(x=>x[1]);
+  const b=sh.bonus||{},items=[['Rote Herzen',b.herz],['Glücksdrache',b.drache],['Matsuri-Bühne',b.matsuri],['Wandermönch',b.moench],['Bonsai-Gärtnerin',b.gaertnerin],['Aussichtshügel',b.huegel],['Doppelte Aufträge',b.doppelt],['Schreine',b.shrine],['Pagoden',b.pagode],['Teehäuser',b.teehaus]].filter(x=>x[1]);
   if(items.length){const bon=el('div','bon');items.forEach(([a,x])=>{const s=el('span');s.append(el('span','',a),el('b','',String(x)));bon.append(s)});d.append(bon)}
   const tot=el('div','total');tot.append(el('span','','Ergebnis der Runde'),el('b','',String(score)));
   const ri=rankIdx(score);d.append(tot,el('p','rank','Rang: '+RANKS[ri][1]+' · '+RANKS[ri][2]+' Blütenblätter'));return d}
@@ -711,7 +725,7 @@ function mapSvg(c){
       (sub?'<text class="t3" x="'+p.x+'" y="'+(ty+(l2?32:19))+'">'+esc(sub)+'</text>':'')+
       (got&&!st?'<circle class="ok" cx="'+(p.x+r*.78)+'" cy="'+(p.y-r*.62)+'" r="9"/><text class="okt" x="'+(p.x+r*.78)+'" y="'+(p.y-r*.62+4)+'">✓</text>':'')+
       (bl?'<circle class="'+(bd?'ok':'ak')+'" cx="'+(p.x-r*.78)+'" cy="'+(p.y-r*.62)+'" r="9"/><text class="okt" x="'+(p.x-r*.78)+'" y="'+(p.y-r*.62+4)+'">'+(bd?'✓':'★')+'</text>':'')+'</g>'}
-  return'<svg class="map" viewBox="0 0 360 1140" role="img" aria-label="Weg der Zusätze">'+dots+nodes+'</svg>'}
+  return'<svg class="map" viewBox="0 0 360 1350" role="img" aria-label="Weg der Zusätze">'+dots+nodes+'</svg>'}
 function spendButtons(){const c=G.camp,box=$('spend');box.textContent='';const fr=c.petals>0?frontier(c):[];box.hidden=!fr.length;if(!fr.length)return;
   box.append(el('h3','','Ihr habt '+c.petals+' Blütenblätter. Wohin führt euer Weg?'));
   const os=el('div','opts');fr.forEach(s=>{const free=s.n-(c.prog[s.id]||0),k=Math.min(free,c.petals),u=NODEINFO[s.t],b=el('button','opt');b.type='button';
