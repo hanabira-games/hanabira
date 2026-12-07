@@ -200,10 +200,13 @@ function drawTile(g,tile,rot,R,flat,terr){
       if(r()<.6){const p=qd(q,.35+r()*.3),d=[q[0][1]/R,-q[0][0]/R],sgn=r()<.5?1:-1,x=p[0]+d[0]*sgn*.2*R,y=p[1]+d[1]*sgn*.2*R;g.save();g.strokeStyle='#5f8a4a';g.lineWidth=.9*k;for(let j=-1;j<=1;j++){g.beginPath();g.moveTo(x+j*1.3*k,y);g.lineTo(x+j*2.2*k,y-4.5*k);g.stroke()}g.restore()}}}
   // Pfad: Trampelspur mit Trittsteinen
   if(PS.length){const qs=PS.map(i=>band(i,'p'));
-    g.strokeStyle='rgba(120,100,70,.28)';g.lineWidth=9.5*k;qs.forEach(line);g.strokeStyle='#d9c9a0';g.lineWidth=7.4*k;qs.forEach(line);
-    PS.forEach((i,n)=>{const r=rs('ps'+i),q=qs[n];for(let j=0;j<5;j++){const p=qd(q,.1+j*.17),x=p[0]+(r()-.5)*1.4*k,y=p[1]+(r()-.5)*1.4*k;const an=r()*.6;g.fillStyle='rgba(60,50,40,.25)';g.beginPath();g.ellipse(x+.6*k,y+.9*k,3.4*k,2.2*k,0,0,7);g.fill();if(flat)objs.push([y,0,{t:'pstone',x,y,s:tile.id+'ps'+i+j}]);else{g.fillStyle='#ece5d3';g.beginPath();g.ellipse(x,y,3.2*k,2.1*k,an,0,7);g.fill();g.fillStyle='rgba(255,255,255,.45)';g.beginPath();g.ellipse(x-.6*k,y-.5*k,1.6*k,.8*k,an,0,7);g.fill()}}
+    // Brückenplättchen: die Brücke ersetzt das Mittelstück des Pfads, dort keine Spur und keine Trittsteine
+    const brg=(!tile.feat&&!tile.shrine&&WS.length>0)||tile.feat==='steg',gap=brg?.3*R:0,BL=.44*R;
+    g.save();if(brg){g.beginPath();g.rect(-2*R,-2*R,4*R,4*R);g.arc(0,0,gap,0,7,true);g.clip()}
+    g.strokeStyle='rgba(120,100,70,.28)';g.lineWidth=9.5*k;qs.forEach(line);g.strokeStyle='#d9c9a0';g.lineWidth=7.4*k;qs.forEach(line);g.restore();
+    PS.forEach((i,n)=>{const r=rs('ps'+i),q=qs[n];for(let j=0;j<5;j++){const p=qd(q,.1+j*.17),x=p[0]+(r()-.5)*1.4*k,y=p[1]+(r()-.5)*1.4*k;const an=r()*.6;if(brg&&Math.hypot(x,y)<BL)continue;g.fillStyle='rgba(60,50,40,.25)';g.beginPath();g.ellipse(x+.6*k,y+.9*k,3.4*k,2.2*k,0,0,7);g.fill();if(flat)objs.push([y,0,{t:'pstone',x,y,s:tile.id+'ps'+i+j}]);else{g.fillStyle='#ece5d3';g.beginPath();g.ellipse(x,y,3.2*k,2.1*k,an,0,7);g.fill();g.fillStyle='rgba(255,255,255,.45)';g.beginPath();g.ellipse(x-.6*k,y-.5*k,1.6*k,.8*k,an,0,7);g.fill()}}
       if(r()<.5){const[x,y]=P(i,.62,r()<.5?.16:.84);objs.push([y,()=>lantern(g,x,y,k),{t:'lantern',x,y,s:tile.id+'l'+i}])}});
-    g.fillStyle='rgba(60,50,40,.25)';g.beginPath();g.ellipse(.6*k,1*k,4.6*k,3*k,0,0,7);g.fill();if(flat)objs.push([0,0,{t:'pstone',x:0,y:0,s:tile.id+'pc',big:1}]);else{g.fillStyle='#ece5d3';g.beginPath();g.ellipse(0,0,4.4*k,2.9*k,0,0,7);g.fill()}}
+    if(!brg){g.fillStyle='rgba(60,50,40,.25)';g.beginPath();g.ellipse(.6*k,1*k,4.6*k,3*k,0,0,7);g.fill();if(flat)objs.push([0,0,{t:'pstone',x:0,y:0,s:tile.id+'pc',big:1}]);else{g.fillStyle='#ece5d3';g.beginPath();g.ellipse(0,0,4.4*k,2.9*k,0,0,7);g.fill()}}}
   // Bäume, Häuser und Banner stehen aufrecht auf ihren Flächen
   for(let i=0;i<6;i++){const t=e[i],r=rs('q'+i);
     if(tile.flag===t&&!objs.flagged){objs.flagged=1;const[x,y]=P(i,.5,.55);objs.push([y,()=>banner(g,x,y,k,t),{t:'banner',x,y,c:t}])}
