@@ -322,7 +322,7 @@ function newCampaign(){return{round:1,total:0,history:[],prog:{},petals:0,unlock
 const TT=['S','R','D','P','W'];
 function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function newRound(code,camp,players,host,rev){
-  const mods={...modsOf(camp),lin:true,cross:true},seed=hs(code+Date.now()+Math.random())%1e9,r=rng(seed+7);
+  const mods={...modsOf(camp),lin:true,cross:2},seed=hs(code+Date.now()+Math.random())%1e9,r=rng(seed+7);
   let L=[...Array(48).keys()];if(mods.truhe2)L.push(2000,2001,2002,2003,2004);
   L=shuffle(L,r).slice(3);// Sonderplättchen kommen erst nach dem Aussortieren dazu
   for(let i=0;i<mods.hearts;i++)L.push(3000+i);if(mods.drache)L.push(4000);if(mods.matsuri)L.push(5000);if(mods.steg)L.push(5001);if(mods.moench)L.push(5002);
@@ -364,7 +364,8 @@ function genTile(seed,id,mods){
     if(id<2000){
       if(mods.lin){// wie im Grundspiel: höchstens ein Fluss oder ein Pfad pro Plättchen, immer durchgehend (gerade oder Bogen), keine Gabelung und kein Ende
         const y1=r();if(y1<.46){const t=y1<.24?'W':'P',s=Math.floor(r()*6),w=r()<.55?[s,s+3]:[s,s+2];for(const i of w)e[i%6]=t}
-        else if(mods.cross&&y1<.52){const s=Math.floor(r()*6),o=r()<.5?1:2;e[s]=e[(s+3)%6]='P';e[(s+o)%6]=e[(s+o+3)%6]='W'}}// Kreuzung: Pfad über den Fluss
+        if(mods.cross===2&&id<48&&id%16===7){e.fill(pick(['S','R','D','Z']));const s=Math.floor(r()*6),o=r()<.5?1:2;e[s]=e[(s+3)%6]='P';e[(s+o)%6]=e[(s+o+3)%6]='W'}// Grundspiel: genau 3 Kreuzungen (Pfad über Fluss)
+        else if(mods.cross===true&&y1>=.46&&y1<.52){const s=Math.floor(r()*6),o=r()<.5?1:2;e[s]=e[(s+3)%6]='P';e[(s+o)%6]=e[(s+o+3)%6]='W'}}// Kreuzung: Pfad über den Fluss
       else{
       if(r()<.26){const s=Math.floor(r()*6),k=r();const w=k<.5?[s,s+3]:k<.85?[s,s+2]:[s];for(const i of w)e[i%6]='W'}
       if(r()<.24){const free=[0,1,2,3,4,5].filter(i=>e[i]!=='W');if(free.length>=2){const s=free[Math.floor(r()*free.length)],k2=r();const w=(k2<.5?[s,(s+3)%6]:k2<.85?[s,(s+2)%6]:[s]).filter(i=>e[i]!=='W');for(const i of w)e[i]='P'}}}
@@ -492,7 +493,7 @@ function clean(d,deep){ // geteilte und geladene Daten sind nicht vertrauenswür
     hearts:arr(c.hearts).slice(0,10).map(dd)};
   if(camp.unlocked.some(x=>x.id==='truhe1')&&!camp.ach.some(x=>x.id==='herz6'))camp.ach.push({id:'herz6',round:camp.round,date:today()});
   const dm=d.mods&&typeof d.mods==='object'?d.mods:modsOf(camp),mods={hearts:num(dm.hearts),maxOpen:Math.min(4,Math.max(3,num(dm.maxOpen)||3))};
-  for(const b of MODB)mods[b]=!!dm[b];mods.lin=!!dm.lin;mods.cross=!!dm.cross;mods.dbl=arr(dm.dbl).filter(t=>TT.includes(t));
+  for(const b of MODB)mods[b]=!!dm[b];mods.lin=!!dm.lin;mods.cross=dm.cross===2?2:!!dm.cross;mods.dbl=arr(dm.dbl).filter(t=>TT.includes(t));
   const players={};if(d.players&&typeof d.players==='object')for(const[k,v]of Object.entries(d.players).slice(0,16))players[str(k)]={name:str(v&&v.name,16)||'Gast',c:num(v&&v.c)};
   const bonus=nmap(d.bonus,['shrine','pagode','teehaus']),marks={};if(d.marks&&typeof d.marks==='object')for(const[k,v]of Object.entries(d.marks))marks[num(k)]=Math.min(7,Math.max(4,num(v)));
   return{v:4,code:str(d.code,5),host:str(d.host),seed:num(d.seed),n:num(d.n),lOrder:arr(d.lOrder).slice(0,80).map(num),li:num(d.li),tOrder:arr(d.tOrder).slice(0,40).map(num),ti:num(d.ti),marks,cont:!!d.cont,store:d.store==null?null:num(d.store),prev:!deep&&d.prev?clean(d.prev,1):null,prevBy:str(d.prevBy),useStore:!!d.useStore,dbl:arr(d.dbl).map(num),
