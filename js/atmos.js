@@ -242,8 +242,8 @@ function sakura(x,z,H,seed,lean){const r=rng(seed),base=new V3(x,height(x,z)-.1,
 
 /* ---------- Materialien der Landschaft ---------- */
 const terrainMat=std({vertexColors:true,map:rep(tGrit,1,1),bumpMap:tGrit,bumpScale:1.6,roughness:.95});
-terrainMat.onBeforeCompile=sh=>{sh.vertexShader='attribute float aZ;varying float vZ;varying vec3 vWP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvZ=aZ;vWP=position;');
-  sh.fragmentShader='varying float vZ;varying vec3 vWP;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat rk=sin(vWP.x*16.+sin(vWP.z*.55)*2.6+sin(vWP.x*.4)*1.5);diffuseColor.rgb*=1.-vZ*.2*smoothstep(-.2,.8,rk);')};
+terrainMat.onBeforeCompile=sh=>{sh.vertexShader='attribute float aZ,aR;varying float vZ,vR;varying vec3 vWP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvZ=aZ;vR=aR;vWP=position;');
+  sh.fragmentShader='varying float vZ,vR;varying vec3 vWP;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat rk=sin(vWP.x*16.+sin(vWP.z*.55)*2.6+sin(vWP.x*.4)*1.5);rk=mix(rk,sin(vR*17.-1.),smoothstep(1.75,1.5,vR));diffuseColor.rgb*=1.-vZ*.24*smoothstep(-.2,.8,rk);')};
 const rockMat=std({vertexColors:true,map:tNoise,bumpMap:tNoise,bumpScale:5,roughness:.92});
 const barkMat=std({color:0x3b2a25,map:tGrit,bumpMap:tThatch,bumpScale:5,roughness:.95});
 const CM=new THREE.Color(1,.62,.18),C0=new THREE.Color(0xffffff),C1=new THREE.Color(0xffe4ec),C2=new THREE.Color(0xffc0d3);
@@ -257,7 +257,7 @@ function grassMat(){const uS={value:1},m=std({side:THREE.DoubleSide,roughness:.8
       .replace('#include <begin_vertex>',`#include <begin_vertex>\nvH=position.y;transformed.x*=uS;vec3 ip=instanceMatrix[3].xyz;float wv=sin(uTime*1.3+ip.x*.55+ip.z*.4)+.5*sin(uTime*2.9+ip.x*1.7-ip.z*1.1);transformed.z+=wv*.16*vH*vH;transformed.x+=wv*.05*vH*vH;`);
     sh.fragmentShader='varying float vH;\n'+sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(.38,1.25,vH);')};return m}
 const bladeG=(()=>{const g=new THREE.PlaneGeometry(.055,1,1,3);g.translate(0,.5,0);const p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i);p.setX(i,p.getX(i)*(1-y*.92));p.setZ(i,y*y*.28)}return g})();
-const riceG=(()=>{const gs=[];for(let i=0;i<5;i++){const g=bladeG.clone();g.scale(1.3,1,1);g.rotateX((i?.28:0));g.rotateY(i*1.256);gs.push(g)}return mergeGeometries(gs)})();
+const riceG=(()=>{const gs=[];for(let i=0;i<5;i++){const g=bladeG.clone();g.scale(1.5,1,1);g.rotateX((i?.62:0));g.rotateY(i*1.256);gs.push(g)}return mergeGeometries(gs)})();
 const quadG=new THREE.PlaneGeometry(1,1),petalG=(()=>{const g=new THREE.PlaneGeometry(.085,.085);g.rotateX(-Math.PI/2);return g})();
 const rockG=[0,1,2].map(k=>{const g=new THREE.IcosahedronGeometry(1,LOW?2:3),p=g.attributes.position,o=k*31.7;for(let i=0;i<p.count;i++){const vx=p.getX(i),vy=p.getY(i),vz=p.getZ(i),s=.72+.5*fbm(vx*1.3+o,vy*1.3+vz*1.3,3)+.12*fbm(vx*5+o,vz*5+vy*3,2);p.setXYZ(i,vx*s,vy*s*.7,vz*s)}g.computeVertexNormals();return g});
 const HOUSES=[{w:4.4,d:3,h:2.05,kind:'thatch',engawa:true,front:['W','d','d','W'],side:'wpW',rh:2.1},{w:3.5,d:2.7,h:2.0,kind:'tile',front:['W','d','w'],side:'Wpw',noren:-.02,chim:.9},{w:2.3,d:2,h:1.75,kind:'tile',front:['d','W'],side:'pWp',rh:1,lx:.15}];
@@ -309,7 +309,7 @@ function tower(n,s){const g=new THREE.CylinderGeometry(1.45*s,1.95*s,1.3*s,4);g.
   for(const sx of[-1,1])sph('gold',.08*s,sx*.3*s,y+.34*s,0,1,1.6,.6)}
 function details(t,r){const ok=(lx,lz,dr=2.6,dp=1.6)=>hexDl(lx,lz)>1.2&&(!t.riv.length||riverD(t,lx,lz)>dr)&&(!t.path.length||polyD(t.path,lx,lz)>dp)&&!t.pads.some(p=>Math.hypot(t.x+lx-p.x,t.z+lz-p.z)<p.r+.7);
   const at=(x,z,ry,y)=>{MX=new THREE.Matrix4().makeRotationY(ry).setPosition(x,y??height(x,z)-.03,z)};
-  if(t.flag&&MAT['ban'+t.flag])for(let k=0;k<60;k++){const lx=(r()-.5)*8,lz=(r()-.5)*8;if(!ok(lx,lz))continue;at(t.x+lx,t.z+lz,.4+(r()-.5));cyl('woodD',.045,.055,3.8,0,1.9,0,8);box('woodD',.8,.05,.05,.35,3.6,0);box('ban'+t.flag,.64,2.4,.02,.38,2.38,0);sph('woodD',.07,0,3.82,0);break}
+  if(t.flag&&MAT['ban'+t.flag])for(let k=0;k<90;k++){const sp=k<45?5:9,lx=(r()-.5)*sp,lz=(r()-.5)*sp;if(!ok(lx,lz))continue;at(t.x+lx,t.z+lz,.5);cyl('woodD',.07,.09,6.2,0,3.1,0,8);box('woodD',1.5,.08,.08,.68,5.9,0);box('ban'+t.flag,1.25,4,.03,.72,3.85,0);box('kimono',1.25,.3,.035,.72,5.3,0);sph('gold',.13,0,6.25,0);break}
   if(t.path.length&&t.ty.filter(v=>v===0).length>=2){const p=t.path[0];for(const f of[.3,.7,.5]){const i=Math.max(1,Math.floor(f*(p.length-1))),lx=p[i][0],lz=p[i][1];if(hexDl(lx,lz)<2.6||(t.riv.length&&riverD(t,lx,lz)<3.6))continue;at(t.x+lx,t.z+lz,Math.atan2(p[i+1][0]-p[i-1][0],p[i+1][1]-p[i-1][1]));toriiAt(1);break}}
   if(t.pond){const pd=t.pond,a=t.e.indexOf('W')*Math.PI/3+Math.PI+(r()-.5)*.9,ca=Math.cos(a),sa=Math.sin(a),L=pd.r+.4,bx=t.x+pd.x+ca*(pd.r+.7),bz=t.z+pd.z+sa*(pd.r+.7),ry=Math.atan2(-ca,-sa),jy=WL+.34;at(bx,bz,ry,0);
     for(let z=-.3;z<=L;z+=.17)box('woodL',.95+.04*Math.sin(z*40),.045,.15,0,jy+.01*Math.sin(z*90),z,.02*Math.sin(z*70));for(const sx of[-.42,.42]){for(let z=.2;z<=L;z+=1.05){cyl('wood',.055,.06,1.5,sx,jy-.45,z,8);cyl('rope',.062,.062,.06,sx,jy+.2,z,8)}box('wood',.07,.07,L+.3,sx,jy-.06,L/2-.15)}
@@ -357,8 +357,10 @@ function bridge(t){const b=t.bridge,x=t.x+b.lx,z=t.z+b.lz,hl=b.len/2,y0=Math.max
   MX=new THREE.Matrix4()}
 
 function buildTile(t){const T0=performance.now(),g=new THREE.Group(),r=rng(t.id*7919+5),o={t,g,grass:null,bl:null,pet:null,tmp:[],st:[]},BS=new THREE.Sphere(new V3(t.x,2,t.z),R+7);lastT=t;gridOf(t);
+  /* Steine im Zengarten vorab festlegen: um sie herum zieht der Rechen Kreise */
+  t.zr=[];{const q=rng(t.id*53+1);if(t.ty.includes(3))for(let i=0;i<70&&t.zr.length<5;i++){const lx=(q()-.5)*2*A,lz=(q()-.5)*2*R;if(hexDl(lx,lz)<2.2||weights(t,lx,lz,t.x+lx,t.z+lz)[3]<.8||(t.path.length&&polyD(t.path,lx,lz)<2.4)||(t.riv.length&&riverD(t,lx,lz)<3.2)||t.pads.some(p=>Math.hypot(p.x-t.x-lx,p.z-t.z-lz)<p.r+1.5)||t.zr.some(o=>Math.hypot(o[0]-lx,o[1]-lz)<2.6))continue;t.zr.push([lx,lz,.35+.55*q()*q()])}}
   /* Gelände */
-  {const n=LOW?40:72,pos=[],col=[],nor=[],uv=[],az=[],idx=[],c=new THREE.Color(),c2=new THREE.Color();
+  {const n=LOW?40:72,pos=[],col=[],nor=[],uv=[],az=[],ar=[],idx=[],c=new THREE.Color(),c2=new THREE.Color();
     const NN=new V3(),P=(lx,lz)=>{const x=t.x+lx,z=t.z+lz,y=height(x,z),nn=NN.set(y-height(x+.09,z),.09,y-height(x,z+.09)).normalize(),w=weights(t,lx,lz,x,z),wS=w[0],wR=w[1],wD=w[2],wZ=w[3],wM=w[4],k=fbm(x*.9+2,z*.9,3),k2=fbm(x*4,z*4+1,2),d=t.riv.length?riverD(t,lx,lz):9,dp=t.path.length?polyD(t.path,lx,lz):9;
       if(y<WL+.03){if(d<2.6)c.setRGB(.30,.27,.2).lerp(c2.setRGB(.1,.2,.2),sstep(WL,-.9,y));else c.setRGB(.25,.2,.13)}
       else if(d<2.05)c.setRGB(.5,.44,.36).multiplyScalar(.75+.4*k2);
@@ -369,11 +371,11 @@ function buildTile(t){const T0=performance.now(),g=new THREE.Group(),r=rng(t.id*
         c2.setRGB(.27,.4,.14).lerp(CL.setRGB(.42,.42,.18),k*.6);c.r+=c2.r*wM;c.g+=c2.g*wM;c.b+=c2.b*wM}
       if(dp<1.1&&y>WL+.03&&d>=2.05)c.lerp(c2.setRGB(.62,.52,.37).multiplyScalar(.8+.4*k2),sstep(1.1,.7,dp));
       if(nn.y<.8)c.lerp(c2.setRGB(.38,.33,.28),sstep(.8,.6,nn.y));
-      pos.push(x,y,z);nor.push(nn.x,nn.y,nn.z);col.push(c.r,c.g,c.b);uv.push(x*.5,z*.5);az.push(y>WL&&dp>1.1?wZ*sstep(.75,.95,nn.y):0)};
+      pos.push(x,y,z);nor.push(nn.x,nn.y,nn.z);col.push(c.r,c.g,c.b);uv.push(x*.5,z*.5);az.push(y>WL&&dp>1.1?wZ*sstep(.75,.95,nn.y):0);{let m=3;for(const o of t.zr){const dd=Math.hypot(lx-o[0],lz-o[1])-o[2]*.8;if(dd<m)m=dd}ar.push(m)}};
     for(let s=0;s<6;s++){const a0=Math.PI/6+s*Math.PI/3,a1=a0+Math.PI/3,bx=Math.cos(a0)*R,bz=Math.sin(a0)*R,cx=Math.cos(a1)*R,cz=Math.sin(a1)*R,base=pos.length/3,id=(i,j)=>base+i*(n+1)-i*(i-1)/2+j;
       for(let i=0;i<=n;i++)for(let j=0;j<=n-i;j++)P(bx*i/n+cx*j/n,bz*i/n+cz*j/n);
       for(let i=0;i<n;i++)for(let j=0;j<n-i;j++){idx.push(id(i,j),id(i,j+1),id(i+1,j));if(j<n-i-1)idx.push(id(i+1,j),id(i,j+1),id(i+1,j+1))}}
-    const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));bg.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));bg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));bg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));bg.setAttribute('aZ',new THREE.Float32BufferAttribute(az,1));bg.setIndex(idx);
+    const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));bg.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));bg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));bg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));bg.setAttribute('aZ',new THREE.Float32BufferAttribute(az,1));bg.setAttribute('aR',new THREE.Float32BufferAttribute(ar,1));bg.setIndex(idx);
     keep(o,'terrain',bg,terrainMat)}
   /* Rand an offenen Kanten und Fels darunter */
   {const E=LOW?14:26,K=LOW?12:20,p2=[],c2=[],u2=[],i2=[],ring=[];for(let s=0;s<6;s++){const a0=-Math.PI/6+s*Math.PI/3,a1=a0+Math.PI/3;for(let i=0;i<E;i++)ring.push([mix(Math.cos(a0),Math.cos(a1),i/E)*R,mix(Math.sin(a0),Math.sin(a1),i/E)*R,s])}
@@ -398,7 +400,8 @@ function buildTile(t){const T0=performance.now(),g=new THREE.Group(),r=rng(t.id*
   /* Felsen: Flussufer, Zengarten, Wald */
   {const rk=[];const put=(x,z,s)=>{if(tileAt(x,z)!==t||(t.path.length&&polyD(t.path,x-t.x,z-t.z)<1.3))return;rk.push([x,height(x,z)-.05*s,z,s,r()*6,Math.floor(r()*3)])};
     for(const p of t.riv)for(let i=0;i<(LOW?10:22);i++){const q=p[Math.floor(r()*(p.length-1))],nx=p[1][1]-p[0][1],sd=r()<.5?-1:1,a=r()*6.28,dd=1.25+(r()-.3)*.9;put(t.x+q[0]+Math.cos(a)*dd,t.z+q[1]+Math.sin(a)*dd,.14+.3*r()*r())}
-    for(let i=0;i<60;i++){const lx=(r()-.5)*2*A,lz=(r()-.5)*2*R;if(hexDl(lx,lz)<1)continue;const w=weights(t,lx,lz,t.x+lx,t.z+lz),wZ=w[3],wS=w[0];if(wZ>.7&&r()<.3)put(t.x+lx,t.z+lz,.3+.6*r()*r());else if(wS>.7&&r()<.25)put(t.x+lx,t.z+lz,.2+.5*r()*r())}
+    for(let i=0;i<60;i++){const lx=(r()-.5)*2*A,lz=(r()-.5)*2*R;if(hexDl(lx,lz)<1)continue;const w=weights(t,lx,lz,t.x+lx,t.z+lz),wZ=w[3],wS=w[0];if(wZ>.7){}else if(wS>.7&&r()<.25)put(t.x+lx,t.z+lz,.2+.5*r()*r())}
+    for(const o of t.zr)put(t.x+o[0],t.z+o[1],o[2]);
     for(const q of rk){EU.set(0,q[4],0);QT.setFromEuler(EU);SC.setScalar(q[3]);PS.set(q[0],q[1],q[2]);M4.compose(PS,QT,SC);MX=M4.clone();add('rock',rockG[q[5]].clone());MX=new THREE.Matrix4()}
     for(const q of rk)if(q[3]>.55&&TILES.get(key(t.q,t.r)).e.includes('Z')&&r()<.5){toro(q[0]+1.2,q[2]+.6,.9);break}}
   for(const k in BK){keep(o,'b_'+k,BK[k].length>1?mergeGeometries(BK[k]):BK[k][0],MAT[k],k!=='paper'&&k!=='lamp');delete BK[k]}
@@ -540,6 +543,7 @@ if(GAME){const Art=parent.HBAtmos.Art,Y=.7,hexX=(q,r)=>2*A*(q+r*.5),hexZ=r=>1.5*
   function slots(){const cur=GAME.curTile();let i=0,j=0;for(const[,[q,r]]of GAME.slots){if(i>=MAXS)break;const x=hexX(q,r),z=hexZ(r),ok=cur&&GAME.check(q,r).ok;M4.makeTranslation(x,Y,z);slotR.setMatrixAt(i,M4);slotR.setColorAt(i,CC.set(ok?0xfff6dc:0xb98aa0));i++;if(ok){slotP.setMatrixAt(j++,M4)}}
     slotR.count=i;slotP.count=j;slotR.instanceMatrix.needsUpdate=slotP.instanceMatrix.needsUpdate=true;if(slotR.instanceColor)slotR.instanceColor.needsUpdate=true;
     lb.textContent='';labels.length=0;const mk=(d,q,r,y)=>{lb.append(d);labels.push([d,hexX(q,r),y,hexZ(r)])};
+    for(const p of GAME.board.values())if(p.tile.flag){const d=document.createElement('div');d.className='lb3 flag3';d.textContent='⚑';d.style.background=ecol(p.tile.flag);d.title='Banner';mk(d,p.q,p.r,8.2)}
     for(const m of GAME.markers()){const d=document.createElement('div');
       if(m.type==='task'){d.className='lb3 wish3';d.textContent=m.txt;if(Art.iconURL){const im=new Image();im.src=Art.iconURL(m.t);im.alt='';d.prepend(im)}d.style.borderColor=(Art.TASKCOL||Art.DARKER)[m.t];d.title=m.title;mk(d,m.q,m.r,6.5)}
       else if(m.type==='heart'){d.className='lb3 heart3';d.textContent='♥';mk(d,m.q,m.r,5)}
@@ -625,7 +629,7 @@ function gsync(){const G=GAME.G,B=G?GAME.board:null,k=G?G.seed+':'+B.size+':'+(G
   BR=R*3;for(const t of TILES.values())BR=Math.max(BR,Math.hypot(t.x,t.z)+2.5*R);if(firstSync||!TILES.size||TILES.size===fresh.length){firstSync=false;center();orb.d=orb.td;camT.x=orb.tx;camT.z=orb.tz}kick()}
 if(!GAME)kick();
 function lod(){for(const o of tileObjs){const d=cp.set(o.t.x,1,o.t.z).distanceTo(camera.position);
-    if(o.grass){const f=clamp(900/(d*d),.04,1);o.grass.count=Math.max(1,Math.floor(o.grassN*f));o.grass.material.userData.uS.value=Math.min(3.2,1/Math.sqrt(f));o.grass.visible=d<170;if(o.fl)o.fl.visible=d<70;if(o.rice){o.rice.visible=d<170;o.rice.material.userData.uS.value=clamp(d/40,1,3)}}
+    if(o.grass){const f=clamp(900/(d*d),.04,1);o.grass.count=Math.max(1,Math.floor(o.grassN*f));o.grass.material.userData.uS.value=Math.min(3.2,1/Math.sqrt(f));o.grass.visible=d<170;if(o.fl)o.fl.visible=d<70;if(o.rice){o.rice.visible=d<170;o.rice.material.userData.uS.value=clamp(d/26,1,5)}}
     if(o.bl){const f=clamp(3600/(d*d),.07,1);o.bl.count=Math.max(1,Math.floor(o.blN*f));o.bl.material.userData.uS.value=Math.min(3,1/Math.sqrt(f))}
     if(o.pet){const f=clamp(1600/(d*d),0,1);o.pet.visible=f>.05;o.pet.count=Math.max(1,Math.floor(o.petN*f));o.pet.material.userData.uS.value=Math.min(2,1/Math.sqrt(Math.max(f,.05)))}}}
 function frame(){if(GAME){gsync();opt.dof=GAME.settings.aDof!==false;opt.fog=GAME.settings.aFog!==false}const t=SHOT?T0:Q.has('step')?T0+frames*.07:T0+clock.getElapsedTime();uTime.value=t;if(water)water.material.uniforms.time.value=t*.35;
