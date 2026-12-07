@@ -212,7 +212,7 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
     <p><b>Längster Pfad und längstes Wasser:</b> je 1 Punkt pro Plättchen. Zengärten sind ruhige Flächen ohne Wertung.</p>
     <p><b>Ende:</b> Ist der Landschaftsstapel leer, endet die Runde. Euer Ergebnis ergibt einen Rang und Blütenblätter. Damit geht ihr auf dem Kampagnenweg weiter.</p>
     <p><b>Stapel:</b> 48 Landschaften, von denen vor jeder Runde 3 zufällig aussortiert werden, und 25 Aufträge (je 5 pro Landschaft mit den Zahlen 4, 5, 5, 6, 6).</p>
-    <p><b>Kampagnenweg:</b> Die Erste Truhe bringt 5 weitere Aufträge, fünf Vierer und euer erstes rotes Herz. Die Zweite Truhe bringt 5 besondere Landschaften und den Erfolg „Blühende Runde“ (200 Punkte), der den Glücksdrachen und die Schreine freischaltet. Danach teilt sich der Weg: Matsuri-Bühne (10 Punkte, wenn rundum umbaut), Kura-Speicher (ein Landschaftsplättchen zurücklegen und später spielen) und Reisfeld-Steg (Reisfeld mit durchgehendem Pfad und Banner). Weiter oben warten der Wandermönch (Pfad-Ende, 2 Punkte je verbundener Dorf-Rast), der Sika-Hirsch und die Burgstadt (je ein Auftrag mit dem Siebener-Marker). Weitere Wegpunkte öffnen Erfolge: Erreicht ihr ihn am Ende einer Runde, gehört der Zusatz euch.</p>
+    <p><b>Kampagnenweg:</b> Die Erste Truhe bringt 5 weitere Aufträge, fünf Vierer und euer erstes rotes Herz. Die Zweite Truhe bringt 5 besondere Landschaften und den Erfolg „Blühende Runde“ (200 Punkte), der den Glücksdrachen und die Schreine freischaltet. Danach teilt sich der Weg: Matsuri-Bühne (10 Punkte, wenn rundum umbaut), Kura-Speicher (ein Landschaftsplättchen zurücklegen und später spielen) und Reisfeld-Steg (Reisfeld mit durchgehendem Pfad und Banner). Weiter oben warten der Wandermönch (Pfad-Ende, 2 Punkte je verbundenem Übergang: Pfad über Fluss oder Reisfeld-Steg), der Sika-Hirsch und die Burgstadt (je ein Auftrag mit dem Siebener-Marker). Weitere Wegpunkte öffnen Erfolge: Erreicht ihr ihn am Ende einer Runde, gehört der Zusatz euch.</p>
     <p><b>Herzensrunde:</b> Holt ihr in einer Runde 6 Punkte mit roten Herzen, öffnen sich fünf Meister-Erfolge. Für 30 Auftragspunkte in einer Landschaft bekommt ihr ein Sonderplättchen (Hanami-Picknick, Reisernte-Fest, Burgturm, Pilgerzug, Fischerboot). Wird ein Auftrag dieser Landschaft erfüllt, während das Sonderplättchen zu seinem Gebiet gehört, zählt er doppelt. Sonderplättchen werden nie aussortiert.</p>
     <p><b>Rote Herzen</b> sind eigene Plättchen im Stapel: 1 Punkt für jede Kante, die zum Nachbarn passt. <b>Glücksdrache:</b> 2 Punkte pro Feld Abstand zum Startplättchen (höchstens 24).</p>
     <p><b>Zurücknehmen:</b> Mit ↶ nehmt ihr euren letzten Zug zurück, solange noch niemand danach gezogen hat. Im Mehrspieler bestätigt ihr jeden Zug mit „Zug beenden“.</p>
@@ -273,7 +273,7 @@ const NODEINFO={
   truhe2:{name:'Zweite Truhe',desc:'+5 besondere Landschaftsplättchen und der Erfolg „Blühende Runde“.'},
   matsuri:{name:'Matsuri-Bühne',desc:'Sonderplättchen: Ist es am Rundenende rundum umbaut, gibt es 10 Punkte.'},
   speicher:{name:'Kura-Speicher',desc:'Ein gezogenes Landschaftsplättchen dürft ihr in den Speicher legen und später statt eines neuen Plättchens spielen.'},
-  moench:{name:'Wandermönch',desc:'Sonderplättchen am Pfad-Ende: Am Rundenende 2 Punkte für jede Dorf-Rast, also jedes Pfad-Plättchen mit Dorf, das über den Pfad mit ihm verbunden ist.'},
+  moench:{name:'Wandermönch',desc:'Sonderplättchen am Pfad-Ende: Am Rundenende 2 Punkte für jeden Übergang, der über den Pfad mit ihm verbunden ist. Übergänge sind Stellen, an denen der Pfad einen Fluss kreuzt oder unter einer Landschaft hindurchführt, wie beim Reisfeld-Steg.'},
   hirsch:{name:'Sika-Hirsch',desc:'Ein zusätzliches Kirschhain-Auftragsplättchen mit dem Siebener-Marker: Das Gebiet muss genau 7 Plättchen groß werden.'},
   burgstadt:{name:'Burgstadt',desc:'Ein zusätzliches Dorf-Auftragsplättchen mit dem Siebener-Marker: Das Dorf muss genau 7 Plättchen groß werden.'},
   steg:{name:'Reisfeld-Steg',desc:'Sonderplättchen: Reisfeld mit durchgehendem Pilgerpfad und einem weiteren Banner.'},
@@ -322,7 +322,7 @@ function newCampaign(){return{round:1,total:0,history:[],prog:{},petals:0,unlock
 const TT=['S','R','D','P','W'];
 function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function newRound(code,camp,players,host,rev){
-  const mods={...modsOf(camp),lin:true},seed=hs(code+Date.now()+Math.random())%1e9,r=rng(seed+7);
+  const mods={...modsOf(camp),lin:true,cross:true},seed=hs(code+Date.now()+Math.random())%1e9,r=rng(seed+7);
   let L=[...Array(48).keys()];if(mods.truhe2)L.push(2000,2001,2002,2003,2004);
   L=shuffle(L,r).slice(3);// Sonderplättchen kommen erst nach dem Aussortieren dazu
   for(let i=0;i<mods.hearts;i++)L.push(3000+i);if(mods.drache)L.push(4000);if(mods.matsuri)L.push(5000);if(mods.steg)L.push(5001);if(mods.moench)L.push(5002);
@@ -363,7 +363,8 @@ function genTile(seed,id,mods){
     else{const a=pick(land),b=pick(land),c=pick(land),n1=1+Math.floor(r()*3),n2=n1+1+Math.floor(r()*2);for(let i=0;i<6;i++)e[i]=i<n1?a:i<n2?b:c}
     if(id<2000){
       if(mods.lin){// wie im Grundspiel: höchstens ein Fluss oder ein Pfad pro Plättchen, immer durchgehend (gerade oder Bogen), keine Gabelung und kein Ende
-        const y1=r();if(y1<.46){const t=y1<.24?'W':'P',s=Math.floor(r()*6),w=r()<.55?[s,s+3]:[s,s+2];for(const i of w)e[i%6]=t}}
+        const y1=r();if(y1<.46){const t=y1<.24?'W':'P',s=Math.floor(r()*6),w=r()<.55?[s,s+3]:[s,s+2];for(const i of w)e[i%6]=t}
+        else if(mods.cross&&y1<.52){const s=Math.floor(r()*6),o=r()<.5?1:2;e[s]=e[(s+3)%6]='P';e[(s+o)%6]=e[(s+o+3)%6]='W'}}// Kreuzung: Pfad über den Fluss
       else{
       if(r()<.26){const s=Math.floor(r()*6),k=r();const w=k<.5?[s,s+3]:k<.85?[s,s+2]:[s];for(const i of w)e[i%6]='W'}
       if(r()<.24){const free=[0,1,2,3,4,5].filter(i=>e[i]!=='W');if(free.length>=2){const s=free[Math.floor(r()*free.length)],k2=r();const w=(k2<.5?[s,(s+3)%6]:k2<.85?[s,(s+2)%6]:[s]).filter(i=>e[i]!=='W');for(const i of w)e[i]='P'}}}
@@ -414,7 +415,7 @@ function sheetOf(S){
     const t=p.tile.flag;
     if(t&&p.tile.e.includes(t)){const root=rg.root(p.q,p.r,t);if(!seen.has(root)){seen.add(root);if(isClosed(m,p.q,p.r,t)){const z=rg(p.q,p.r,t);flag[t]=(flag[t]||0)+z*(mods.mond?2:1);nFlags++;flagMax[t]=Math.max(flagMax[t]||0,z)}}}
     if(p.tile.feat==='heart')for(let i=0;i<6;i++){const nb=m.get(key(p.q+DIRS[i][0],p.r+DIRS[i][1]));if(nb&&edgeOf(nb,i+3)===edgeOf(p,i))bon.herz++}
-    if(p.tile.feat==='moench'){const root=rg.root(p.q,p.r,'P');for(const o of m.values())if(o!==p&&o.tile.e.includes('P')&&o.tile.e.includes('D')&&rg.root(o.q,o.r,'P')===root)bon.moench+=2}
+    if(p.tile.feat==='moench'){const root=rg.root(p.q,p.r,'P');for(const o of m.values())if(o!==p&&o.tile.e.includes('P')&&(o.tile.e.includes('W')||o.tile.feat==='steg')&&rg.root(o.q,o.r,'P')===root)bon.moench+=2}
     if(p.tile.feat==='matsuri'&&DIRS.every(([a,b])=>m.has(key(p.q+a,p.r+b))))bon.matsuri+=10;
     if(p.tile.feat==='drache')bon.drache+=2*Math.min(12,(Math.abs(p.q)+Math.abs(p.r)+Math.abs(p.q+p.r))/2);
   }
@@ -491,7 +492,7 @@ function clean(d,deep){ // geteilte und geladene Daten sind nicht vertrauenswür
     hearts:arr(c.hearts).slice(0,10).map(dd)};
   if(camp.unlocked.some(x=>x.id==='truhe1')&&!camp.ach.some(x=>x.id==='herz6'))camp.ach.push({id:'herz6',round:camp.round,date:today()});
   const dm=d.mods&&typeof d.mods==='object'?d.mods:modsOf(camp),mods={hearts:num(dm.hearts),maxOpen:Math.min(4,Math.max(3,num(dm.maxOpen)||3))};
-  for(const b of MODB)mods[b]=!!dm[b];mods.lin=!!dm.lin;mods.dbl=arr(dm.dbl).filter(t=>TT.includes(t));
+  for(const b of MODB)mods[b]=!!dm[b];mods.lin=!!dm.lin;mods.cross=!!dm.cross;mods.dbl=arr(dm.dbl).filter(t=>TT.includes(t));
   const players={};if(d.players&&typeof d.players==='object')for(const[k,v]of Object.entries(d.players).slice(0,16))players[str(k)]={name:str(v&&v.name,16)||'Gast',c:num(v&&v.c)};
   const bonus=nmap(d.bonus,['shrine','pagode','teehaus']),marks={};if(d.marks&&typeof d.marks==='object')for(const[k,v]of Object.entries(d.marks))marks[num(k)]=Math.min(7,Math.max(4,num(v)));
   return{v:4,code:str(d.code,5),host:str(d.host),seed:num(d.seed),n:num(d.n),lOrder:arr(d.lOrder).slice(0,80).map(num),li:num(d.li),tOrder:arr(d.tOrder).slice(0,40).map(num),ti:num(d.ti),marks,cont:!!d.cont,store:d.store==null?null:num(d.store),prev:!deep&&d.prev?clean(d.prev,1):null,prevBy:str(d.prevBy),useStore:!!d.useStore,dbl:arr(d.dbl).map(num),
