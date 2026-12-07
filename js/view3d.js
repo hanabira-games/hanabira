@@ -40,7 +40,7 @@ function init3d(T,HB,Art){
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));g.setAttribute('color',new T.BufferAttribute(col,3));return g}
   const PINK=['#f7c9d6','#f1a7bf','#ec8fae','#fbe2ea','#f4b8ca'].map(C),ROOF=['#4b5368','#5a5f74','#40485c'].map(C);
   const cl={trunk:C('#6b4a3f'),wall:C('#f6efe2'),wood:C('#6b4a3f'),thatch:C('#9a7650'),red:C('#c8423a'),black:C('#2f2a2e'),stone:C('#a19d97'),stoneD:C('#8b8a86'),moss:C('#7f9a55'),light:C('#ffd877'),gravel:C('#e4dccb'),blue:C('#3f5a8a'),lamp:C('#e0533f'),tea:C('#7a5a3a'),white:C('#fff6f8'),pstone:C('#ece5d3'),bush:['#8fb86a','#a5c77a','#7aa65c'].map(C),reed:C('#5f8a4a'),lily:C('#5f9a4e'),koi:C('#ee8a3c'),pine:C('#4f7a4a'),gold:C('#d9a23a'),skin:C('#f0d2b0'),straw:C('#d8bd7a'),pinkc:C('#e2789a'),dark:C('#3a3f52'),rice:C('#7fa046'),riceD:C('#6a8f3a'),grain:C('#e6cf7a')};
-  const HERO=new Set(['shrine','pagode','teehaus','matsuri','steg','hanami','ernte','burg','pilger','boot','moench']),i3=v=>Math.round(v*100)%2;
+  const HERO=new Set(['shrine','pagode','teehaus','matsuri','steg','hanami','ernte','burg','pilger','boot','moench','bridge']),i3=v=>Math.round(v*100)%2;
   function props(parts,o){const r=rng(hs(o.s||o.t)),x=o.x,z=o.y,y=TH+(o.dy||0);
     if(o.t==='bush'){const n=2+Math.floor(r()*2);for(let i=0;i<n;i++){const rr=.035+r()*.03;parts.push([G3.blob,r()<.3?PINK[Math.floor(r()*5)]:cl.bush[Math.floor(r()*3)],mat(x+(r()-.5)*.07,y+rr*.6,z+(r()-.5)*.07,rr,rr*.8,rr,r()*3,r()*3)])}return}
     if(o.t==='tuft'){for(let i=0;i<4;i++)parts.push([G3.pyr,cl.bush[i%3],mat(x+(r()-.5)*.04,y,z+(r()-.5)*.04,.012,.04+r()*.03,.012,r()*3,(r()-.5)*.6,(r()-.5)*.6)]);if(r()<.5)parts.push([G3.blob,r()<.5?cl.white:PINK[1],mat(x+(r()-.5)*.05,y+.03,z+(r()-.5)*.05,.011,.011,.011)]);return}
@@ -106,9 +106,10 @@ function init3d(T,HB,Art){
         B(G3.box,cl.wood,0,.06,-.06,.09,.05,.06);B(G3.cyl,cl.tea,0,.16,-.06,.11,.09,.11,0,Math.PI/2);B(G3.disc,cl.white,0,.16,-.014,.05,.004,.05,0,Math.PI/2);
         person(-.12,0,cl.blue);person(.13,.02,cl.red);
         for(const sx of[-.34,.34]){B(G3.cyl,cl.wood,sx,0,.2,.01,.2,.01);B(G3.ball,cl.lamp,sx,.17,.2,.022,.03,.022)}}
-      else if(o.t==='steg'){for(let i=-4;i<=4;i++)B(G3.box,cl.thatch,i*.062,.018+Math.cos(i/4*1.3)*.03,0,.056,.014,.2);
-        for(const sz of[-.1,.1]){for(const i of[-4,-2,0,2,4])B(G3.cyl,cl.red,i*.062,.01+Math.cos(i/4*1.3)*.03,sz,.016,.075,.016);for(let i=-4;i<4;i++){const y0=Math.cos(i/4*1.3)*.03,y1=Math.cos((i+1)/4*1.3)*.03;B(G3.box,cl.red,(i+.5)*.062,.07+(y0+y1)/2,sz,.066,.012,.012,0,0,Math.atan2(y1-y0,.062))}
-          for(const i of[-4,4])B(G3.ball,cl.gold,i*.062,.095+Math.cos(1.3)*.03,sz,.012,.014,.012)}}
+      else if(o.t==='steg'||o.t==='bridge'){const A=.09,H=i=>Math.cos(i/4*1.45)*A,deck=C('#8a4a36');for(let i=-4;i<=4;i++)B(G3.box,deck,i*.062,.02+H(i),0,.064,.016,.17,0,0,Math.atan(-Math.sin(i/4*1.45)*A*1.45/.248));
+        for(const sz of[-.08,.08]){for(const i of[-4,-2,0,2,4])B(G3.cyl,cl.red,i*.062,.02+H(i),sz,.014,.06,.014);for(let i=-4;i<4;i++){const y0=H(i),y1=H(i+1);B(G3.box,cl.red,(i+.5)*.062,.075+(y0+y1)/2,sz,.066,.012,.012,0,0,Math.atan2(y1-y0,.062))}
+          for(const i of[-4,4])B(G3.ball,cl.gold,i*.062,.09+H(i),sz,.013,.015,.013)}
+        for(const sx of[-.25,.25])for(const sz of[-.08,.08])B(G3.cyl,cl.red,sx,-.04,sz,.016,.07,.016)}
       else if(o.t==='hanami'){B(G3.box,cl.pinkc,-.06,.002,.02,.26,.006,.18,.2);B(G3.box,cl.blue,.2,.002,-.1,.16,.006,.12,-.3);B(G3.box,cl.white,.2,.004,-.1,.1,.006,.02,-.3);
         B(G3.box,cl.black,-.06,.008,.02,.06,.025,.045,.2);B(G3.box,cl.red,-.06,.033,.02,.062,.006,.047,.2);B(G3.cyl,cl.white,.02,.008,.07,.016,.03,.016);for(const[sx,sz]of[[-.01,.1],[.05,.09]])B(G3.cyl,cl.white,sx,.008,sz,.012,.01,.012);
         person(-.15,-.03,cl.pinkc);person(-.1,.09,cl.blue);person(.02,-.04,cl.white);person(.2,-.06,cl.red);
@@ -165,7 +166,7 @@ function init3d(T,HB,Art){
     const c=document.createElement('canvas');c.width=c.height=TX;const g=c.getContext('2d');g.translate(TX/2,TX/2);const Rp=CAP*TX/2;
     g.save();g.scale(1.04,1.04);const objs=Art.drawTile(g,tile,0,Rp,true,terr);g.restore(); /* etwas größer malen: keine Naht am Rand */const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=aniso;tex.wrapS=tex.wrapT=T.ClampToEdgeWrapping;
     const rl=relief(tile,terr),parts=[];let bump=null;
-    {const c2=document.createElement('canvas');c2.width=c2.height=TX;const g2=c2.getContext('2d');g2.translate(TX/2,TX/2);g2.scale(1.04,1.04);if(Art.drawTile(g2,tile,0,Rp,'bump')){bump=new T.CanvasTexture(c2);bump.anisotropy=aniso;bump.wrapS=bump.wrapT=T.ClampToEdgeWrapping}}const hero=objs.find(o=>HERO.has(o.t)||o.t==='heart'||o.t==='drache'),keep=new Set(['banner','pstone','tuft','lily','koi','reed']),clr=hero&&(hero.t==='steg'||hero.t==='pilger'||hero.t==='boot')?.2:.36;
+    {const c2=document.createElement('canvas');c2.width=c2.height=TX;const g2=c2.getContext('2d');g2.translate(TX/2,TX/2);g2.scale(1.04,1.04);if(Art.drawTile(g2,tile,0,Rp,'bump')){bump=new T.CanvasTexture(c2);bump.anisotropy=aniso;bump.wrapS=bump.wrapT=T.ClampToEdgeWrapping}}const hero=objs.find(o=>HERO.has(o.t)||o.t==='heart'||o.t==='drache'),keep=new Set(['banner','pstone','tuft','lily','koi','reed']),clr=hero&&(hero.t==='steg'||hero.t==='bridge'||hero.t==='pilger'||hero.t==='boot')?.2:.36;
     for(const o of objs){const x=o.x*1.04/Rp*CAP,y=o.y*1.04/Rp*CAP;if(hero&&o!==hero&&!keep.has(o.t)&&Math.hypot(x,y)<clr)continue;props(parts,{...o,x,y,dy:Math.max(rl.H(x,y)-TH,-.034)})}
     L={mat:new T.MeshLambertMaterial(bump?{map:tex,bumpMap:bump,bumpScale:4}:{map:tex}),geo:parts.length?merge(parts):null,tex,bump,top:rl.geo,water:rl.water};texCache.set(kk,L);return L}
   function tileGroup(tile,pos){const L=tileLook(tile,pos),g=new T.Group(),b=new T.Mesh(L.top,[L.mat,sideMat]);b.castShadow=b.receiveShadow=true;g.add(b);
