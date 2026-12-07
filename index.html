@@ -39,6 +39,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Zen Maru Goth
 .btn.pri:disabled{opacity:.45;cursor:default}
 .btn.ic{padding:0;font-size:22px;width:44px}
 .btn.ghost{background:none}
+.unl{text-align:center;max-width:560px}.unlk{margin:0;color:#b9506f;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:13px}
+#unlTiles{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:14px 0}#unlTiles canvas{width:104px;height:104px;animation:hbspin 1.3s cubic-bezier(.2,.8,.3,1.2) both}
+@keyframes hbspin{0%{transform:scale(.2) rotate(-300deg);opacity:0}70%{transform:scale(1.08) rotate(12deg);opacity:1}100%{transform:scale(1) rotate(0)}}
+#unl{z-index:8}#confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9}
+@media(prefers-reduced-motion:reduce){#unlTiles canvas{animation:none}}
 .ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:light-dark(rgba(243,234,219,.86),rgba(31,27,39,.88));z-index:5;overflow:auto}
 .ov[hidden]{display:none}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:26px;padding:22px;width:min(440px,100%);box-shadow:0 18px 50px rgba(80,40,50,.2);margin:auto}
@@ -195,6 +200,17 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
   </div>
 </div>
 
+<div class="ov" id="unl" hidden>
+  <div class="card unl">
+    <p class="unlk" id="unlK">Neu freigeschaltet!</p>
+    <h2 id="unlH"></h2>
+    <div id="unlTiles"></div>
+    <p id="unlD"></p>
+    <p class="small" id="unlN"></p>
+    <button class="btn pri" id="bUnl" type="button">Wunderbar!</button>
+  </div>
+</div>
+<canvas id="confetti" hidden></canvas>
 <div class="ov" id="help" hidden>
   <div class="card rules">
     <h2>So wird gespielt</h2>
@@ -519,6 +535,36 @@ const myName=()=>($('nm').value.trim()||'Gast').slice(0,16);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
 const li=(a,b)=>{const l=el('li');l.append(el('span','',a),el('span','',b));return l};
 
+/* ---------- Freischalt-Animation ---------- */
+let unlSeen=null;const unlQ=[];
+function unlTilesOf(id){const gt=(i,n)=>{const t=JSON.parse(JSON.stringify(genTile(G.seed,i,G.mods)));if(t.wish&&n)t.wish.n=n;return t};
+  const L={truhe1:()=>[1025,1026,1027,1028,1029].map(i=>gt(i,4)),heart:()=>[gt(3000)],truhe2:()=>[2000,2001,2002,2003,2004].map(i=>gt(i)),
+    drache:()=>[gt(4000),{id:'dsh',e:['S','S','R','D','D','Z'],feat:'shrine'}],matsuri:()=>[gt(5000)],steg:()=>[gt(5001)],moench:()=>[gt(5002)],
+    hirsch:()=>[gt(1030,7)],burgstadt:()=>[gt(1031,7)],pagode:()=>[{id:'dpg',e:['S','S','S','Z','Z','S'],feat:'pagode'}],teehaus:()=>[{id:'dth',e:['D','D','D','Z','Z','D'],feat:'teehaus'}]};
+  DBLF.forEach((f,i)=>L[f]=()=>[gt(6000+i)]);return L[id]?L[id]():[]}
+function checkUnlocks(){const c=G.camp,keys=[...c.unlocked.map(x=>'u:'+x.id),...c.hearts.map((h,i)=>'h:'+i),...c.ach.map(x=>'a:'+x.id)];
+  if(unlSeen==null){unlSeen=new Set(keys);return}
+  for(const k of keys)if(!unlSeen.has(k)){unlSeen.add(k);unlQ.push(k[0]==='h'?'heart':k[0]==='a'?'ach:'+k.slice(2):k.slice(2))}
+  if(unlQ.length&&$('unl').hidden)showUnlock()}
+function showUnlock(){const id=unlQ.shift();if(!id)return;
+  if(id.startsWith('ach:')){const a=NODEINFO[id.slice(4)],rw=NODEINFO[rewardOf(id.slice(4))];$('unlK').textContent='Neuer Erfolg offen';$('unlH').textContent=a.name;
+    $('unlD').textContent='Aufgabe: '+a.ach;$('unlN').textContent='Belohnung: '+(rw&&rw!==a?rw.name+'. ':'')+(rw?rw.desc:'');$('unlTiles').hidden=true;$('unl').hidden=false;return}
+  $('unlK').textContent='Neu freigeschaltet!';
+  const name=id==='heart'?'Ein rotes Herz':NODEINFO[id].name,desc=id==='heart'?'Ein Herz-Plättchen kommt in den Stapel: 1 Punkt für jede Kante, die zu ihrem Nachbarn passt.':NODEINFO[id].desc;
+  $('unlH').textContent=name;$('unlD').textContent=desc;const box=$('unlTiles');box.textContent='';
+  let ts=[];try{ts=unlTilesOf(id)}catch(e){}
+  ts.forEach((t,i)=>{const cv=el('canvas');cv.width=cv.height=208;cv.style.animationDelay=(i*.12)+'s';box.append(cv);HBArt.miniTile(cv,t,0)});box.hidden=!ts.length;
+  $('unlN').textContent=ts.length?(ts.length===1?'Dieses Plättchen ist ab jetzt dabei.':'Diese '+ts.length+' Plättchen sind ab jetzt dabei.'):'';
+  $('unl').hidden=false;confetti()}
+$('bUnl').onclick=()=>{$('unl').hidden=true;if(unlQ.length)setTimeout(showUnlock,250)};
+function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const cv=$('confetti'),g=cv.getContext('2d'),W=cv.width=innerWidth,H=cv.height=innerHeight;cv.hidden=false;
+  const cols=['#e2789a','#f7c9d6','#e0a21f','#c8423a','#2f86c0','#fff6f8','#8ea56c'],P=[...Array(140)].map((_,i)=>({x:W/2+(Math.random()-.5)*W*.3,y:H*.42,vx:(Math.random()-.5)*14,vy:-6-Math.random()*12,r:Math.random()*7,vr:(Math.random()-.5)*.3,
+    s:4+Math.random()*6,c:cols[i%cols.length],petal:i%3===0}));const t0=performance.now();
+  (function step(t){const dt=Math.min(2,(t-(step.l||t))/16.7);step.l=t;g.clearRect(0,0,W,H);
+    for(const p of P){p.vy+=.32*dt;p.vx*=.99;p.x+=p.vx*dt+Math.sin(t/300+p.r)*.6;p.y+=p.vy*dt;p.r+=p.vr*dt;g.save();g.translate(p.x,p.y);g.rotate(p.r);g.fillStyle=p.c;
+      if(p.petal){g.beginPath();g.ellipse(0,0,p.s,p.s*.6,0,0,7);g.fill()}else g.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);g.restore()}
+    if(t-t0<3600)requestAnimationFrame(step);else{g.clearRect(0,0,W,H);cv.hidden=true}})(t0)}
+
 function refresh(){
   board=makeBoard(G.placed);slots=slotsOf(board);reg=regions(board);
   const cid=curId(G),cur=cid==null?null:getTile(cid);canMove=!cur||anyMove(board,cur);
@@ -540,6 +586,7 @@ function refresh(){
   if(G.done){renderEnd();$('end').hidden=endHidden===G.camp.round}else $('end').hidden=true;
   if(!$('camp').hidden)renderCamp();
   store();
+  try{checkUnlocks()}catch(e){}
 }
 function drawPlayers(){const pl=$('players');pl.textContent='';const ps=Object.entries(G.players||{}).slice(0,8),on=onlineSet();
   if(mode==='solo'||!ps.length){pl.textContent='Allein';return}
@@ -658,7 +705,7 @@ async function act(mv){
 }
 
 /* ---------- Lobby & Online ---------- */
-function enter(m,state,c){
+function enter(m,state,c){unlSeen=null;unlQ.length=0;
   mode=m;G=state;code=c||'';rot=0;sel=null;hover=null;endHidden=-1;tileMemo.clear();
   seenLog=G.log.length?G.log[G.log.length-1].id:-1;
   $('lobby').hidden=true;$('top').hidden=false;$('dock').hidden=false;$('bCenter').hidden=false;$('codeChip').hidden=!code;$('codeTxt').textContent=code;
