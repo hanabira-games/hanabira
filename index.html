@@ -30,6 +30,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Zen Maru Goth
 .dock{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:8px 10px;box-shadow:0 8px 28px rgba(80,40,50,.18);max-width:calc(100vw - 16px)}
 .cur{position:relative;width:92px;height:92px;flex:none}
 .cur canvas{width:92px;height:92px}
+.brk{display:none}
+/* Handy: Stapel groß in der Mitte, Drehknöpfe links und rechts, darunter Setzen, Herz und Zurück */
+@media(max-width:600px){.dock{flex-wrap:wrap;justify-content:center;row-gap:6px;width:max-content;max-width:calc(100vw - 16px);box-sizing:border-box}.dock .brk{display:block;flex-basis:100%;height:0}#bRotL,#bRotR{width:54px;height:54px;font-size:24px}.dock>.cur,.dock>.cur canvas{width:112px!important;height:112px!important}#bRotL{margin-right:14px}#bRotR{margin-left:14px}#bPlace{min-width:120px}}
 .cur span{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);background:var(--pinkd);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px;white-space:nowrap}
 .nx{display:flex;flex-direction:column;gap:2px;opacity:.75}
 .nx canvas{width:40px;height:40px}
@@ -133,6 +136,7 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
 .feat3 i{width:7px;height:7px;border-radius:50%;background:#fff;border:1px solid rgba(120,40,40,.5)}.feat3 i.on{background:#c8423a}
 #bCenter{position:fixed;right:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 124px);background:var(--paper);box-shadow:0 4px 14px rgba(80,40,50,.18);border-radius:50%}
 @media(min-width:900px){#bCenter{bottom:24px;right:16px}}
+@media(max-width:600px){#bCenter{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px)}}
 .opt.on{border-color:var(--pink);background:light-dark(#fbe9ef,#3a2a3a)}
 .chk{display:flex;align-items:center;gap:10px;font-weight:500;font-size:16px;margin:4px 0 14px;min-height:44px;cursor:pointer}.chk input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--pink)}
 .pts3{background:rgba(251,246,238,.96);color:#b9506f;font:700 14px/1 "Zen Maru Gothic",sans-serif;padding:6px 10px;border-radius:12px;box-shadow:0 4px 12px rgba(80,40,50,.2)}
@@ -161,6 +165,7 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
   <button class="btn ic" id="bRotL" type="button" aria-label="Nach links drehen">⟲</button>
   <div class="cur"><canvas id="curCv" width="184" height="184"></canvas><canvas id="cur3"></canvas><span id="left">noch 40</span></div>
   <button class="btn ic" id="bRotR" type="button" aria-label="Nach rechts drehen">⟳</button>
+  <span class="brk"></span>
   <button class="btn pri" id="bPlace" type="button" disabled>Setzen</button>
   <button class="btn" id="bHerz" type="button" hidden title="Rotes Herz auf das zuletzt gelegte Plättchen legen">♥ <span id="herzN">1</span></button>
   <button class="btn ic" id="bUndo" type="button" hidden aria-label="Letzten Zug zurücknehmen" title="Letzten Zug zurücknehmen">↶</button>

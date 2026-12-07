@@ -66,8 +66,8 @@ function init3d(T,HB,Art){
         if(th){parts.push([G3.pyr,cl.thatch,mat(x,y0+h,z,w*f*1.45,h*1.5,d*f*1.7,ry)]);parts.push([G3.box,cl.wood,mat(x,y0+h*2.32,z,w*f*.5,.012,.02,ry)])}
         else{parts.push([G3.box,rc,mat(x,y0+h,z,w*f*1.42,h*.12,d*f*1.75,ry)]);parts.push([G3.gable,rc,mat(x,y0+h*1.1,z,d*f*1.45,h*.95,w*f*1.22,ry+Math.PI/2)]);parts.push([G3.box,cl.stone,mat(x,y0+h*2.02,z,w*f*1.24,.012,.016,ry)])}};
       storey(y+.012,1);if(two)storey(y+.012+h*1.12,.62)}
-    else if(o.t==='banner'){const fc=C({S:'#e2789a',R:'#e3ad3c',D:'#c8423a'}[o.c]||'#e2789a');parts.push([G3.cyl,cl.black,mat(x,y,z,.012,.36,.012)]);parts.push([G3.box,cl.black,mat(x+.05,y+.355,z,.11,.008,.008)]);
-      parts.push([G3.box,fc,mat(x+.05,y+.17,z,.095,.18,.01)]);parts.push([G3.ball,cl.white,mat(x+.05,y+.29,z+.006,.018,.018,.006)])}
+    else if(o.t==='banner'){const fc=C({S:'#e2789a',R:'#e3ad3c',D:'#c8423a'}[o.c]||'#e2789a');const S=1.5;parts.push([G3.cyl,cl.black,mat(x,y,z,.014*S,.36*S,.014*S)]);parts.push([G3.box,cl.black,mat(x+.05*S,y+.355*S,z,.11*S,.008*S,.008*S)]);
+      parts.push([G3.box,fc,mat(x+.05*S,y+.17*S,z,.095*S,.18*S,.01*S)]);parts.push([G3.ball,cl.white,mat(x+.05*S,y+.29*S,z+.006*S,.018*S,.018*S,.006*S)])}
     else if(o.t==='heart'){parts.push([G3.disc,cl.gravel,mat(0,y-.004,0,.3,.008,.3)]);parts.push([G3.cyl,cl.stone,mat(0,y,0,.09,.1,.09)]);
       const hy=y+.3;parts.push([G3.box,cl.red,mat(0,hy-.105,0,.15,.15,.07,0,0,Math.PI/4)]);for(const sx of[-.075,.075])parts.push([G3.ball,cl.red,mat(sx,hy+.055,0,.088,.088,.045)])}
     else if(o.t==='drache'){const gold=C('#d9a23a'),n=11;
