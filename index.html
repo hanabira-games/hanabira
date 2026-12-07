@@ -198,12 +198,12 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
     <h2>Einstellungen</h2>
     <h3>Ansicht</h3>
     <div class="opts" id="viewOpts">
-      <button class="opt" type="button" data-view="3d"><b>3D-Landschaft</b><span>Plättchen mit Tiefe, kleine Häuser, Bäume und Schreine, weiches Licht</span></button>
+      <button class="opt" type="button" data-view="3d" data-anim="1"><b>3D-Landschaft, animiert</b><span>Wie 3D, dazu Wind in Reis und Fahnen, Kois, Tiere und Dorfbewohner. Braucht ein flottes Gerät</span></button>
+      <button class="opt" type="button" data-view="3d" data-anim="0"><b>3D-Landschaft</b><span>Plättchen mit Tiefe, kleine Häuser, Bäume und Schreine, weiches Licht</span></button>
       <button class="opt" type="button" data-view="2d"><b>Flach (2D)</b><span>Gemalte Plättchen von oben, schont ältere Geräte</span></button>
     </div>
     <p class="small" id="viewNote" hidden></p>
     <label class="chk"><input type="checkbox" id="setPetals"> Fallende Blütenblätter</label>
-    <label class="chk"><input type="checkbox" id="setAnim"> Belebte Landschaft in 3D (Wind, Tiere, Dorfbewohner)</label>
     <div class="row"><button class="btn pri" id="bSetX" type="button">Fertig</button></div>
   </div>
 </div>
@@ -882,13 +882,12 @@ function applyView(){
   if(!(settings.view==='3d'&&useView('3d')))useView('2d');renderSettings()}
 function saveSettings(){try{localStorage.setItem('hb_settings',JSON.stringify(settings))}catch(e){}}
 function renderSettings(){const cur=document.body.dataset.view||'2d';
-  for(const b of $('viewOpts').children){const on=b.dataset.view===cur;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
+  for(const b of $('viewOpts').children){const on=b.dataset.view===cur&&(cur!=='3d'||(b.dataset.anim==='1')===(settings.anim===true));b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
   const failed=views['3d']===null,loading=!(window.HBViews&&HBViews['3d']);$('viewNote').hidden=!(failed||(loading&&settings.view==='3d'));
   $('viewNote').textContent=failed?'3D wird von diesem Gerät oder Browser nicht unterstützt. Die flache Ansicht bleibt aktiv.':'Die 3D-Ansicht lädt noch …';
-  $('setPetals').checked=!!settings.petals;$('setAnim').checked=settings.anim!==false}
-for(const b of $('viewOpts').children)b.onclick=()=>{settings.view=b.dataset.view;saveSettings();applyView()};
+  $('setPetals').checked=!!settings.petals}
+for(const b of $('viewOpts').children)b.onclick=()=>{settings.view=b.dataset.view;settings.anim=b.dataset.anim==='1';saveSettings();applyView();if(activeView&&activeView.invalidate)activeView.invalidate()};
 $('setPetals').onchange=e=>{settings.petals=e.target.checked;saveSettings()};
-$('setAnim').onchange=e=>{settings.anim=e.target.checked;saveSettings()};
 $('bSet').onclick=()=>{renderSettings();$('settings').hidden=false};$('bSetX').onclick=()=>{$('settings').hidden=true};
 addEventListener('hb-view',applyView);
 $('bCenter').onclick=()=>{if(activeView)activeView.reset()};

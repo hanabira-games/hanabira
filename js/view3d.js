@@ -34,7 +34,7 @@ function init3d(T,HB,Art){
   /* Wind: Ecken mit Gewicht sw (Bäume, Reis, Schilf, Fahnen) wiegen sich, je höher über dem Boden desto mehr */
   const uTime={value:0};
   propMat.onBeforeCompile=sh=>{sh.uniforms.uTime=uTime;sh.vertexShader='attribute float sw;uniform float uTime;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-    if(sw>0.){float hh=max(0.,transformed.y-.2);vec4 wp=modelMatrix*vec4(transformed,1.);float ph=uTime*1.7+wp.x*1.9+wp.z*2.3;transformed.x+=sw*hh*(sin(ph)*.16+sin(ph*2.3+1.)*.05);transformed.z+=sw*hh*cos(ph*.83)*.09;}`)};
+    if(sw>0.){float hh=max(0.,transformed.y-.2);vec4 wp=modelMatrix*vec4(transformed,1.);float ph=uTime*1.5+wp.x*.7+wp.z*.9;transformed.x+=sw*hh*(sin(ph)*.16+sin(ph*2.3+1.)*.05);transformed.z+=sw*hh*cos(ph*.83)*.09;}`)};
   const smokeMat=new T.MeshLambertMaterial({color:'#ffffff',transparent:true,opacity:.55,depthWrite:false});
   const ni=g=>{const x=g.index?g.toNonIndexed():g;x.deleteAttribute('uv');x.computeVertexNormals();return x};
   const roofShape=new T.Shape();roofShape.moveTo(-.5,0);roofShape.lineTo(.5,0);roofShape.lineTo(0,1);roofShape.closePath();
@@ -248,7 +248,7 @@ function init3d(T,HB,Art){
       const nx=a[0]+b[0],nz=a[1]+b[1],ex=b[0]-a[0],ez=b[1]-a[1];if(ez*nx-ex*nz>0)idx.push(i,i+1,i+2,i,i+2,i+3);else idx.push(i,i+2,i+1,i,i+3,i+2)}}
     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.addGroup(0,nTop,0);geo.addGroup(nTop,idx.length-nTop,1);geo.computeVertexNormals();
     return{geo,H,water}}
-  const SWAY={tree:.3,bush:.35,rice:1,tuft:1,reed:.9,pine:.2};let grainC=null;
+  const SWAY={tree:.07,bush:.12,rice:1,tuft:1,reed:.9,pine:.04};let grainC=null;
   const grain=()=>{if(grainC)return grainC;const c=grainC=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),im=g.createImageData(256,256),r=rng(4711);
     for(let i=0;i<256*256;i++){const v=118+Math.floor(r()*44)-(r()<.04?40:0);im.data.set([v,v,v,255],i*4)}g.putImageData(im,0,0);
     for(let i=0;i<60;i++){g.fillStyle=r()<.5?'rgba(255,255,255,.06)':'rgba(0,0,0,.05)';g.beginPath();g.ellipse(r()*256,r()*256,10+r()*30,6+r()*18,r()*3,0,7);g.fill()}return c};
@@ -412,7 +412,7 @@ function init3d(T,HB,Art){
     const gAng0=gAng;syncGhost(t);
     const ghostK=ghost.visible?ghost.position.x+','+ghost.position.z+','+!!HB.sel+','+(cur?cur.id:''):'';if(ghostK!==lastGhostK||Math.abs(gAng-gAng0)>1e-4){lastGhostK=ghostK;dirty=true}
     const petalsOn=NP>0&&!!HB.settings.petals;if(petalM.visible!==petalsOn){petalM.visible=petalsOn;dirty=true}
-    const animOn=!reduceM&&HB.settings.anim!==false&&quality>0;
+    const animOn=!reduceM&&HB.settings.anim===true&&quality>0;
     const ambient=(animOn||petalsOn||(ghost.visible&&!reduceM))&&!document.querySelector('.ov:not([hidden])');
     if(!dirty&&!(ambient&&t-lastDraw>=(animOn?15:30))){drawMini();return}
     if(animOn){uTime.value=t/1000;const ts=uTime.value;for(const g of tiles.values()){const A=g.userData.act;if(A)for(let i=0;i<A.length;i++)A[i](ts)}scene.fog.near=cam3.dist*1.6;scene.fog.far=cam3.dist*5;

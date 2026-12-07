@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hanabira · Titelbild</title>
+<style>
+  html,body{margin:0;height:100%;background:#1b1622;overflow:hidden}
+  canvas{display:block;width:100vw;height:100vh}
+  #load{position:fixed;inset:0;display:grid;place-items:center;color:#f6dfe6;font:16px/1.4 Georgia,serif;letter-spacing:.08em;transition:opacity 1.2s}
+  #load.done{opacity:0;pointer-events:none}
+  #title{position:fixed;left:6vw;top:9vh;color:#fff;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",Georgia,serif;
+    text-shadow:0 2px 24px rgba(60,20,50,.55),0 0 2px rgba(60,20,50,.4);pointer-events:none}
+  #title[hidden]{display:none}
+  #title b{display:block;font-size:min(11vw,15vh);font-weight:500;letter-spacing:.06em;line-height:1}
+  #title span{display:block;margin-top:1.6vh;font-size:min(2.1vw,3vh);letter-spacing:.42em;opacity:.92}
+  #title i{display:block;font-style:normal;font-size:min(3.4vw,5vh);letter-spacing:.3em;margin-bottom:1vh;opacity:.9}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="title" hidden><i>花びら</i><b>Hanabira</b><span>EIN SAKURA-LEGESPIEL</span></div>
+<div id="load">Die Landschaft erblüht …</div>
+<script type="module" src="./js/cover.js?v=__BUILD__"></script>
+</body>
+</html>
