@@ -228,6 +228,7 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
     <label class="chk"><input type="checkbox" id="setPetals"> Fallende Blütenblätter</label>
     <label class="chk atm"><input type="checkbox" id="setDof"> Tiefenschärfe (Atmosphäre)</label>
     <label class="chk atm"><input type="checkbox" id="setFog"> Dunst (Atmosphäre)</label>
+    <label class="chk atm"><input type="checkbox" id="setCap"> Auf 30 Bilder pro Sekunde begrenzen (spart Akku)</label>
     <div class="row"><button class="btn pri" id="bSetX" type="button">Fertig</button></div>
   </div>
 </div>
@@ -926,10 +927,10 @@ function renderSettings(){const cur=document.body.dataset.view||'2d';
   for(const b of $('viewOpts').children){const on=b.dataset.view===cur&&(cur!=='3d'||(b.dataset.anim==='1')===(settings.anim===true));b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
   const failed=views['3d']===null,loading=!(window.HBViews&&HBViews['3d']);$('viewNote').hidden=!(failed||(loading&&settings.view==='3d'));
   $('viewNote').textContent=failed?'3D wird von diesem Gerät oder Browser nicht unterstützt. Die flache Ansicht bleibt aktiv.':'Die 3D-Ansicht lädt noch …';
-  $('setPetals').checked=!!settings.petals;$('setDof').checked=settings.aDof!==false;$('setFog').checked=settings.aFog!==false;for(const l of document.querySelectorAll('#settings .atm'))l.hidden=cur!=='atmos'}
+  $('setPetals').checked=!!settings.petals;$('setDof').checked=settings.aDof!==false;$('setFog').checked=settings.aFog!==false;$('setCap').checked=settings.aCap===undefined?matchMedia('(pointer:coarse)').matches:!!settings.aCap;for(const l of document.querySelectorAll('#settings .atm'))l.hidden=cur!=='atmos'}
 for(const b of $('viewOpts').children)b.onclick=()=>{settings.view=b.dataset.view;settings.anim=b.dataset.anim==='1';saveSettings();applyView();if(activeView&&activeView.invalidate)activeView.invalidate()};
 $('setPetals').onchange=e=>{settings.petals=e.target.checked;saveSettings()};
-$('setDof').onchange=e=>{settings.aDof=e.target.checked;saveSettings()};$('setFog').onchange=e=>{settings.aFog=e.target.checked;saveSettings()};
+$('setDof').onchange=e=>{settings.aDof=e.target.checked;saveSettings()};$('setFog').onchange=e=>{settings.aFog=e.target.checked;saveSettings()};$('setCap').onchange=e=>{settings.aCap=e.target.checked;saveSettings()};
 {const mn=$('menu'),mb=$('bMenu'),close=()=>{mn.classList.remove('open');mb.setAttribute('aria-expanded','false')};mb.onclick=e=>{e.stopPropagation();const o=mn.classList.toggle('open');mb.setAttribute('aria-expanded',String(o))};mn.addEventListener('click',e=>{if(e.target.closest('button'))close()});document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&e.target!==mb)close()})}
 $('bSet').onclick=()=>{renderSettings();$('settings').hidden=false};$('bSetX').onclick=()=>{$('settings').hidden=true};
 addEventListener('hb-view',applyView);

@@ -501,8 +501,8 @@ if(GAME){const Art=parent.HBAtmos.Art,Y=.7,hexX=(q,r)=>2*A*(q+r*.5),hexZ=r=>1.5*
   const MAXS=400,slotR=new THREE.InstancedMesh(flat(new THREE.RingGeometry(R*.84,R*.93,6,1,Math.PI/6)),bm({opacity:.8,side:THREE.DoubleSide}),MAXS),slotP=new THREE.InstancedMesh(flat(new THREE.CircleGeometry(R*.84,6,Math.PI/6)),bm({opacity:.2,color:0xfff3df,side:THREE.DoubleSide}),MAXS);
   for(const m of[slotR,slotP]){m.count=0;m.frustumCulled=false;m.layers.set(1);m.renderOrder=4;scene.add(m)}
   const gc=document.createElement('canvas');gc.width=gc.height=256;const gx=gc.getContext('2d'),gt=new THREE.CanvasTexture(gc);gt.colorSpace=THREE.SRGBColorSpace;gt.anisotropy=4;
-  const ghost=new THREE.Mesh(flat(new THREE.CircleGeometry(R*.97,6,Math.PI/6)),bm({map:gt,opacity:.94,side:THREE.DoubleSide}));ghost.visible=false;ghost.layers.set(1);ghost.renderOrder=6;scene.add(ghost);
-  const MC={ok:0x4f9a5c,bad:0xd8463c,no:0xe3a948},marks=[0,1,2,3,4,5].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.42,14,10),new THREE.MeshBasicMaterial({fog:false}));m.visible=false;m.layers.set(1);m.renderOrder=7;scene.add(m);return m});
+  const ghost=new THREE.Mesh(flat(new THREE.CircleGeometry(R*.97,6,Math.PI/6)),bm({map:gt,opacity:.96,side:THREE.DoubleSide,toneMapped:false,depthTest:false}));ghost.visible=false;ghost.layers.set(2);ghost.renderOrder=6;scene.add(ghost);
+  const MC={ok:0x4f9a5c,bad:0xd8463c,no:0xe3a948},marks=[0,1,2,3,4,5].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.42,14,10),new THREE.MeshBasicMaterial({fog:false,toneMapped:false}));m.visible=false;m.layers.set(2);m.renderOrder=7;scene.add(m);return m});
   const ring=new THREE.Mesh(new THREE.BufferGeometry(),bm({opacity:.9,side:THREE.DoubleSide,depthTest:false}));ring.visible=false;ring.layers.set(1);ring.renderOrder=5;ring.frustumCulled=false;scene.add(ring);
   const lb=document.getElementById('lbl'),pe=document.createElement('div');pe.className='pts3 lb3';pe.hidden=true;lb.after(pe);const labels=[],V=new V3(),CC=new THREE.Color();
   const ray=new THREE.Raycaster(),gp=new THREE.Plane(new V3(0,1,0),-Y),hit=new V3(),nd=new THREE.Vector2();
@@ -520,7 +520,7 @@ if(GAME){const Art=parent.HBAtmos.Art,Y=.7,hexX=(q,r)=>2*A*(q+r*.5),hexZ=r=>1.5*
   function lastRing(){const l=GAME.lastPlaced(),t=l&&TILES.get(key(l.q,l.r)),k=l&&t&&t.built?l.q+','+l.r+l.color:'';if(k===ringK)return;ringK=k;ring.visible=!!k;if(!k)return;const pos=[],idx=[],N=96;
     for(let i=0;i<=N;i++){const s=(i%N)/N*6,c=Math.floor(s),f=s-c,a0=Math.PI/6+c*Math.PI/3,a1=a0+Math.PI/3,lx=mix(Math.cos(a0),Math.cos(a1),f)*R,lz=mix(Math.sin(a0),Math.sin(a1),f)*R;for(const sc of[.9,.97]){const x=t.x+lx*sc,z=t.z+lz*sc;pos.push(x,Math.max(height(x,z),WL)+.5,z)}if(i<N)idx.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2)}
     ring.geometry.dispose();const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);ring.geometry=g;ring.material.color.set(l.color)}
-  gfx={pick,
+  gfx={pick,over:()=>ghost.visible,
     tap(e,btn){if(!GAME.G)return;if(btn===2)GAME.rotate(1);else GAME.tap(pick(e.clientX,e.clientY),e.pointerType==='mouse')},
     hover(e){if(!GAME.G)return;const h=pick(e.clientX,e.clientY);GAME.hover=h&&GAME.slots.has(key(h[0],h[1]))?h:null;renderer.domElement.style.cursor=GAME.hover?'pointer':'grab'},
     proj(q,r){V.set(hexX(q,r),1,hexZ(r)).project(camera);return[(V.x+1)/2*innerWidth,(1-V.y)/2*innerHeight]},
@@ -599,7 +599,7 @@ function lod(){for(const o of tileObjs){const d=cp.set(o.t.x,1,o.t.z).distanceTo
     if(o.bl){const f=clamp(3600/(d*d),.07,1);o.bl.count=Math.max(1,Math.floor(o.blN*f));o.bl.material.userData.uS.value=Math.min(3,1/Math.sqrt(f))}
     if(o.pet){const f=clamp(1600/(d*d),0,1);o.pet.visible=f>.05;o.pet.count=Math.max(1,Math.floor(o.petN*f));o.pet.material.userData.uS.value=Math.min(2,1/Math.sqrt(Math.max(f,.05)))}}}
 function frame(){if(GAME){gsync();opt.dof=GAME.settings.aDof!==false;opt.fog=GAME.settings.aFog!==false}const t=SHOT?T0:Q.has('step')?T0+frames*.07:T0+clock.getElapsedTime();uTime.value=t;if(water)water.material.uniforms.time.value=t*.35;
-  orb.az+=(orb.taz-orb.az)*.14;orb.el+=(orb.tel-orb.el)*.14;orb.d+=(orb.td-orb.d)*.14;camT.x+=(orb.tx-camT.x)*.14;camT.z+=(orb.tz-camT.z)*.14;
+  const lk=capFps()?.26:.14;orb.az+=(orb.taz-orb.az)*lk;orb.el+=(orb.tel-orb.el)*lk;orb.d+=(orb.td-orb.d)*lk;camT.x+=(orb.tx-camT.x)*lk;camT.z+=(orb.tz-camT.z)*lk;
   const idle=SHOT?0:sstep(2500,7000,performance.now()-orb.last),a=orb.az+Math.sin(t*.07)*.05*idle,el=orb.el,ce=Math.cos(el);{const th=tileAt(camT.x,camT.z)?Math.max(height(camT.x,camT.z),WL):0;camT.y+=(th+1.2-camT.y)*.08}
   camera.position.set(camT.x+Math.sin(a)*ce*orb.d,camT.y+Math.sin(el)*orb.d,camT.z+Math.cos(a)*ce*orb.d);{const cx=camera.position.x,cz=camera.position.z;if(tileAt(cx,cz))camera.position.y=Math.max(camera.position.y,Math.max(height(cx,cz),WL)+1.1)}camera.lookAt(camT);
   sky.position.copy(camera.position);petals.material.uniforms.ctr.value.copy(camT);
@@ -612,11 +612,16 @@ function frame(){if(GAME){gsync();opt.dof=GAME.settings.aDof!==false;opt.fog=GAM
   lod();if(gfx)gfx.frame(t);
   sv.copy(SUN).multiplyScalar(300).add(camera.position).project(camera);rays.uniforms.sun.value.set(sv.x*.5+.5,sv.y*.5+.5);rays.uniforms.amt.value=.5*sstep(.1,.5,cp.set(0,0,-1).applyQuaternion(camera.quaternion).dot(SUN));
   renderer.info.reset();renderer.setRenderTarget(sceneRT);renderer.render(scene,camera);renderer.setRenderTarget(null);const tris=renderer.info.render.triangles,calls=renderer.info.render.calls;composer.render();
+  /* Vorschau des Plättchens erst nach der Nachbearbeitung zeichnen, damit sie scharf bleibt */
+  if(gfx&&gfx.over()){const ac=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();camera.layers.set(2);renderer.render(scene,camera);camera.layers.set(0);camera.layers.enable(1);renderer.autoClear=ac}
   frames++;fpsN++;const now=performance.now();if(now-fpsT>700){const fps=fpsN*1000/(now-fpsT),s=$('stat');if(s)s.textContent=`${(tris/1e6).toFixed(2)} Mio. Dreiecke · ${calls} Zeichenaufrufe · ${Math.round(fps)} Bilder/s · Auflösung ${Math.round(resK*100)} %`;fpsT=now;fpsN=0;
     /* Auflösung folgt der Bildrate: unter 34 Bildern/s schrittweise senken, über 52 wieder anheben */
-    if(ready&&!SHOT&&!Q.has('step')&&opt.auto){if(fps<34){fast=0;if(++slow>=2&&resK>.55){resK=Math.max(.55,resK*.85);slow=0;resize()}}else if(fps>52){slow=0;if(++fast>=4&&resK<1){resK=Math.min(1,resK/.9);fast=0;resize()}}else slow=fast=0}}
-  window.__info={tris,calls,ms:Math.round(stat.ms)};if(ready&&!window.__ready&&frames>2)window.__ready=true;
-  if(!(SHOT||Q.has('step'))||!window.__ready)requestAnimationFrame(frame)}
-requestAnimationFrame(frame);
+    if(ready&&!SHOT&&!Q.has('step')&&opt.auto){const cp30=capFps()>0;if(fps<(cp30?24:34)){fast=0;if(++slow>=2&&resK>.55){resK=Math.max(.55,resK*.85);slow=0;resize()}}else if(fps>(cp30?28.5:52)){slow=0;if(++fast>=4&&resK<1){resK=Math.min(1,resK/.9);fast=0;resize()}}else slow=fast=0}}
+  window.__info={tris,calls,ms:Math.round(stat.ms),n:frames};if(ready&&!window.__ready&&frames>2)window.__ready=true;
+  if(!(SHOT||Q.has('step'))||!window.__ready)requestAnimationFrame(loop)}
+/* Bildrate begrenzen (spart Akku): im Spiel über die Einstellung, sonst mit ?fps=30 */
+function capFps(){if(SHOT||Q.has('step'))return 0;if(GAME){const c=GAME.settings.aCap;return(c===undefined?COARSE:c)?30:0}return+Q.get('fps')||0}
+let lastF=0;function loop(now){const cap=capFps();if(cap&&now-lastF<1000/cap-3){requestAnimationFrame(loop);return}lastF=now;frame()}
+requestAnimationFrame(loop);
 window.__cover={scene,camera,renderer,frame,stat};
 
