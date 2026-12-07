@@ -225,6 +225,7 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
       <span class="sw" style="background:#eee3ca"></span><span>Zengarten</span>
       <span class="sw" style="background:#a9bf86"></span><span>Pilgerpfad mit Trittsteinen: muss immer an einen Pfad grenzen</span>
     </div>
+    <p><b>Start:</b> Das Brett ist leer. Die ersten drei Plättchen sind Auftragsplättchen, die ihr selbst legt: das erste in die Mitte, die nächsten daneben.</p>
     <p><b>Aufträge:</b> Sind weniger als 3 Aufträge offen, zieht ihr ein Auftragsplättchen. Seine Zahl (4 bis 6) sagt, wie groß das Gebiet dieser Landschaft genau werden muss. Genau getroffen: so viele Punkte. Wird das Gebiet größer oder ist es rundum geschlossen und zu klein, scheitert der Auftrag.</p>
     <p><b>Banner</b> stehen auf manchen Kirschhain-, Reisfeld- und Dorf-Flächen. Ist ihr Gebiet am Ende rundum geschlossen, gibt es 1 Punkt pro Plättchen.</p>
     <p><b>Längster Pfad und längstes Wasser:</b> je 1 Punkt pro Plättchen. Zengärten sind ruhige Flächen ohne Wertung.</p>
@@ -232,7 +233,7 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
     <p><b>Stapel:</b> 48 Landschaften, von denen vor jeder Runde 3 zufällig aussortiert werden, und 25 Aufträge (je 5 pro Landschaft mit den Zahlen 4, 5, 5, 6, 6).</p>
     <p><b>Kampagnenweg:</b> Die Erste Truhe bringt 5 weitere Aufträge, fünf Vierer und euer erstes rotes Herz. Die Zweite Truhe bringt 5 besondere Landschaften und den Erfolg „Blühende Runde“ (200 Punkte), der den Glücksdrachen und die Schreine freischaltet. Danach teilt sich der Weg: Matsuri-Bühne (10 Punkte, wenn rundum umbaut), Kura-Speicher (ein Landschaftsplättchen zurücklegen und später spielen) und Reisfeld-Steg (Reisfeld mit durchgehendem Pfad und Banner). Weiter oben warten der Wandermönch (Pfad-Ende, 2 Punkte je verbundenem Übergang: Pfad über Fluss oder Reisfeld-Steg), der Sika-Hirsch und die Burgstadt (je ein Auftrag mit dem Siebener-Marker). Weitere Wegpunkte öffnen Erfolge: Erreicht ihr ihn am Ende einer Runde, gehört der Zusatz euch.</p>
     <p><b>Herzensrunde:</b> Holt ihr in einer Runde 6 Punkte mit roten Herzen, öffnen sich fünf Meister-Erfolge. Für 30 Auftragspunkte in einer Landschaft bekommt ihr ein Sonderplättchen (Hanami-Picknick, Reisernte-Fest, Burgturm, Pilgerzug, Fischerboot). Wird ein Auftrag dieser Landschaft erfüllt, während das Sonderplättchen zu seinem Gebiet gehört, zählt er doppelt. Sonderplättchen werden nie aussortiert.</p>
-    <p><b>Rote Herzen:</b> Nach dem Legen eines normalen Landschaftsplättchens (kein Auftrag, kein Banner, kein Sonderplättchen) dürft ihr mit ♥ ein Herz darauf legen. Es bringt 1 Punkt für jede Kante, die zum Nachbarn passt. Das erste Herz kommt mit der Ersten Truhe, bis zu drei weitere liegen auf den Wegen. <b>Glücksdrache:</b> 2 Punkte pro Feld Abstand zum Startplättchen (höchstens 24).</p>
+    <p><b>Rote Herzen:</b> Nach dem Legen eines normalen Landschaftsplättchens (kein Auftrag, kein Banner, kein Sonderplättchen) dürft ihr mit ♥ ein Herz darauf legen. Es bringt 1 Punkt für jede Kante, die zum Nachbarn passt. Das erste Herz kommt mit der Ersten Truhe, bis zu drei weitere liegen auf den Wegen. <b>Glücksdrache:</b> 2 Punkte pro Feld Abstand zur Mitte (erstes Plättchen) (höchstens 24).</p>
     <p><b>Zurücknehmen:</b> Mit ↶ nehmt ihr euren letzten Zug zurück, solange noch niemand danach gezogen hat. Im Mehrspieler bestätigt ihr jeden Zug mit „Zug beenden“.</p>
     <p>Drehen mit den Pfeilen, der Taste R oder Rechtsklick. Am Handy: Feld antippen, nochmal tippen oder „Setzen“. Ziehen verschiebt, Mausrad oder zwei Finger zoomen. In der 3D-Ansicht drehst du die Kamera mit zwei Fingern, mit gedrückter rechter Maustaste oder mit Q und W; C holt die Landschaft zurück in die Mitte. Unter ⚙ Einstellungen wechselst du zwischen 3D und 2D.</p>
     <button class="btn pri" id="bHelpX" type="button">Weiter spielen</button>
@@ -300,7 +301,7 @@ const NODEINFO={
   teehaus:{name:'Teehäuser',ach:'Erfüllt 3 Dorf-Aufträge in einer Runde.',desc:'Teehaus-Plättchen: rundum umbaut +1 Punkt je Nachbar mit Dorf.',test:x=>(x.nTask.D||0)>=3},
   wunsch:{name:'Wunschbaum',ach:'Erfüllt 10 Aufträge in einer Runde.',desc:'Bis zu 4 Aufträge gleichzeitig offen.',test:x=>Object.values(x.nTask).reduce((a,b)=>a+b,0)>=10},
   bluete:{name:'Blühende Runde',ach:'Erreicht 200 oder mehr Punkte in einer Runde.',desc:'Der Glücksdrache und die Schreine kommen ins Spiel.',test:x=>x.total>=200,reward:'drache'},
-  drache:{name:'Glücksdrache & Schreine',desc:'Drachenplatz: 2 Punkte pro Feld Abstand zum Startplättchen. Schreine: rundum umbaut +5 Punkte.'},
+  drache:{name:'Glücksdrache & Schreine',desc:'Drachenplatz: 2 Punkte pro Feld Abstand zur Mitte (erstes Plättchen). Schreine: rundum umbaut +5 Punkte.'},
   herz6:{name:'Herzensrunde',ach:'Holt in einer Runde mindestens 6 Punkte mit roten Herzen.',desc:'Fünf Meister-Erfolge, je einer pro Landschaft.',test:x=>(x.bonus.herz||0)>=6,reward:'paket4'},
   paket4:{name:'Meister-Erfolge',desc:'Fünf neue Erfolge: 30 Auftragspunkte in einer Landschaft bringen je ein Sonderplättchen.'},
   m_S:{name:'Meister des Kirschhains',ach:'Holt in einer Runde 30 Punkte mit Kirschhain-Aufträgen.',test:x=>(x.task.S||0)>=30,reward:'hanami'},
@@ -349,7 +350,7 @@ function newRound(code,camp,players,host,rev){
   const T=shuffle(T0,r),marks={},pools={};
   for(const t of TT)pools[t]=shuffle(mods.truhe1?[4,4,5,5,6,6]:[4,5,5,6,6],r);
   for(const id of T){const t=taskType(id);marks[id]=id>=1030?7:pools[t].pop()}
-  return{v:4,code,seed,placed:[[0,0,-1,0,'']],n:0,lOrder:L,li:0,tOrder:T,ti:0,marks,cont:false,store:null,useStore:false,dbl:[],heartOn:[],
+  return{v:4,code,seed,placed:[],n:0,lOrder:L,li:0,tOrder:T,ti:0,marks,cont:false,store:null,useStore:false,dbl:[],heartOn:[],
     score:0,taskDone:[],taskFail:[],blessed:[],bonus:{shrine:0,pagode:0,teehaus:0},log:[],players:players||{},host:host||'',done:false,mods,camp,rev:rev||0,started:today(),savedAt:today()}}
 const taskType=id=>id===1030?'S':id===1031?'D':TT[id<1025?Math.floor((id-1000)/5):(id-1025)%5];
 
@@ -414,13 +415,14 @@ function isClosed(m,q,r,t){const seen=new Set([key(q,r)]),st=[m.get(key(q,r))];
   while(st.length){const p=st.pop();for(let i=0;i<6;i++){if(edgeOf(p,i)!==t)continue;const k=key(p.q+DIRS[i][0],p.r+DIRS[i][1]),nb=m.get(k);if(!nb)return false;if(edgeOf(nb,i+3)===t&&!seen.has(k)){seen.add(k);st.push(nb)}}}
   return true}
 function bigOf(m){const rg=regions(m),b={};for(const p of m.values())for(const t of new Set(p.tile.e)){const z=rg(p.q,p.r,t);if(z>(b[t]||0))b[t]=z}return b}
-function slotsOf(m){const s=new Map();for(const p of m.values())for(const[dq,dr]of DIRS){const k=key(p.q+dq,p.r+dr);if(!m.has(k))s.set(k,[p.q+dq,p.r+dr])}return s}
+function slotsOf(m){const s=new Map();if(!m.size){s.set(key(0,0),[0,0]);return s}// leeres Brett: das erste Auftragsplättchen kommt in die Mitte
+  for(const p of m.values())for(const[dq,dr]of DIRS){const k=key(p.q+dq,p.r+dr);if(!m.has(k))s.set(k,[p.q+dq,p.r+dr])}return s}
 function evalPlace(m,tile,rot,q,r){
   let nb=0,match=0,bad=false;const marks=[];
   for(let i=0;i<6;i++){const n=m.get(key(q+DIRS[i][0],r+DIRS[i][1]));if(!n){marks.push(null);continue}
     nb++;const a=tile.e[(i+rot)%6],b=edgeOf(n,i+3);
     if((STRICT(a)||STRICT(b))&&a!==b){bad=true;marks.push('bad')}else if(a===b){match++;marks.push('ok')}else marks.push('no')}
-  return{ok:!m.has(key(q,r))&&nb>0&&!bad,nb,match,marks};
+  return{ok:!m.has(key(q,r))&&(nb>0||(!m.size&&!q&&!r))&&!bad,nb,match,marks};
 }
 function anyMove(m,tile){for(const[,[q,r]]of slotsOf(m))for(let o=0;o<6;o++)if(evalPlace(m,tile,o,q,r).ok)return true;return false}
 const openTasks=S=>S.placed.filter(a=>isTaskId(a[2])&&!S.taskDone.includes(a[2])&&!S.taskFail.includes(a[2])).length;
@@ -429,7 +431,7 @@ function curId(S){if(!S||S.done)return null;if(S.store!=null&&S.useStore)return 
   if(S.cont&&op<mo&&tl)return S.tOrder[S.ti];return S.store!=null?S.store:null}
 // Rote Herzen: nach dem Legen eines normalen Landschaftsplättchens (kein Auftrag, kein Banner, kein Sonderplättchen) darf ein Herz darauf
 const heartsLeft=S=>Math.max(0,((S.mods&&S.mods.hearts)||0)-(S.heartOn||[]).length);
-const canHeart=S=>{if(!S||S.done||!heartsLeft(S)||S.placed.length<2)return false;const id=S.placed[S.placed.length-1][2];if(!(id>=0&&id<48)||(S.heartOn||[]).includes(id))return false;const t=getTile(id);return!t.flag&&!t.feat&&!t.wish};
+const canHeart=S=>{if(!S||S.done||!heartsLeft(S)||!S.placed.length)return false;const id=S.placed[S.placed.length-1][2];if(!(id>=0&&id<48)||(S.heartOn||[]).includes(id))return false;const t=getTile(id);return!t.flag&&!t.feat&&!t.wish};
 const canKeep=S=>{const c=curId(S);return!!(S&&!S.done&&S.mods&&S.mods.speicher&&S.store==null&&c!=null&&c>=0&&c<3000&&!isTaskId(c))};
 function sheetOf(S){
   const m=makeBoard(S.placed),rg=regions(m),mods=S.mods||{},task={},nTask={},flag={},flagMax={},bon={herz:0,shrine:S.bonus.shrine||0,pagode:S.bonus.pagode||0,teehaus:S.bonus.teehaus||0,matsuri:0,moench:0,doppelt:0,drache:0};let nFlags=0;
@@ -837,7 +839,7 @@ const HB={
       if((G.heartOn||[]).includes(id))mkList.push({type:'heart',q:p.q,r:p.r});
       if(['shrine','pagode','teehaus','matsuri'].includes(p.tile.feat)&&!G.blessed.includes(id))mkList.push({type:'feat',q:p.q,r:p.r,ring:DIRS.map(([a,b])=>board.has(key(p.q+a,p.r+b)))})}
     return mkList},
-  lastPlaced(){const l=G&&G.placed.length>1?G.placed[G.placed.length-1]:null;if(!l)return null;const pl=(G.players||{})[l[4]];return{q:l[0],r:l[1],color:pl?PCOL[(+pl.c||0)%PCOL.length]:'#e2789a'}},
+  lastPlaced(){const l=G&&G.placed.length?G.placed[G.placed.length-1]:null;if(!l)return null;const pl=(G.players||{})[l[4]];return{q:l[0],r:l[1],color:pl?PCOL[(+pl.c||0)%PCOL.length]:'#e2789a'}},
   // Feld angetippt: erst auswählen, beim zweiten Tippen (oder direkt mit der Maus) setzen
   tap(h,direct){if(!G||G.done)return;if(!h||!slots.has(key(h[0],h[1]))){sel=null;updPlace();return}
     const same=sel&&sel[0]===h[0]&&sel[1]===h[1];sel=h;updPlace();
