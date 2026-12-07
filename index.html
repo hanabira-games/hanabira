@@ -447,17 +447,29 @@ const edgeOf=(p,i)=>p.tile.e[(i+p.rot)%6];
 
 /* ---------- Spielregeln (rein, deterministisch) ---------- */
 function makeBoard(placed){const m=new Map();for(const[q,r,id,rot,by]of placed)m.set(key(q,r),{q,r,tile:getTile(id),rot,by});return m}
+// Fluss und Pfad teilen ein Plättchen in Abschnitte: gleiche Landschaft auf verschiedenen Seiten gehört zu verschiedenen Gebieten.
+// Ausnahmen: Kreuzungsplättchen mit Brücke (Fluss und Pfad) trennen gar nicht; Reisfeld-Steg und Dorftor führen den Pfad unter der Landschaft durch.
+const grpMemo=new WeakMap();
+function grpOf(tile){let g=grpMemo.get(tile);if(g)return g;const e=tile.e,brk=e.includes('W')&&e.includes('P'),cut=j=>!brk&&(e[j]==='W'||(e[j]==='P'&&tile.feat!=='steg'&&tile.feat!=='dorftor'));
+  const cuts=[0,1,2,3,4,5].filter(cut);g=[0,0,0,0,0,0];
+  if(cuts.length>=2){let s=0,j0=cuts[0];for(let k=1;k<=6;k++){const j=(j0+k)%6;if(cut(j)){if(k<6)s++;continue}g[j]=s%cuts.length}}
+  for(let j=0;j<6;j++)if(e[j]==='W'||e[j]==='P')g[j]=0;
+  const main={};for(const t of new Set(e)){const c={};for(let j=0;j<6;j++)if(e[j]===t)c[g[j]]=(c[g[j]]||0)+1;main[t]=+Object.keys(c).sort((a,b)=>c[b]-c[a]||a-b)[0]}
+  g={g,main};grpMemo.set(tile,g);return g}
+// Knoten eines Gebiets: Plättchen + Landschaft + Abschnitt. i = Bildschirmkante; ohne i der Hauptabschnitt (meiste Kanten).
+const nodeOf=(p,t,i)=>{const G2=grpOf(p.tile);return key(p.q,p.r)+t+'#'+(i==null?G2.main[t]:G2.g[(i+p.rot)%6])};
 function regions(m){
   const par=new Map(),f=k=>{while(par.get(k)!==k){par.set(k,par.get(par.get(k)));k=par.get(k)}return k};
-  for(const p of m.values())for(const t of new Set(p.tile.e))par.set(key(p.q,p.r)+t,key(p.q,p.r)+t);
-  for(const p of m.values())for(let i=0;i<3;i++){const n=m.get(key(p.q+DIRS[i][0],p.r+DIRS[i][1]));if(!n)continue;const a=edgeOf(p,i);if(a===edgeOf(n,i+3)){const x=f(key(p.q,p.r)+a),y=f(key(n.q,n.r)+a);if(x!==y)par.set(x,y)}}
+  for(const p of m.values())for(let i=0;i<6;i++){const k=nodeOf(p,edgeOf(p,i),i);par.set(k,k)}
+  for(const p of m.values())for(let i=0;i<3;i++){const n=m.get(key(p.q+DIRS[i][0],p.r+DIRS[i][1]));if(!n)continue;const a=edgeOf(p,i);if(a===edgeOf(n,i+3)){const x=f(nodeOf(p,a,i)),y=f(nodeOf(n,a,i+3));if(x!==y)par.set(x,y)}}
   const cnt=new Map();for(const k of par.keys()){const r=f(k);cnt.set(r,(cnt.get(r)||0)+1)}
-  const fn=(q,r,t)=>{const k=key(q,r)+t;return par.has(k)?cnt.get(f(k)):0};fn.root=(q,r,t)=>{const k=key(q,r)+t;return par.has(k)?f(k):null};return fn;
+  const nk=(q,r,t,i)=>{const p=m.get(key(q,r));return p&&p.tile.e.includes(t)?nodeOf(p,t,i):null};
+  const fn=(q,r,t,i)=>{const k=nk(q,r,t,i);return k&&par.has(k)?cnt.get(f(k)):0};fn.root=(q,r,t,i)=>{const k=nk(q,r,t,i);return k&&par.has(k)?f(k):null};return fn;
 }
-function isClosed(m,q,r,t){const seen=new Set([key(q,r)]),st=[m.get(key(q,r))];
-  while(st.length){const p=st.pop();for(let i=0;i<6;i++){if(edgeOf(p,i)!==t)continue;const k=key(p.q+DIRS[i][0],p.r+DIRS[i][1]),nb=m.get(k);if(!nb)return false;if(edgeOf(nb,i+3)===t&&!seen.has(k)){seen.add(k);st.push(nb)}}}
+function isClosed(m,q,r,t,i){const p0=m.get(key(q,r));if(!p0)return false;const k0=nodeOf(p0,t,i),seen=new Set([k0]),st=[[p0,k0]];
+  while(st.length){const[p,k]=st.pop();for(let j=0;j<6;j++){if(edgeOf(p,j)!==t||nodeOf(p,t,j)!==k)continue;const nb=m.get(key(p.q+DIRS[j][0],p.r+DIRS[j][1]));if(!nb)return false;if(edgeOf(nb,j+3)===t){const k2=nodeOf(nb,t,j+3);if(!seen.has(k2)){seen.add(k2);st.push([nb,k2])}}}}
   return true}
-function bigOf(m){const rg=regions(m),b={};for(const p of m.values())for(const t of new Set(p.tile.e)){const z=rg(p.q,p.r,t);if(z>(b[t]||0))b[t]=z}return b}
+function bigOf(m){const rg=regions(m),b={};for(const p of m.values())for(let i=0;i<6;i++){const t=edgeOf(p,i),z=rg(p.q,p.r,t,i);if(z>(b[t]||0))b[t]=z}return b}
 function slotsOf(m){const s=new Map();if(!m.size){s.set(key(0,0),[0,0]);return s}// leeres Brett: das erste Auftragsplättchen kommt in die Mitte
   for(const p of m.values())for(const[dq,dr]of DIRS){const k=key(p.q+dq,p.r+dr);if(!m.has(k))s.set(k,[p.q+dq,p.r+dr])}return s}
 function evalPlace(m,tile,rot,q,r){
