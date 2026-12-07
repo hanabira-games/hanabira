@@ -94,7 +94,9 @@ function height(x,z){const t=tileAt(x,z),b=baseH(x,z);if(!t)return b;const lx=x-
   return h}
 function normalAt(x,z,e=.07){return new V3(height(x-e,z)-height(x+e,z),2*e,height(x,z-e)-height(x,z+e)).normalize()}
 /* Probebrett: Mitte und sechs Nachbarn, alle Kanten passen zusammen */
-if(!GAME){const C=['W','D','D','W','S','S'],s=['D','D','R','S','S','Z'],out=[['W','D','Z'],['D','D','R'],['R','R','R'],['W','S','R'],['S','S','S'],['Z','Z','S']];
+/* ?tile=SSDDWW zeigt ein einzelnes Plättchen (Kanten im Uhrzeigersinn ab rechts), z. B. für Vorschaubilder */
+if(!GAME&&Q.get('tile')){const t=addTile(0,0,Q.get('tile').toUpperCase().padEnd(6,'S').slice(0,6).split(''),+Q.get('id')||7);t.feat=Q.get('feat')||null;t.flag=Q.get('flag')||null;t.late=true}
+else if(!GAME){const C=['W','D','D','W','S','S'],s=['D','D','R','S','S','Z'],out=[['W','D','Z'],['D','D','R'],['R','R','R'],['W','S','R'],['S','S','S'],['Z','Z','S']];
   addTile(0,0,C,1);for(let i=0;i<6;i++){const e=[];e[(i+3)%6]=C[i];e[(i+2)%6]=s[i];e[(i+4)%6]=s[(i+5)%6];e[i]=out[i][0];e[(i+1)%6]=out[i][1];e[(i+5)%6]=out[i][2];addTile(NB[i][0],NB[i][1],e,2+i)}
   if(Q.get('n')){const n=+Q.get('n'),r=rng(5),L='SSRDDZ';let k=20;const cand=[];for(let q=-5;q<=5;q++)for(let rr=-5;rr<=5;rr++)if(Math.abs(q+rr)<=5)cand.push([q,rr]);const hd=c=>Math.max(Math.abs(c[0]),Math.abs(c[1]),Math.abs(c[0]+c[1]));cand.sort((a,b)=>hd(a)-hd(b));for(const[q,rr]of cand)if(TILES.size<n&&!TILES.has(key(q,rr))){const e=[];for(let i=0;i<6;i++){const nb=TILES.get(key(q+NB[i][0],rr+NB[i][1]));e[i]=nb?(nb.e[(i+3)%6]==='W'?'W':nb.e[(i+3)%6]):L[Math.floor(r()*6)]}addTile(q,rr,e,k++)}}
   for(const t of TILES.values())pads(t)}
@@ -415,7 +417,7 @@ function buildTile(t){const T0=performance.now(),g=new THREE.Group(),r=rng(t.id*
         EU.set(r()*6.28,r()*6.28,r()*6.28);QT.setFromEuler(EU);SC.setScalar(b.s);M4.compose(b.p,QT,SC);im.setMatrixAt(i,M4);if(b.m)CL.setRGB(1,.34,.16).lerp(C0,.12*b.t).lerp(CM,b.u*.6);else CL.copy(C0).lerp(C1,b.t).lerp(C2,b.u*b.u*.55);CL.multiplyScalar(mix(.6,1.05,sstep(.25,1.,dist+(.5+.5*nn.y)*.3)));im.setColorAt(i,CL)});
       im.castShadow=true;im.boundingSphere=BS;g.add(im);o.bl=im;o.blN=n;stat.bloss+=n}}
   /* Gras, Reis, Blumen, Blütenblätter */
-  {const N=LOW?22000:(+Q.get('grass')||110000),mat=grassMat(),im=new THREE.InstancedMesh(bladeG,mat,N),rice=[],fl=[];let i=0,guard=0;
+  {const N=t.lite?(LOW?12000:30000):LOW?22000:(+Q.get('grass')||110000),mat=grassMat(),im=new THREE.InstancedMesh(bladeG,mat,N),rice=[],fl=[];let i=0,guard=0;
     while(i<N&&guard++<N*3){const lx=(r()-.5)*2*A,lz=(r()-.5)*2*R;if(hexDl(lx,lz)<.05)continue;const x=t.x+lx,z=t.z+lz,y=gs(t.gh,lx,lz);if(y<WL+.1)continue;const wS=gs(t.gs,lx,lz),wZ=gs(t.gz,lx,lz);
       if(wZ>.35&&r()<wZ*1.3)continue;if(y<WL+.4&&gs(t.gr,lx,lz)>.5&&r()<.9)continue;if(t.path.length&&polyD(t.path,lx,lz)<.8+.25*r())continue;if(wS>.5&&r()<.25)continue;const d=t.riv.length?riverD(t,lx,lz):9;if(d<1.75)continue;let inH=false;for(const p of t.pads)if(Math.hypot(x-p.x,z-p.z)<p.r*.78)inH=true;if(inH)continue;
       const k=fbm(x*.8+4,z*.8,3),near=sstep(3,1.8,d),hgt=(wS>.5?.2+.22*r():.24+.3*r())*(.7+.7*k)+near*.35*r();EU.set((r()-.5)*.5,r()*6.28,(r()-.5)*.5);QT.setFromEuler(EU);SC.set(1+r(),hgt,1);PS.set(x,y-.02,z);M4.compose(PS,QT,SC);im.setMatrixAt(i,M4);
@@ -501,7 +503,20 @@ if(GAME){const Art=parent.HBAtmos.Art,Y=.7,hexX=(q,r)=>2*A*(q+r*.5),hexZ=r=>1.5*
   const MAXS=400,slotR=new THREE.InstancedMesh(flat(new THREE.RingGeometry(R*.84,R*.93,6,1,Math.PI/6)),bm({opacity:.8,side:THREE.DoubleSide}),MAXS),slotP=new THREE.InstancedMesh(flat(new THREE.CircleGeometry(R*.84,6,Math.PI/6)),bm({opacity:.2,color:0xfff3df,side:THREE.DoubleSide}),MAXS);
   for(const m of[slotR,slotP]){m.count=0;m.frustumCulled=false;m.layers.set(1);m.renderOrder=4;scene.add(m)}
   const gc=document.createElement('canvas');gc.width=gc.height=256;const gx=gc.getContext('2d'),gt=new THREE.CanvasTexture(gc);gt.colorSpace=THREE.SRGBColorSpace;gt.anisotropy=4;
-  const ghost=new THREE.Mesh(flat(new THREE.CircleGeometry(R*.97,6,Math.PI/6)),bm({map:gt,opacity:.96,side:THREE.DoubleSide,toneMapped:false,depthTest:false}));ghost.visible=false;ghost.layers.set(2);ghost.renderOrder=6;scene.add(ghost);
+  const ghost=new THREE.Group(),plate=new THREE.Mesh(flat(new THREE.CircleGeometry(R*.97,6,Math.PI/6)),bm({map:gt,opacity:.97,side:THREE.DoubleSide,depthTest:false}));plate.layers.set(2);plate.renderOrder=6;ghost.add(plate);ghost.visible=false;scene.add(ghost);
+  /* farbige Kantenstreifen: zeigen die Landschaft jeder Kante, drehen sich mit dem Plättchen */
+  const PAL={S:'#f378aa',R:'#e8c428',D:'#cd553c',Z:'#ebe1c3',W:'#3c96e6',P:'#966a3c'},strips=[0,1,2,3,4,5].map(i=>{const a=-i*Math.PI/3,g=flat(new THREE.PlaneGeometry(R*.97,1.1));g.rotateY(-a-Math.PI/2);g.translate(Math.cos(a)*(A*.97-.55),.03,Math.sin(a)*(A*.97-.55));
+    const m=new THREE.Mesh(g,bm({opacity:.95,side:THREE.DoubleSide,depthTest:false,toneMapped:false}));m.layers.set(2);m.renderOrder=6.5;ghost.add(m);return m});
+  /* Vorschau aus dem 3D-Modell: das Plättchen wird abseits des Bretts gebaut, einmal senkrecht von oben gerendert und wieder entfernt */
+  const PV=new Map(),pcam=new THREE.OrthographicCamera(-R*.97,R*.97,R*.97,-R*.97,1,120);pcam.up.set(0,0,-1);pcam.layers.enable(1);let pvWait=0;
+  const pvMat=std({color:0x2c7f8a,roughness:.25,metalness:.1});
+  function pvTex(tile){const k=GAME.G.seed+':'+tile.id;if(PV.has(k))return PV.get(k);if(building||queue.length||performance.now()<pvWait)return null;
+    const e=[];for(let j=0;j<6;j++)e[j]=tile.e[(6-j)%6];const t=addTile(400,-200,e,tile.id);t.feat=tile.feat||(tile.shrine?'shrine':null);t.flag=tile.flag;t.bonsai=tile.bonsai;t.lite=true;plan(t);pads(t);buildTile(t);const o=tileObjs[tileObjs.length-1];
+    if(e.includes('W')||e.includes('R')){const w=new THREE.Mesh(flat(new THREE.CircleGeometry(R,6,Math.PI/6)),pvMat);w.position.set(t.x,WL,t.z);o.g.add(w)}
+    if(o.grass){o.grass.count=o.grassN;o.grass.visible=true;o.grass.material.userData.uS.value=1.6}if(o.bl){o.bl.count=o.blN;o.bl.material.userData.uS.value=1}if(o.pet){o.pet.count=o.petN;o.pet.visible=true}if(o.rice)o.rice.visible=true;
+    const rt=new THREE.WebGLRenderTarget(384,384,{type:THREE.HalfFloatType,samples:4});pcam.position.set(t.x,60,t.z);pcam.lookAt(t.x,0,t.z);pcam.updateMatrixWorld();
+    const fd=scene.fog.density,pt=renderer.getRenderTarget();const oc=renderer.getClearColor(new THREE.Color()),oa=renderer.getClearAlpha();scene.fog.density=0;renderer.setRenderTarget(rt);renderer.setClearColor(0x6b8f3a,1);renderer.clear();renderer.render(scene,pcam);renderer.setRenderTarget(pt);renderer.setClearColor(oc,oa);scene.fog.density=fd;
+    dropTile(o);PV.set(k,rt.texture);rt.texture.userData.rt=rt;if(PV.size>6){const f=PV.keys().next().value;PV.get(f).userData.rt.dispose();PV.delete(f)}pvWait=performance.now()+250;return rt.texture}
   const MC={ok:0x4f9a5c,bad:0xd8463c,no:0xe3a948},marks=[0,1,2,3,4,5].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.42,14,10),new THREE.MeshBasicMaterial({fog:false,toneMapped:false}));m.visible=false;m.layers.set(2);m.renderOrder=7;scene.add(m);return m});
   const ring=new THREE.Mesh(new THREE.BufferGeometry(),bm({opacity:.9,side:THREE.DoubleSide,depthTest:false}));ring.visible=false;ring.layers.set(1);ring.renderOrder=5;ring.frustumCulled=false;scene.add(ring);
   const lb=document.getElementById('lbl'),pe=document.createElement('div');pe.className='pts3 lb3';pe.hidden=true;lb.after(pe);const labels=[],V=new V3(),CC=new THREE.Color();
@@ -509,7 +524,7 @@ if(GAME){const Art=parent.HBAtmos.Art,Y=.7,hexX=(q,r)=>2*A*(q+r*.5),hexZ=r=>1.5*
   const pick=(sx,sy)=>{nd.set(sx/innerWidth*2-1,-(sy/innerHeight)*2+1);ray.setFromCamera(nd,camera);if(!ray.ray.intersectPlane(gp,hit))return null;const rf=hit.z/(1.5*R),qf=hit.x/(2*A)-rf/2,sf=-qf-rf;let q=Math.round(qf),r=Math.round(rf),s=Math.round(sf);
     const dq=Math.abs(q-qf),dr=Math.abs(r-rf),ds=Math.abs(s-sf);if(dq>dr&&dq>ds)q=-r-s;else if(dr>ds)r=-q-s;return[q,r]};
   const put=(el,x,y,z)=>{V.set(x,y,z).project(camera);if(V.z>1){el.style.display='none';return}el.style.display='';el.style.transform=`translate(${((V.x+1)/2*innerWidth).toFixed(1)}px,${((1-V.y)/2*innerHeight).toFixed(1)}px) translate(-50%,-100%)`};
-  let skey='',gk='',gY=1.3,ringK='';
+  let skey='',gk='',gY=1.3,ringK='',curK='',gAng=0;
   function slots(){const cur=GAME.curTile();let i=0,j=0;for(const[,[q,r]]of GAME.slots){if(i>=MAXS)break;const x=hexX(q,r),z=hexZ(r),ok=cur&&GAME.check(q,r).ok;M4.makeTranslation(x,Y,z);slotR.setMatrixAt(i,M4);slotR.setColorAt(i,CC.set(ok?0xfff6dc:0xb98aa0));i++;if(ok){slotP.setMatrixAt(j++,M4)}}
     slotR.count=i;slotP.count=j;slotR.instanceMatrix.needsUpdate=slotP.instanceMatrix.needsUpdate=true;if(slotR.instanceColor)slotR.instanceColor.needsUpdate=true;
     lb.textContent='';labels.length=0;const mk=(d,q,r,y)=>{lb.append(d);labels.push([d,hexX(q,r),y,hexZ(r)])};
@@ -527,8 +542,11 @@ if(GAME){const Art=parent.HBAtmos.Art,Y=.7,hexX=(q,r)=>2*A*(q+r*.5),hexZ=r=>1.5*
     frame(t){const G=GAME.G;if(!G){slotR.count=slotP.count=0;ghost.visible=ring.visible=false;marks.forEach(m=>m.visible=false);pe.hidden=true;if(skey){lb.textContent='';labels.length=0;skey=ringK=''}return}
       const cur=GAME.curTile(),rot=GAME.rot,sk=gkey+'|'+rot+'|'+(cur?cur.id:'-')+'|'+G.done+'|'+GAME.slots.size;if(sk!==skey){skey=sk;slots();gk=''}lastRing();
       const pv=GAME.sel||GAME.hover,show=!!(cur&&pv&&GAME.slots.has(key(pv[0],pv[1])));ghost.visible=show;if(!show){marks.forEach(m=>m.visible=false);pe.hidden=true;gk=''}
-      else{const x=hexX(pv[0],pv[1]),z=hexZ(pv[1]),k=sk+'|'+pv;gY=(GAME.sel?1.7:1.2)+Math.sin(t*2.2)*.12;ghost.position.set(x,gY,z);
-        if(k!==gk){gk=k;gx.setTransform(1,0,0,1,0,0);gx.clearRect(0,0,256,256);gx.translate(128,128);Art.drawTile(gx,cur,rot,124);gt.needsUpdate=true;const ev=GAME.check(pv[0],pv[1]);ghost.material.color.set(ev.ok?0xffffff:0xffb0a8);ghost.userData.ev=ev;
+      if(cur&&ready){const ck=G.seed+':'+cur.id,tx=pvTex(cur);if(ck!==curK){curK=ck;gx.setTransform(1,0,0,1,0,0);gx.clearRect(0,0,256,256);gx.translate(128,128);Art.drawTile(gx,cur,0,124);gt.needsUpdate=true;strips.forEach((m,i)=>m.material.color.set((Art.TASKCOL&&Art.TASKCOL[cur.e[i]])||PAL[cur.e[i]]||'#ffffff'))}
+        const mp=tx||gt;if(plate.material.map!==mp){plate.material.map=mp;plate.material.toneMapped=!!tx;plate.material.needsUpdate=true}}
+      if(show){const x=hexX(pv[0],pv[1]),z=hexZ(pv[1]),k=sk+'|'+pv;gY=(GAME.sel?1.7:1.2)+Math.sin(t*2.2)*.12;ghost.position.set(x,gY,z);
+        {const tg=-rot*Math.PI/3,tgt=tg+2*Math.PI*Math.round((gAng-tg)/(2*Math.PI));gAng+=(tgt-gAng)*.3;ghost.rotation.y=gAng}
+        if(k!==gk){gk=k;const ev=GAME.check(pv[0],pv[1]);plate.material.color.set(ev.ok?0xffffff:0xffb0a8);ghost.userData.ev=ev;
           const ptx=ev.ok?GAME.preview(pv[0],pv[1]):'';pe.textContent=ptx;pe.hidden=!ptx}
         const ev=ghost.userData.ev;ev.marks.forEach((m,i)=>{const s=marks[i];s.visible=!!m;if(!m)return;const a=-i*Math.PI/3;s.material.color.set(MC[m]);s.position.set(x+Math.cos(a)*7.9,gY+.5,z+Math.sin(a)*7.9)});
         if(!pe.hidden)put(pe,x,gY+2.2,z)}
@@ -580,7 +598,7 @@ let shDirty=4,shX=1e9,shZ=1e9,shS=0,slow=0,fast=0;renderer.info.autoReset=false;
 const clock=new THREE.Clock(),T0=+Q.get('t')||0,sv=new V3(),cp=new V3();let frames=0,built=0,fpsT=performance.now(),fpsN=0,ready=false;
 const queue=[...TILES.values()].sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z));let building=false,qTotal=queue.length,qDone=0,gkey='-',firstSync=true;if(queue.length)BR=Math.max(...queue.map(t=>Math.hypot(t.x,t.z)))+R;
 function loadMsg(txt){const l=$('load');if(txt){l.style.display='';l.classList.remove('done');l.textContent=txt}else if(!l.classList.contains('done')){l.classList.add('done');setTimeout(()=>{if(l.classList.contains('done'))l.style.display='none'},1500)}}
-function step(){if(queue.length){const t=queue.shift();qDone++;if(TILES.get(key(t.q,t.r))===t){buildTile(t);t.built=true}if(qTotal>1)loadMsg(`Die Landschaft erblüht … ${qDone} von ${qTotal}`);shDirty=2;setTimeout(step,0)}
+function step(){if(queue.length){const t=queue.shift();qDone++;if(TILES.get(key(t.q,t.r))===t){if(t.late){t.late=false;plan(t);pads(t)}buildTile(t);t.built=true}if(qTotal>1)loadMsg(`Die Landschaft erblüht … ${qDone} von ${qTotal}`);shDirty=2;setTimeout(step,0)}
   else{building=false;qTotal=qDone=0;if(!GAME)finalize();else if(tileObjs.filter(o=>o.tmp.length).length>3){finalize(tileObjs[tileObjs.length-1]);if(BATCH.length>45)compact()}syncWater();shDirty=4;ready=true;loadMsg('')}}
 function kick(){if(!building){building=true;setTimeout(step,GAME?0:30)}}
 /* Spielstand abgleichen: neue Plättchen bauen, zurückgenommene entfernen; bei einer neuen Runde alles neu */
