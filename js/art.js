@@ -95,15 +95,17 @@ function special(g,ft,k,ang){const col={hanami:'#e2789a',ernte:'#e3ad3c',burg:'#
       g.strokeStyle='#40485c';g.lineWidth=1.3*k;g.beginPath();g.moveTo(p[0],p[1]-h-2.6*k);g.lineTo(q[0],q[1]-h-2.6*k);g.stroke();
       if(j===gj){const gx=(p[0]+q[0])/2,gy=(p[1]+q[1])/2;g.fillStyle='#a19d97';g.fillRect(gx-4*k,gy-5*k,8*k,5*k);g.fillStyle='#6b4a3f';g.fillRect(gx-2.4*k,gy-4.6*k,4.8*k,4.6*k);g.fillStyle='#f6efe2';g.fillRect(gx-4*k,gy-9*k,8*k,4*k);
         g.fillStyle='#40485c';g.beginPath();g.moveTo(gx-6*k,gy-8.5*k);g.lineTo(gx,gy-12*k);g.lineTo(gx+6*k,gy-8.5*k);g.closePath();g.fill()}};
-    const tower=v=>{g.fillStyle='#a19d97';g.fillRect(v[0]-3.4*k,v[1]-6*k,6.8*k,8.6*k);g.strokeStyle='rgba(70,60,55,.35)';g.lineWidth=.5*k;g.strokeRect(v[0]-3.4*k,v[1]-6*k,6.8*k,8.6*k);g.fillStyle='#f6efe2';g.fillRect(v[0]-2.4*k,v[1]-10*k,4.8*k,4*k);g.fillStyle='#2f2a2e';g.fillRect(v[0]-.8*k,v[1]-8.8*k,1.6*k,1.4*k);
+    const tower=v=>{g.fillStyle='#a19d97';g.fillRect(v[0]-3*k,v[1]-6*k,6*k,6*k);g.fillStyle='#f6efe2';g.fillRect(v[0]-2.4*k,v[1]-10*k,4.8*k,4*k);g.fillStyle='#2f2a2e';g.fillRect(v[0]-.8*k,v[1]-8.8*k,1.6*k,1.4*k);
       g.fillStyle='#40485c';g.beginPath();g.moveTo(v[0]-4.2*k,v[1]-9.6*k);g.lineTo(v[0],v[1]-13*k);g.lineTo(v[0]+4.2*k,v[1]-9.6*k);g.closePath();g.fill()};
-    for(const j of[4,5,3,0])wall(j);for(const j of[4,5,0,3])tower(V[j]);
-    const hr=rng(hs('burgstadt'));for(const[x,y]of[[-15,-11],[14,-12],[-17,5],[17,4]])house(g,x*k,y*k,k*.72,hr);
+    // Maleralgorithmus: alle Teile nach ihrer Unterkante (y) sortiert von hinten nach vorn malen
+    const L=[],hr=rng(hs('burgstadt'));for(let j=0;j<6;j++)L.push([Math.max(V[j][1],V[(j+1)%6][1])-.5*k,()=>wall(j)]);V.forEach(v=>L.push([v[1],()=>tower(v)]));
+    for(const[x,y]of[[-15,-11],[14,-12],[-17,5],[17,4]]){const q=rng(hs('burgstadt'+x));L.push([y*k,()=>house(g,x*k,y*k,k*.72,q)])}
+    L.push([5*k,()=>{
     g.fillStyle='#8b8a86';g.beginPath();g.moveTo(-10*k,5*k);g.lineTo(-7.5*k,-3*k);g.lineTo(7.5*k,-3*k);g.lineTo(10*k,5*k);g.closePath();g.fill();
     for(let i=0;i<3;i++){const w=(8-i*2.2)*k,yy=(-3-i*6.2)*k;g.fillStyle='#f6efe2';g.fillRect(-w*.62,yy-5.2*k,w*1.24,5.2*k);g.fillStyle='#2f2a2e';for(const sx of[-.3,0,.3])g.fillRect(sx*w-.6*k,yy-3.8*k,1.2*k,1.4*k);
       g.fillStyle='#40485c';g.beginPath();g.moveTo(-w-2.4*k,yy-4.6*k);g.quadraticCurveTo(-w*.6,yy-5.4*k,-w*.4,yy-7.8*k);g.lineTo(w*.4,yy-7.8*k);g.quadraticCurveTo(w*.6,yy-5.4*k,w+2.4*k,yy-4.6*k);g.closePath();g.fill()}
     g.fillStyle='#d9a23a';for(const sx of[-1.5,1.5]){g.beginPath();g.ellipse(sx*k,-23.2*k,.8*k,1.3*k,0,0,7);g.fill()}
-    for(const j of[1,2])wall(j);tower(V[1]);tower(V[2]);return}
+    }]);L.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]());return}
   if(ft==='hirsch'){// Sika-Hirsch: schaut zur Waldkante (Richtung ang)
     const d=Math.cos((ang||0)*Math.PI/3)<0?-1:1;g.save();g.scale(d,1);g.fillStyle='rgba(60,50,40,.2)';g.beginPath();g.ellipse(0,1*k,8*k,2*k,0,0,7);g.fill();
     g.strokeStyle='#7a4e33';g.lineWidth=1.3*k;for(const x of[-4.5,-3,3,4.5]){g.beginPath();g.moveTo(x*k,-4*k);g.lineTo(x*k,.5*k);g.stroke()}
