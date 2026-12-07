@@ -373,7 +373,7 @@ function genTile(seed,id,mods){
     const t=taskType(id);
     if(t==='P'||t==='W'){for(let i=0;i<6;i++)e[i]=pick(land);const s=Math.floor(r()*6),k=r();const w=k<.55?[s,s+3]:[s,s+2];for(const i of w)e[i%6]=t}
     else{const c=3+Math.floor(r()*4);const o=pick(land.filter(x=>x!==t));for(let i=0;i<6;i++)e[i]=i<c?t:o}
-    wish={t,n:0};
+    wish={t,n:0};if(id===1031)feat='burgstadt';
   }else{
     const x=r();
     if(x<.2)e.fill(pick(land));

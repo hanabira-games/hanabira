@@ -84,6 +84,23 @@ function special(g,ft,k,ang){const col={hanami:'#e2789a',ernte:'#e3ad3c',burg:'#
     for(let i=0;i<5;i++){const x=(-10+i*5)*k;g.strokeStyle='#3a2f2e';g.lineWidth=.6*k;g.beginPath();g.moveTo(x,-13*k);g.lineTo(x,-10.5*k);g.stroke();g.fillStyle=i%2?'#fff6e8':'#e0533f';g.beginPath();g.ellipse(x,-8.6*k,1.8*k,2.4*k,0,0,7);g.fill()}
     g.fillStyle='#3f5a8a';g.beginPath();g.arc(0,-2*k,3*k,0,7);g.fill();return}
   if(ft==='steg'){bridge(g,k,(ang||0)-Math.PI/2);return}
+  if(ft==='burgstadt'){// Burgstadt: Steinmauer mit Ecktürmen und Tor, Stadthäuser, Burg mit 3 Stockwerken in der Mitte
+    const A=29*k,V=[0,1,2,3,4,5].map(i=>[Math.cos(i*Math.PI/3)*A,Math.sin(i*Math.PI/3)*A*.8]);
+    g.fillStyle='#e9dcc0';g.beginPath();V.forEach(v=>g.lineTo(v[0],v[1]));g.closePath();g.fill();
+    const wall=(p,q)=>{const h=4.5*k;g.fillStyle='#a19d97';g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.lineTo(q[0],q[1]-h);g.lineTo(p[0],p[1]-h);g.closePath();g.fill();
+      g.strokeStyle='rgba(70,60,55,.35)';g.lineWidth=.5*k;for(let t=.2;t<1;t+=.2){g.beginPath();g.moveTo(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t);g.lineTo(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t-h);g.stroke()}
+      g.fillStyle='#f6efe2';g.beginPath();g.moveTo(p[0],p[1]-h);g.lineTo(q[0],q[1]-h);g.lineTo(q[0],q[1]-h-2.4*k);g.lineTo(p[0],p[1]-h-2.4*k);g.closePath();g.fill();
+      g.strokeStyle='#40485c';g.lineWidth=1.3*k;g.beginPath();g.moveTo(p[0],p[1]-h-2.6*k);g.lineTo(q[0],q[1]-h-2.6*k);g.stroke()};
+    const tower=v=>{g.fillStyle='#a19d97';g.fillRect(v[0]-3*k,v[1]-6*k,6*k,6*k);g.fillStyle='#f6efe2';g.fillRect(v[0]-2.4*k,v[1]-10*k,4.8*k,4*k);g.fillStyle='#2f2a2e';g.fillRect(v[0]-.8*k,v[1]-8.8*k,1.6*k,1.4*k);
+      g.fillStyle='#40485c';g.beginPath();g.moveTo(v[0]-4.2*k,v[1]-9.6*k);g.lineTo(v[0],v[1]-13*k);g.lineTo(v[0]+4.2*k,v[1]-9.6*k);g.closePath();g.fill()};
+    for(const i of[3,4,5,0])wall(V[i],V[(i+1)%6]);for(const i of[3,4,5])tower(V[i]);tower(V[0]);
+    const hr=rng(hs('burgstadt'));for(const[x,y]of[[-17,-8],[16,-9],[-19,6],[19,5]])house(g,x*k,y*k,k*.8,hr);
+    g.fillStyle='#8b8a86';g.beginPath();g.moveTo(-11*k,5*k);g.lineTo(-8*k,-3*k);g.lineTo(8*k,-3*k);g.lineTo(11*k,5*k);g.closePath();g.fill();
+    for(let i=0;i<3;i++){const w=(8.5-i*2.3)*k,yy=(-3-i*6.2)*k;g.fillStyle='#f6efe2';g.fillRect(-w*.62,yy-5.2*k,w*1.24,5.2*k);g.fillStyle='#2f2a2e';for(const sx of[-.3,0,.3])g.fillRect(sx*w-.6*k,yy-3.8*k,1.2*k,1.4*k);
+      g.fillStyle='#40485c';g.beginPath();g.moveTo(-w-2.4*k,yy-4.6*k);g.quadraticCurveTo(-w*.6,yy-5.4*k,-w*.4,yy-7.8*k);g.lineTo(w*.4,yy-7.8*k);g.quadraticCurveTo(w*.6,yy-5.4*k,w+2.4*k,yy-4.6*k);g.closePath();g.fill()}
+    g.fillStyle='#d9a23a';for(const sx of[-1.6,1.6]){g.beginPath();g.ellipse(sx*k,-23.2*k,.8*k,1.3*k,0,0,7);g.fill()}
+    for(const i of[1,2])wall(V[i],V[i+1]);tower(V[1]);tower(V[2]);
+    g.fillStyle='#6b4a3f';const gx=(V[1][0]+V[2][0])/2,gy=V[1][1];g.fillRect(gx-2.6*k,gy-4.5*k,5.2*k,4.5*k);g.fillStyle='#40485c';g.beginPath();g.moveTo(gx-5*k,gy-6.5*k);g.lineTo(gx,gy-9.5*k);g.lineTo(gx+5*k,gy-6.5*k);g.closePath();g.fill();return}
   if(ft==='moench'){g.fillStyle='#f6efe2';g.fillRect(-12*k,-7*k,10*k,8*k);g.fillStyle='#7a5a3a';g.beginPath();g.moveTo(-14*k,-7*k);g.lineTo(-7*k,-12*k);g.lineTo(0,-7*k);g.closePath();g.fill();g.fillStyle='#6b4a3f';g.fillRect(-8.5*k,-4*k,3*k,5*k);
     g.fillStyle='#b5523b';g.beginPath();g.moveTo(3*k,4*k);g.lineTo(5*k,-4*k);g.lineTo(7*k,4*k);g.closePath();g.fill();g.fillStyle='#e8c9a8';g.beginPath();g.arc(5*k,-5*k,1.6*k,0,7);g.fill();
     g.fillStyle='#c9a66b';g.beginPath();g.ellipse(5*k,-6.3*k,3.6*k,1.2*k,0,0,7);g.fill();g.strokeStyle='#6b4a3f';g.lineWidth=.8*k;g.beginPath();g.moveTo(8*k,4*k);g.lineTo(8.5*k,-8*k);g.stroke();
@@ -222,7 +239,8 @@ function drawTile(g,tile,rot,R,flat,terr){
   if(!flat){const vg=g.createRadialGradient(0,0,R*.3,0,0,R);vg.addColorStop(0,'rgba(255,250,240,0)');vg.addColorStop(1,'rgba(110,70,60,.18)');g.fillStyle=vg;g.fillRect(-R,-R,2*R,2*R)}g.restore();
   if(!flat){hexPath(g,R);g.strokeStyle='rgba(110,75,70,.4)';g.lineWidth=1.2*k;g.stroke()}
   const E=i=>e[(i+rot)%6];
-  const ft=tile.feat||(tile.shrine?'shrine':null);if(ft==='shrine')objs.push([0,()=>torii(g,0,4*k,k),{t:'shrine',x:0,y:0}]);else if(ft==='pagode')objs.push([0,()=>pagoda(g,0,7*k,k),{t:'pagode',x:0,y:0}]);else if(ft==='teehaus')objs.push([0,()=>teahouse(g,0,7*k,k),{t:'teehaus',x:0,y:0}]);else if(ft==='heart')objs.push([99,()=>heartMark(g,0,0,k),{t:'heart',x:0,y:0}]);else if(ft==='drache')objs.push([99,()=>dragon(g,0,-2*k,k),{t:'drache',x:0,y:0}]);else if(!ft&&[0,1,2,3,4,5].some(i=>E(i)==='P')&&[0,1,2,3,4,5].some(i=>E(i)==='W')){const i0=[0,1,2,3,4,5].find(i=>E(i)==='P');objs.push([60,()=>bridge(g,k,-i0*Math.PI/3),{t:'bridge',x:0,y:0,a:i0*Math.PI/3}])}else if(['matsuri','steg','hanami','ernte','burg','pilger','boot','moench'].includes(ft)){const i0=[0,1,2,3,4,5].find(i=>E(i)==='P');const iw=[0,1,2,3,4,5].find(i=>E(i)==='W'),ia=i0!=null?i0:iw;objs.push([ft==='steg'?-99:50,()=>special(g,ft,k,i0==null?0:Math.PI/2-i0*Math.PI/3),{t:ft,x:0,y:0,a:ia==null?0:ia*Math.PI/3}])}
+  if(tile.feat==='burgstadt')for(let j=objs.length-1;j>=0;j--){const o=objs[j][2];if(o&&o.t!=='banner'&&Math.hypot(o.x,o.y)<.78*R)objs.splice(j,1)}// Burgstadt: innerhalb der Mauer nur Burg und Stadthäuser
+  const ft=tile.feat||(tile.shrine?'shrine':null);if(ft==='shrine')objs.push([0,()=>torii(g,0,4*k,k),{t:'shrine',x:0,y:0}]);else if(ft==='pagode')objs.push([0,()=>pagoda(g,0,7*k,k),{t:'pagode',x:0,y:0}]);else if(ft==='teehaus')objs.push([0,()=>teahouse(g,0,7*k,k),{t:'teehaus',x:0,y:0}]);else if(ft==='heart')objs.push([99,()=>heartMark(g,0,0,k),{t:'heart',x:0,y:0}]);else if(ft==='drache')objs.push([99,()=>dragon(g,0,-2*k,k),{t:'drache',x:0,y:0}]);else if(!ft&&[0,1,2,3,4,5].some(i=>E(i)==='P')&&[0,1,2,3,4,5].some(i=>E(i)==='W')){const i0=[0,1,2,3,4,5].find(i=>E(i)==='P');objs.push([60,()=>bridge(g,k,-i0*Math.PI/3),{t:'bridge',x:0,y:0,a:i0*Math.PI/3}])}else if(['matsuri','steg','hanami','ernte','burg','pilger','boot','moench','burgstadt'].includes(ft)){const i0=[0,1,2,3,4,5].find(i=>E(i)==='P');const iw=[0,1,2,3,4,5].find(i=>E(i)==='W'),ia=i0!=null?i0:iw;objs.push([ft==='steg'?-99:50,()=>special(g,ft,k,i0==null?0:Math.PI/2-i0*Math.PI/3),{t:ft,x:0,y:0,a:ia==null?0:ia*Math.PI/3}])}
   if(flat)return objs.map(o=>o[2]);
   objs.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]());
 }
