@@ -14,6 +14,14 @@
   #ui label{display:inline-flex;align-items:center;gap:6px;margin:6px 14px 0 0;cursor:pointer}
   #ui small{display:block;opacity:.8;margin-top:6px;font-size:12px}
   #ui a{color:#ffd9e6}
+  .game #ui{display:none}.game #load{bottom:auto;top:96px}
+  .lb3{position:fixed;left:0;top:0;pointer-events:none;white-space:nowrap;will-change:transform}
+  .wish3{background:#fbf6ee;color:#3a2f33;border:3px solid;border-radius:999px;font:700 12px/1 "Zen Maru Gothic",system-ui,sans-serif;padding:4px 7px;box-shadow:0 3px 8px rgba(80,40,50,.25)}
+  .wish3 img{width:16px;height:16px;border-radius:50%;vertical-align:-4px;margin-right:4px}
+  .heart3{color:#c8423a;font-size:22px;text-shadow:0 1px 0 #fff,0 0 6px #fff}
+  .feat3{display:flex;gap:3px;background:rgba(251,246,238,.92);border-radius:999px;padding:4px 6px;box-shadow:0 3px 8px rgba(80,40,50,.2)}
+  .feat3 i{width:7px;height:7px;border-radius:50%;background:#fff;border:1px solid rgba(120,40,40,.5)}.feat3 i.on{background:#c8423a}
+  .pts3{background:rgba(251,246,238,.96);color:#b9506f;font:700 14px/1 "Zen Maru Gothic",system-ui,sans-serif;padding:6px 10px;border-radius:12px;box-shadow:0 4px 12px rgba(80,40,50,.2)}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
@@ -26,6 +34,7 @@
   <small id="stat"></small>
   <small><a href="./">‹ zum Spiel</a></small>
 </div>
+<div id="lbl"></div>
 <div id="load">Die Landschaft erblüht …</div>
 <script type="module" src="./js/atmos.js?v=__BUILD__"></script>
 </body>
