@@ -571,7 +571,7 @@ function mapSvg(c){
   for(const s of SEGS){const pr=c.prog[s.id]||0;segPts(s).forEach(([x,y],i)=>{const on=i<pr,next=!on&&i===pr&&fr.has(s.id)&&c.petals>0,heart=s.h.includes(i+1);
     dots+=heart?'<text class="hz'+(on?' on':'')+'" x="'+x.toFixed(1)+'" y="'+(y+5).toFixed(1)+'">♥</text>':'<circle class="dt'+(on?' on':next?' nx':'')+'" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="5.5"/>'})}
   for(const[id,p]of Object.entries(NODES)){const u=NODEINFO[id],got=c.unlocked.find(x=>x.id===rewardOf(id)),op=ACH.includes(id)&&achOpen(c,id),reach=nodeReached(c,id);
-    const cls=id==='start'||got?'nc':op?'np':'nl',name=id==='start'?'Start':u.name,w=name.split(' '),l1=w.length>1?w[0]:name,l2=w.length>1?w.slice(1).join(' '):'',fs=x=>x.length>11?' style="font-size:10px"':'';
+    const cls=id==='start'||got?'nc':op?'np':'nl',name=id==='start'?'Start':u.name,w=name.split(' '),l1=w.length>1?w[0]:name,l2=w.length>1?w.slice(1).join(' '):'',fs=x=>x.length>10?' style="font-size:10px"':'';
     nodes+='<g class="'+cls+'"><polygon points="'+hex(p.x,p.y,id==='start'?28:42)+'"/><text class="t1"'+fs(l1)+' x="'+p.x+'" y="'+(l2?p.y-2:p.y+5)+'">'+esc(l1)+'</text>'+(l2?'<text class="t1"'+fs(l2)+' x="'+p.x+'" y="'+(p.y+13)+'">'+esc(l2)+'</text>':'')+'</g>';
     const ak2=id==='truhe2'?'bluete':id==='truhe1'?'herz6':null,bl=ak2&&c.ach.find(x=>x.id===ak2),bd=bl&&hasU(c,rewardOf(ak2));
     const sub=id==='start'?fmtDate(c.started):got?'Runde '+got.round+' · '+fmtDate(got.date)+(bl?(bd?' · '+(ak2==='bluete'?'Drache':'Meister')+' ✓':' · ★ '+(ak2==='bluete'?'200':'♥6')+' offen'):''):op?'Erfolg offen':'';
