@@ -86,7 +86,10 @@ function special(g,ft,k,ang){const col={hanami:'#e2789a',ernte:'#e3ad3c',burg:'#
   if(ft==='steg'){bridge(g,k,(ang||0)-Math.PI/2);return}
   if(ft==='burgstadt'){// Burgstadt: Steinmauer mit Ecktürmen, Tor zur Dorfkante (Seite ang), Stadthäuser, Burg mit 3 Stockwerken
     const A=29*k,gj=ang||0,V=[0,1,2,3,4,5].map(j=>[Math.cos((j*60-30)*Math.PI/180)*A,Math.sin((j*60-30)*Math.PI/180)*A]);
-    const wall=j=>{const p=V[j],q=V[(j+1)%6],h=4.5*k;g.fillStyle='#a19d97';g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.lineTo(q[0],q[1]-h);g.lineTo(p[0],p[1]-h);g.closePath();g.fill();
+    const wall=j=>{const p=V[j],q=V[(j+1)%6],h=4.5*k;if(Math.abs(p[0]-q[0])<1){const x=p[0],y0=Math.min(p[1],q[1]),y1=Math.max(p[1],q[1]);// Seitenmauer: von vorn sieht man ihre Oberseite als Band
+        g.fillStyle='#a19d97';g.fillRect(x-2.2*k,y0-h,4.4*k,y1-y0+h);g.fillStyle='#f6efe2';g.fillRect(x-1.8*k,y0-h-2.4*k,3.6*k,y1-y0+.4*k);g.fillStyle='#40485c';g.fillRect(x-.8*k,y0-h-2.8*k,1.6*k,y1-y0+.6*k);
+        if(j===gj){const gy=(y0+y1)/2;g.fillStyle='#f6efe2';g.fillRect(x-3.5*k,gy-9*k,7*k,6*k);g.fillStyle='#6b4a3f';g.fillRect(x-1.8*k,gy-6.5*k,3.6*k,3.5*k);g.fillStyle='#40485c';g.beginPath();g.moveTo(x-5.5*k,gy-8.5*k);g.lineTo(x,gy-12*k);g.lineTo(x+5.5*k,gy-8.5*k);g.closePath();g.fill()}return}
+      g.fillStyle='#a19d97';g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.lineTo(q[0],q[1]-h);g.lineTo(p[0],p[1]-h);g.closePath();g.fill();
       g.strokeStyle='rgba(70,60,55,.35)';g.lineWidth=.5*k;for(let t=.2;t<1;t+=.2){g.beginPath();g.moveTo(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t);g.lineTo(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t-h);g.stroke()}
       g.fillStyle='#f6efe2';g.beginPath();g.moveTo(p[0],p[1]-h);g.lineTo(q[0],q[1]-h);g.lineTo(q[0],q[1]-h-2.4*k);g.lineTo(p[0],p[1]-h-2.4*k);g.closePath();g.fill();
       g.strokeStyle='#40485c';g.lineWidth=1.3*k;g.beginPath();g.moveTo(p[0],p[1]-h-2.6*k);g.lineTo(q[0],q[1]-h-2.6*k);g.stroke();
@@ -223,6 +226,10 @@ function drawTile(g,tile,rot,R,flat,terr){
       if(r()<.3){const p=qd(q,.25+r()*.5);g.fillStyle='#ee8a3c';g.beginPath();g.ellipse(p[0],p[1],2.6*k,1.1*k,r()*3,0,7);g.fill()}
       // Schilf am Ufer
       if(r()<.6){const p=qd(q,.35+r()*.3),d=[q[0][1]/R,-q[0][0]/R],sgn=r()<.5?1:-1,x=p[0]+d[0]*sgn*.2*R,y=p[1]+d[1]*sgn*.2*R;g.save();g.strokeStyle='#5f8a4a';g.lineWidth=.9*k;for(let j=-1;j<=1;j++){g.beginPath();g.moveTo(x+j*1.3*k,y);g.lineTo(x+j*2.2*k,y-4.5*k);g.stroke()}g.restore()}}}
+  // Teich am Flussende: 1-2 kleine Koi
+  if(WS.length===1&&flat!=='height'&&flat!=='bump'){const r=rs('koip'),n=r()<.5?1:2;for(let j=0;j<n;j++){const an=r()*6.3,d=(.08+r()*.12)*R,x=Math.cos(an)*d,y=Math.sin(an)*d*.86,h=an+Math.PI/2+(r()<.5?0:Math.PI),c=j?'#fff6ee':'#ee8a3c';
+    if(flat)objs.push([0,0,{t:'koi',x,y,s:tile.id+'kp'+j}]);else{g.save();g.translate(x,y);g.rotate(h);g.fillStyle=c;g.beginPath();g.ellipse(0,0,3.4*k,1.3*k,0,0,7);g.fill();g.beginPath();g.moveTo(-2.8*k,0);g.lineTo(-5*k,-1.5*k);g.lineTo(-5*k,1.5*k);g.closePath();g.fill();
+      g.fillStyle=j?'#ee8a3c':'#fff6ee';g.beginPath();g.ellipse(1*k,-.2*k,1*k,.6*k,0,0,7);g.fill();g.restore()}}}
   // Pfad: Trampelspur mit Trittsteinen
   if(PS.length){const qs=PS.map(i=>band(i,'p'));
     // Brückenplättchen: die Brücke ersetzt das Mittelstück des Pfads, dort keine Spur und keine Trittsteine
