@@ -244,5 +244,5 @@ function badge(g,x,y,k,t,txt){
   g.fillStyle='rgba(60,40,40,.25)';g.beginPath();g.roundRect(x0+1*k,y-h/2+1.6*k,w,h,h/2);g.fill();
   g.fillStyle='#fbf6ee';g.strokeStyle=TASKCOL[t];g.lineWidth=2*k;g.beginPath();g.roundRect(x0,y-h/2,w,h,h/2);g.fill();g.stroke();
   taskIcon(g,x0+h/2,y,ir,t);g.fillStyle='#3a2f33';g.textAlign='left';g.textBaseline='middle';g.fillText(txt,x0+h+1.5*k,y+.5*k);g.restore()}
-return{GROUND,DARKER,TASKCOL,taskIcon,iconURL,hexPath,corner,drawTile,miniTile,badge};
+return{GROUND,DARKER,TASKCOL,taskIcon,iconURL,heartMark,hexPath,corner,drawTile,miniTile,badge};
 })();

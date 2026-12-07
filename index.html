@@ -113,6 +113,7 @@ details .btn{margin-top:8px}
 #bPlace.arm{background:#5a8a4a;border-color:#4a7a3a}
 #taskCard{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:var(--paper);border:3px solid #888;border-radius:18px;padding:7px 14px 7px 8px;box-shadow:0 6px 20px rgba(80,40,50,.2);width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;pointer-events:none}
 #taskCard[hidden]{display:none}#taskCard img{width:38px;height:38px}#taskCard b{display:block;font-size:16px}#taskCard span{display:block;font-size:12.5px;opacity:.75;line-height:1.3}@media(max-width:600px){#taskCard b{font-size:14.5px}#taskCard img{width:32px;height:32px}}
+#bHerz{color:#c8423a;font-size:17px;padding:0 12px;white-space:nowrap}
 #bKura{display:flex;align-items:center;gap:4px;padding:0 10px 0 4px;white-space:nowrap;font-size:13px}#bKura canvas{width:36px;height:36px}#bKura.on{background:#e2789a;color:#fff}
 #bHeart{color:var(--red);font-size:18px;padding:0 12px;white-space:nowrap}
 @media(max-width:600px){.brand{display:none}.top{gap:6px;padding:8px}.chip{padding:5px 9px}.top .btn{min-height:40px}.cur,.cur canvas{width:78px;height:78px}.nx canvas{width:32px;height:32px}.dock{gap:6px;padding:6px 8px}.btn.pri{padding:0 10px}h1{font-size:38px}}
@@ -161,6 +162,7 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
   <div class="cur"><canvas id="curCv" width="184" height="184"></canvas><canvas id="cur3"></canvas><span id="left">noch 40</span></div>
   <button class="btn ic" id="bRotR" type="button" aria-label="Nach rechts drehen">⟳</button>
   <button class="btn pri" id="bPlace" type="button" disabled>Setzen</button>
+  <button class="btn" id="bHerz" type="button" hidden title="Rotes Herz auf das zuletzt gelegte Plättchen legen">♥ <span id="herzN">1</span></button>
   <button class="btn ic" id="bUndo" type="button" hidden aria-label="Letzten Zug zurücknehmen" title="Letzten Zug zurücknehmen">↶</button>
   <button class="btn" id="bDiscard" type="button" hidden>Ablegen</button>
   <button class="btn kura" id="bKura" type="button" hidden title="Kura-Speicher"><canvas id="kuraCv" width="72" height="72"></canvas><span id="kuraTxt">Speicher</span></button>
@@ -230,7 +232,7 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
     <p><b>Stapel:</b> 48 Landschaften, von denen vor jeder Runde 3 zufällig aussortiert werden, und 25 Aufträge (je 5 pro Landschaft mit den Zahlen 4, 5, 5, 6, 6).</p>
     <p><b>Kampagnenweg:</b> Die Erste Truhe bringt 5 weitere Aufträge, fünf Vierer und euer erstes rotes Herz. Die Zweite Truhe bringt 5 besondere Landschaften und den Erfolg „Blühende Runde“ (200 Punkte), der den Glücksdrachen und die Schreine freischaltet. Danach teilt sich der Weg: Matsuri-Bühne (10 Punkte, wenn rundum umbaut), Kura-Speicher (ein Landschaftsplättchen zurücklegen und später spielen) und Reisfeld-Steg (Reisfeld mit durchgehendem Pfad und Banner). Weiter oben warten der Wandermönch (Pfad-Ende, 2 Punkte je verbundenem Übergang: Pfad über Fluss oder Reisfeld-Steg), der Sika-Hirsch und die Burgstadt (je ein Auftrag mit dem Siebener-Marker). Weitere Wegpunkte öffnen Erfolge: Erreicht ihr ihn am Ende einer Runde, gehört der Zusatz euch.</p>
     <p><b>Herzensrunde:</b> Holt ihr in einer Runde 6 Punkte mit roten Herzen, öffnen sich fünf Meister-Erfolge. Für 30 Auftragspunkte in einer Landschaft bekommt ihr ein Sonderplättchen (Hanami-Picknick, Reisernte-Fest, Burgturm, Pilgerzug, Fischerboot). Wird ein Auftrag dieser Landschaft erfüllt, während das Sonderplättchen zu seinem Gebiet gehört, zählt er doppelt. Sonderplättchen werden nie aussortiert.</p>
-    <p><b>Rote Herzen</b> sind eigene Plättchen im Stapel: 1 Punkt für jede Kante, die zum Nachbarn passt. <b>Glücksdrache:</b> 2 Punkte pro Feld Abstand zum Startplättchen (höchstens 24).</p>
+    <p><b>Rote Herzen:</b> Nach dem Legen eines normalen Landschaftsplättchens (kein Auftrag, kein Banner, kein Sonderplättchen) dürft ihr mit ♥ ein Herz darauf legen. Es bringt 1 Punkt für jede Kante, die zum Nachbarn passt. Das erste Herz kommt mit der Ersten Truhe, bis zu drei weitere liegen auf den Wegen. <b>Glücksdrache:</b> 2 Punkte pro Feld Abstand zum Startplättchen (höchstens 24).</p>
     <p><b>Zurücknehmen:</b> Mit ↶ nehmt ihr euren letzten Zug zurück, solange noch niemand danach gezogen hat. Im Mehrspieler bestätigt ihr jeden Zug mit „Zug beenden“.</p>
     <p>Drehen mit den Pfeilen, der Taste R oder Rechtsklick. Am Handy: Feld antippen, nochmal tippen oder „Setzen“. Ziehen verschiebt, Mausrad oder zwei Finger zoomen. In der 3D-Ansicht drehst du die Kamera mit zwei Fingern, mit gedrückter rechter Maustaste oder mit Q und W; C holt die Landschaft zurück in die Mitte. Unter ⚙ Einstellungen wechselst du zwischen 3D und 2D.</p>
     <button class="btn pri" id="bHelpX" type="button">Weiter spielen</button>
@@ -318,7 +320,7 @@ const DBLF=['hanami','ernte','burg','pilger','boot'];// je Landschaft S,R,D,P,W
 const rewardOf=a=>(NODEINFO[a]&&NODEINFO[a].reward)||a;
 const achFor=id=>ACH.find(a=>rewardOf(a)===id&&a!==id)||(ACH.includes(id)?id:null);
 const NODES={start:{x:180,y:800},truhe1:{x:180,y:668},truhe2:{x:180,y:528},matsuri:{x:74,y:392},speicher:{x:180,y:330},steg:{x:286,y:392},pagode:{x:74,y:248},mond:{x:74,y:96},moench:{x:180,y:180},hirsch:{x:286,y:248},burgstadt:{x:286,y:96}};
-const SEGS=[{id:'a',f:'start',t:'truhe1',n:2,h:[]},{id:'b',f:'truhe1',t:'truhe2',n:5,h:[3]},
+const SEGS=[{id:'a',f:'start',t:'truhe1',n:2,h:[]},{id:'b',f:'truhe1',t:'truhe2',n:5,h:[]},
   {id:'m',f:'truhe2',t:'matsuri',n:6,h:[]},{id:'s',f:'truhe2',t:'speicher',n:7,h:[4]},{id:'t',f:'truhe2',t:'steg',n:6,h:[]},
   {id:'p',f:'matsuri',t:'pagode',n:7,h:[4]},{id:'q',f:'pagode',t:'mond',n:8,h:[]},
   {id:'v',f:'speicher',t:'moench',n:7,h:[]},{id:'x',f:'steg',t:'hirsch',n:7,h:[4]},{id:'y',f:'hirsch',t:'burgstadt',n:8,h:[]}];
@@ -332,7 +334,7 @@ const nodeReached=(c,id)=>id==='start'||SEGS.some(s=>s.t===id&&(c.prog[s.id]||0)
 const frontier=c=>SEGS.filter(s=>nodeReached(c,s.f)&&(c.prog[s.id]||0)<s.n);
 const hasU=(c,id)=>c.unlocked.some(x=>x.id===id);
 const MODB=['truhe1','truhe2','drache','schrein','pagode','teehaus','mond','matsuri','speicher','steg','moench','hirsch','burgstadt'];
-function modsOf(c){const u=new Set(c.unlocked.map(x=>x.id));return{truhe1:u.has('truhe1'),truhe2:u.has('truhe2'),drache:u.has('drache'),schrein:u.has('drache'),hearts:c.hearts.length,maxOpen:u.has('wunsch')?4:3,
+function modsOf(c){const u=new Set(c.unlocked.map(x=>x.id));return{truhe1:u.has('truhe1'),truhe2:u.has('truhe2'),drache:u.has('drache'),schrein:u.has('drache'),hearts:Math.min(4,c.hearts.length),maxOpen:u.has('wunsch')?4:3,
   pagode:u.has('pagode'),teehaus:u.has('teehaus'),mond:u.has('mond'),matsuri:u.has('matsuri'),speicher:u.has('speicher'),steg:u.has('steg'),moench:u.has('moench'),hirsch:u.has('hirsch'),burgstadt:u.has('burgstadt'),dbl:TT.filter((t,i)=>u.has(DBLF[i]))}}
 function newCampaign(){return{round:1,total:0,history:[],prog:{},petals:0,unlocked:[],hearts:[],ach:[],started:today()}}
 const TT=['S','R','D','P','W'];
@@ -341,13 +343,13 @@ function newRound(code,camp,players,host,rev){
   const mods={...modsOf(camp),lin:true,cross:2,mono:true},seed=hs(code+Date.now()+Math.random())%1e9,r=rng(seed+7);
   let L=[...Array(48).keys()];if(mods.truhe2)L.push(2000,2001,2002,2003,2004);
   L=shuffle(L,r).slice(3);// Sonderplättchen kommen erst nach dem Aussortieren dazu
-  for(let i=0;i<mods.hearts;i++)L.push(3000+i);if(mods.drache)L.push(4000);if(mods.matsuri)L.push(5000);if(mods.steg)L.push(5001);if(mods.moench)L.push(5002);
+  if(mods.drache)L.push(4000);if(mods.matsuri)L.push(5000);if(mods.steg)L.push(5001);if(mods.moench)L.push(5002);
   for(const t of mods.dbl)L.push(6000+TT.indexOf(t));L=shuffle(L,r);
   const T0=[...Array(mods.truhe1?30:25).keys()].map(i=>1000+i);if(mods.hirsch)T0.push(1030);if(mods.burgstadt)T0.push(1031);
   const T=shuffle(T0,r),marks={},pools={};
   for(const t of TT)pools[t]=shuffle(mods.truhe1?[4,4,5,5,6,6]:[4,5,5,6,6],r);
   for(const id of T){const t=taskType(id);marks[id]=id>=1030?7:pools[t].pop()}
-  return{v:4,code,seed,placed:[[0,0,-1,0,'']],n:0,lOrder:L,li:0,tOrder:T,ti:0,marks,cont:false,store:null,useStore:false,dbl:[],
+  return{v:4,code,seed,placed:[[0,0,-1,0,'']],n:0,lOrder:L,li:0,tOrder:T,ti:0,marks,cont:false,store:null,useStore:false,dbl:[],heartOn:[],
     score:0,taskDone:[],taskFail:[],blessed:[],bonus:{shrine:0,pagode:0,teehaus:0},log:[],players:players||{},host:host||'',done:false,mods,camp,rev:rev||0,started:today(),savedAt:today()}}
 const taskType=id=>id===1030?'S':id===1031?'D':TT[id<1025?Math.floor((id-1000)/5):(id-1025)%5];
 
@@ -425,6 +427,9 @@ const openTasks=S=>S.placed.filter(a=>isTaskId(a[2])&&!S.taskDone.includes(a[2])
 function curId(S){if(!S||S.done)return null;if(S.store!=null&&S.useStore)return S.store;const mo=(S.mods&&S.mods.maxOpen)||3,op=openTasks(S),tl=S.ti<S.tOrder.length;
   if(S.li<S.lOrder.length){if(op<mo&&tl)return S.tOrder[S.ti];return S.lOrder[S.li]}
   if(S.cont&&op<mo&&tl)return S.tOrder[S.ti];return S.store!=null?S.store:null}
+// Rote Herzen: nach dem Legen eines normalen Landschaftsplättchens (kein Auftrag, kein Banner, kein Sonderplättchen) darf ein Herz darauf
+const heartsLeft=S=>Math.max(0,((S.mods&&S.mods.hearts)||0)-(S.heartOn||[]).length);
+const canHeart=S=>{if(!S||S.done||!heartsLeft(S)||S.placed.length<2)return false;const id=S.placed[S.placed.length-1][2];if(!(id>=0&&id<48)||(S.heartOn||[]).includes(id))return false;const t=getTile(id);return!t.flag&&!t.feat&&!t.wish};
 const canKeep=S=>{const c=curId(S);return!!(S&&!S.done&&S.mods&&S.mods.speicher&&S.store==null&&c!=null&&c>=0&&c<3000&&!isTaskId(c))};
 function sheetOf(S){
   const m=makeBoard(S.placed),rg=regions(m),mods=S.mods||{},task={},nTask={},flag={},flagMax={},bon={herz:0,shrine:S.bonus.shrine||0,pagode:S.bonus.pagode||0,teehaus:S.bonus.teehaus||0,matsuri:0,moench:0,doppelt:0,drache:0};let nFlags=0;
@@ -434,7 +439,7 @@ function sheetOf(S){
   for(const p of m.values()){
     const t=p.tile.flag;
     if(t&&p.tile.e.includes(t)){const root=rg.root(p.q,p.r,t);if(!seen.has(root)){seen.add(root);if(isClosed(m,p.q,p.r,t)){const z=rg(p.q,p.r,t);flag[t]=(flag[t]||0)+z*(mods.mond?2:1);nFlags++;flagMax[t]=Math.max(flagMax[t]||0,z)}}}
-    if(p.tile.feat==='heart')for(let i=0;i<6;i++){const nb=m.get(key(p.q+DIRS[i][0],p.r+DIRS[i][1]));if(nb&&edgeOf(nb,i+3)===edgeOf(p,i))bon.herz++}
+    if(p.tile.feat==='heart'||(S.heartOn||[]).includes(p.tile.id))for(let i=0;i<6;i++){const nb=m.get(key(p.q+DIRS[i][0],p.r+DIRS[i][1]));if(nb&&edgeOf(nb,i+3)===edgeOf(p,i))bon.herz++}
     if(p.tile.feat==='moench'){const root=rg.root(p.q,p.r,'P');for(const o of m.values())if(o!==p&&o.tile.e.includes('P')&&(o.tile.e.includes('W')||o.tile.feat==='steg')&&rg.root(o.q,o.r,'P')===root)bon.moench+=2}
     if(p.tile.feat==='matsuri'&&DIRS.every(([a,b])=>m.has(key(p.q+a,p.r+b))))bon.matsuri+=10;
     if(p.tile.feat==='drache')bon.drache+=2*Math.min(12,(Math.abs(p.q)+Math.abs(p.r)+Math.abs(p.q+p.r))/2);
@@ -483,13 +488,15 @@ function spendPetals(S,mv){const c=S.camp,seg=SEGS.find(s=>s.id===mv.seg);if(!S.
   N.log=[...N.log,{u:mv.u,nm:mv.nm,id:(S.rev||0)+1,t:'setzt '+k+' Blütenblätter'+(msgs.length?' und erreicht '+msgs.join(' und '):'')}].slice(-8);return N}
 const snap=S=>{const c=JSON.parse(JSON.stringify(S));delete c.prev;delete c.prevBy;return c};
 function applyAction(S,mv){const N=applyAction0(S,mv);if(!N)return null;
-  if(['place','skip','keep','usestore'].includes(mv.k)){N.prev=snap(S);N.prevBy=mv.u}else if(mv.k!=='undo'){N.prev=null;N.prevBy=''}
+  if(['place','skip','keep','usestore','heart'].includes(mv.k)){N.prev=snap(S);N.prevBy=mv.u}else if(mv.k!=='undo'){N.prev=null;N.prevBy=''}
   return N}
 function applyAction0(S,mv){
   if(mv.k==='undo'){if(!S.prev||mv.n!==S.n||(S.prevBy&&mv.u!==S.prevBy&&!mv.solo))return null;const R=JSON.parse(JSON.stringify(S.prev));
     R.prev=null;R.prevBy='';R.n=S.n+1;R.players=S.players;R.host=S.host;R.log=[...(S.log||[]),{u:mv.u,nm:mv.nm,id:(S.rev||0)+1,t:'nimmt den letzten Zug zurück'}].slice(-8);return R}
   if(mv.k==='place'||mv.k==='skip'){if(S.done||mv.n!==S.n)return null;return applyPlace(S,mv)}
   if(mv.k==='spend')return spendPetals(S,mv);
+  if(mv.k==='heart'){if(S.done||mv.n!==S.n||!canHeart(S))return null;const N=JSON.parse(JSON.stringify(S)),id=S.placed[S.placed.length-1][2];N.heartOn=[...(S.heartOn||[]),id];N.n=S.n+1;
+    N.score=sheetOf(N).total;N.log=[...(S.log||[]),{u:mv.u,nm:mv.nm,id:(S.rev||0)+1,t:'legt ein rotes Herz auf das Plättchen'}].slice(-8);return N}
   if(mv.k==='keep'||mv.k==='usestore'){if(S.done||mv.n!==S.n)return null;const N=JSON.parse(JSON.stringify(S));let t;
     if(mv.k==='keep'){if(!canKeep(S))return null;N.store=curId(S);N.li++;t='legt ein Plättchen in den Speicher'}
     else{if(S.store==null||!(S.li<S.lOrder.length||S.useStore))return null;N.useStore=!S.useStore;t=N.useStore?'holt das Plättchen aus dem Speicher':'legt das Plättchen zurück in den Speicher'}
@@ -515,7 +522,7 @@ function clean(d,deep){ // geteilte und geladene Daten sind nicht vertrauenswür
   for(const b of MODB)mods[b]=!!dm[b];mods.lin=!!dm.lin;mods.cross=dm.cross===2?2:!!dm.cross;mods.mono=!!dm.mono;mods.dbl=arr(dm.dbl).filter(t=>TT.includes(t));
   const players={};if(d.players&&typeof d.players==='object')for(const[k,v]of Object.entries(d.players).slice(0,16))players[str(k)]={name:str(v&&v.name,16)||'Gast',c:num(v&&v.c)};
   const bonus=nmap(d.bonus,['shrine','pagode','teehaus']),marks={};if(d.marks&&typeof d.marks==='object')for(const[k,v]of Object.entries(d.marks))marks[num(k)]=Math.min(7,Math.max(4,num(v)));
-  return{v:4,code:str(d.code,5),host:str(d.host),seed:num(d.seed),n:num(d.n),lOrder:arr(d.lOrder).slice(0,80).map(num),li:num(d.li),tOrder:arr(d.tOrder).slice(0,40).map(num),ti:num(d.ti),marks,cont:!!d.cont,store:d.store==null?null:num(d.store),prev:!deep&&d.prev?clean(d.prev,1):null,prevBy:str(d.prevBy),useStore:!!d.useStore,dbl:arr(d.dbl).map(num),
+  return{v:4,code:str(d.code,5),host:str(d.host),seed:num(d.seed),n:num(d.n),lOrder:arr(d.lOrder).slice(0,80).map(num),li:num(d.li),tOrder:arr(d.tOrder).slice(0,40).map(num),ti:num(d.ti),marks,cont:!!d.cont,store:d.store==null?null:num(d.store),prev:!deep&&d.prev?clean(d.prev,1):null,prevBy:str(d.prevBy),useStore:!!d.useStore,dbl:arr(d.dbl).map(num),heartOn:arr(d.heartOn).slice(0,8).map(num),
     score:num(d.score),bonus:{shrine:bonus.shrine||0,pagode:bonus.pagode||0,teehaus:bonus.teehaus||0},
     placed:d.placed.filter(a=>Array.isArray(a)).map(a=>[num(a[0]),num(a[1]),num(a[2]),((num(a[3])%6)+6)%6,str(a[4])]),
     taskDone:arr(d.taskDone).map(num),taskFail:arr(d.taskFail).map(num),blessed:arr(d.blessed).map(num),
@@ -538,7 +545,7 @@ const li=(a,b)=>{const l=el('li');l.append(el('span','',a),el('span','',b));retu
 /* ---------- Freischalt-Animation ---------- */
 let unlSeen=null;const unlQ=[];
 function unlTilesOf(id){const gt=(i,n)=>{const t=JSON.parse(JSON.stringify(genTile(G.seed,i,G.mods)));if(t.wish&&n)t.wish.n=n;return t};
-  const L={truhe1:()=>[1025,1026,1027,1028,1029].map(i=>gt(i,4)),heart:()=>[gt(3000)],truhe2:()=>[2000,2001,2002,2003,2004].map(i=>gt(i)),
+  const L={truhe1:()=>[1025,1026,1027,1028,1029].map(i=>gt(i,4)),heart:()=>[],truhe2:()=>[2000,2001,2002,2003,2004].map(i=>gt(i)),
     drache:()=>[gt(4000),{id:'dsh',e:['S','S','R','D','D','Z'],feat:'shrine'}],matsuri:()=>[gt(5000)],steg:()=>[gt(5001)],moench:()=>[gt(5002)],
     hirsch:()=>[gt(1030,7)],burgstadt:()=>[gt(1031,7)],pagode:()=>[{id:'dpg',e:['S','S','S','Z','Z','S'],feat:'pagode'}],teehaus:()=>[{id:'dth',e:['D','D','D','Z','Z','D'],feat:'teehaus'}]};
   DBLF.forEach((f,i)=>L[f]=()=>[gt(6000+i)]);return L[id]?L[id]():[]}
@@ -550,7 +557,7 @@ function showUnlock(){const id=unlQ.shift();if(!id)return;
   if(id.startsWith('ach:')){const a=NODEINFO[id.slice(4)],rw=NODEINFO[rewardOf(id.slice(4))];$('unlK').textContent='Neuer Erfolg offen';$('unlH').textContent=a.name;
     $('unlD').textContent='Aufgabe: '+a.ach;$('unlN').textContent='Belohnung: '+(rw&&rw!==a?rw.name+'. ':'')+(rw?rw.desc:'');$('unlTiles').hidden=true;$('unl').hidden=false;return}
   $('unlK').textContent='Neu freigeschaltet!';
-  const name=id==='heart'?'Ein rotes Herz':NODEINFO[id].name,desc=id==='heart'?'Ein Herz-Plättchen kommt in den Stapel: 1 Punkt für jede Kante, die zu ihrem Nachbarn passt.':NODEINFO[id].desc;
+  const name=id==='heart'?'Ein rotes Herz':NODEINFO[id].name,desc=id==='heart'?'Nach dem Legen eines normalen Landschaftsplättchens (kein Auftrag, kein Banner, kein Sonderplättchen) dürft ihr ein Herz darauf legen. Es bringt 1 Punkt für jede Kante, die zum Nachbarn passt.':NODEINFO[id].desc;
   $('unlH').textContent=name;$('unlD').textContent=desc;const box=$('unlTiles');box.textContent='';
   let ts=[];try{ts=unlTilesOf(id)}catch(e){}
   ts.forEach((t,i)=>{const cv=el('canvas');cv.width=cv.height=208;cv.style.animationDelay=(i*.12)+'s';box.append(cv);HBArt.miniTile(cv,t,0)});box.hidden=!ts.length;
@@ -574,6 +581,7 @@ function refresh(){
   try{const w=cur&&cur.wish,tc=$('taskCard');tc.hidden=!w;if(w){tc.style.borderColor=HBArt.TASKCOL[w.t];$('taskIc').src=HBArt.iconURL(w.t,76);$('taskH').textContent='Auftrag: '+NAME[w.t]+' · genau '+w.n;
     $('taskS').textContent=(w.t==='P'||w.t==='W'?'Dieser '+(w.t==='P'?'Pfad':'Fluss')+' muss genau ':'Dieses '+NAME[w.t]+'-Gebiet muss genau ')+w.n+' Plättchen groß werden'}}catch(e){$('taskCard').hidden=true}
   $('bDiscard').hidden=canMove||!cur;
+  {const hl=heartsLeft(G);$('bHerz').hidden=G.done||!hl;$('herzN').textContent=hl;$('bHerz').disabled=!canHeart(G)}
   {const st=G.store,bk=$('bKura');bk.hidden=G.done||!G.mods.speicher||(st==null&&!canKeep(G));bk.classList.toggle('on',!!G.useStore);
     miniTile($('kuraCv'),st==null?null:getTile(st),0);$('kuraTxt').textContent=st==null?'In den Speicher':G.useStore?'Zurücklegen':'Aus dem Speicher';
     bk.disabled=st!=null&&!G.useStore&&!(G.li<G.lOrder.length)}
@@ -740,7 +748,7 @@ function connect(c){
     if(S.rev<G.rev||(S.rev===G.rev&&!(S.host!==G.host&&S.host<G.host)))return;
     if(S.seed!==G.seed){rot=0;sel=null;tileMemo.clear();endHidden=-1}else if(S.n!==G.n)rot=0;
     G=S;refresh()});
-  actA.onMessage(d=>{if(!G||G.host!==uid||!d||typeof d!=='object')return;const k=String(d.k);if(!['place','skip','spend','next','keep','usestore','undo'].includes(k))return;
+  actA.onMessage(d=>{if(!G||G.host!==uid||!d||typeof d!=='object')return;const k=String(d.k);if(!['place','skip','spend','next','keep','usestore','undo','heart'].includes(k))return;
     hostApply({k,n:+d.n,q:+d.q,r:+d.r,rot:(((+d.rot||0)%6)+6)%6,seg:String(d.seg||'').slice(0,4),round:+d.round,u:String(d.u||'').slice(0,40),nm:String(d.nm||'Gast').slice(0,16)})});
 }
 function createGame(){
@@ -789,7 +797,7 @@ $('bAgain').onclick=leave;$('bUndoEnd').onclick=()=>{if(G)act({k:'undo',n:G.n})}
 $('bNext').onclick=()=>{if(G)act({k:'next',round:G.camp.round})};
 const rotate=d=>{const wasArmed=!!(sel&&G&&armed===armKey(sel[0],sel[1]));rot=(rot+d+6)%6;if(wasArmed)armed=armKey(sel[0],sel[1]);if(G&&curId(G)!=null)miniTile($('curCv'),getTile(curId(G)),rot);updPlace()};
 $('bRotL').onclick=()=>rotate(5);$('bRotR').onclick=()=>rotate(1); // rotate(1) dreht im Uhrzeigersinn
-$('bPlace').onclick=()=>{if(sel)place(sel[0],sel[1])};$('bUndo').onclick=()=>{if(G)act({k:'undo',n:G.n})};$('bDiscard').onclick=()=>{if(G)act({k:'skip',n:G.n})};$('bKura').onclick=()=>{if(G)act({k:G.store==null?'keep':'usestore',n:G.n})};
+$('bPlace').onclick=()=>{if(sel)place(sel[0],sel[1])};$('bHerz').onclick=()=>{if(G)act({k:'heart',n:G.n})};$('bUndo').onclick=()=>{if(G)act({k:'undo',n:G.n})};$('bDiscard').onclick=()=>{if(G)act({k:'skip',n:G.n})};$('bKura').onclick=()=>{if(G)act({k:G.store==null?'keep':'usestore',n:G.n})};
 if(/^#[A-Z0-9]{5}$/.test(location.hash))$('code').value=location.hash.slice(1);
 renderSaves();
 const netReady=()=>{$('onlineNote').textContent='Erstelle eine Kampagne und gib den Code weiter. Mitspielende öffnen diese Seite und geben ihren Namen und den Code ein. Ihr verbindet euch direkt miteinander, ganz ohne Konto.';$('bNew').disabled=$('bJoin').disabled=false;if(/^[A-Z0-9]{5}$/.test($('code').value)&&$('nm').value.trim())joinGame()};
@@ -820,6 +828,7 @@ const HB={
   markers(){if(!G)return[];const k=G.seed+':'+(G.rev||0)+':'+G.placed.length;if(k===mkKey)return mkList;mkKey=k;mkList=[];
     for(const p of board.values()){const w=p.tile.wish,id=p.tile.id;
       if(w&&!G.taskDone.includes(id)&&!G.taskFail.includes(id))mkList.push({type:'task',q:p.q,r:p.r,t:w.t,txt:reg(p.q,p.r,w.t)+'/'+w.n,title:'Auftrag: '+NAME[w.t]});
+      if((G.heartOn||[]).includes(id))mkList.push({type:'heart',q:p.q,r:p.r});
       if(['shrine','pagode','teehaus','matsuri'].includes(p.tile.feat)&&!G.blessed.includes(id))mkList.push({type:'feat',q:p.q,r:p.r,ring:DIRS.map(([a,b])=>board.has(key(p.q+a,p.r+b)))})}
     return mkList},
   lastPlaced(){const l=G&&G.placed.length>1?G.placed[G.placed.length-1]:null;if(!l)return null;const pl=(G.players||{})[l[4]];return{q:l[0],r:l[1],color:pl?PCOL[(+pl.c||0)%PCOL.length]:'#e2789a'}},

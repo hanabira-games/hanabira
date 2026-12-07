@@ -34,6 +34,7 @@
       for(const p of list){const[x,y]=w2s(p.q,p.r);if(x<-120||y<-120||x>W+120||y>H+140)continue;cx.drawImage(tileImg(p.tile,p.rot),x-CW/2*sc,y-CW/2*sc,CW*sc,CW*sc)}
       for(const m of HB.markers()){const[x,y]=w2s(m.q,m.r);
         if(m.type==='task')Art.badge(cx,x,y,k*1.1,m.t,m.txt);
+        else if(m.type==='heart'&&Art.heartMark)Art.heartMark(cx,x+22*k,y-14*k,k*1.1);
         else if(m.type==='feat')m.ring.forEach((f,i)=>{const a=(-60*i)*Math.PI/180;cx.fillStyle=f?'#c8423a':'rgba(255,255,255,.75)';cx.strokeStyle='rgba(120,40,40,.5)';cx.lineWidth=1;cx.beginPath();cx.arc(x+Math.cos(a)*30*k,y+8*k+Math.sin(a)*30*k*.55,2.6*k,0,7);cx.fill();cx.stroke()})}
       const last=HB.lastPlaced();
       if(last){const[x,y]=w2s(last.q,last.r);Art.hexPath(cx,HS*cam.z*.97,x,y);cx.strokeStyle=last.color;cx.globalAlpha=.75;cx.lineWidth=2.5;cx.stroke();cx.globalAlpha=1}
