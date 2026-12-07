@@ -37,7 +37,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Zen Maru Goth
 @media(max-width:600px){.dock{flex-wrap:wrap;justify-content:center;row-gap:10px;width:calc(100vw - 16px);box-sizing:border-box;background:none;border:none;box-shadow:none;padding:0}
   .dock .acts{display:flex;flex-basis:100%;justify-content:center;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:8px 10px;box-shadow:0 8px 28px rgba(80,40,50,.18)}
   #bRotL,#bRotR{width:54px;height:54px;font-size:24px;border-radius:50%;box-shadow:0 4px 14px rgba(80,40,50,.2)}.dock>.cur,.dock>.cur canvas{width:112px!important;height:112px!important}#bRotL{margin-right:14px}#bRotR{margin-left:14px}#bPlace{min-width:120px}
-  #bMenu{display:inline-flex}.menu{display:none;position:absolute;top:calc(100% - 2px);right:8px;flex-direction:column;align-items:stretch;gap:6px;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:8px;box-shadow:0 8px 28px rgba(80,40,50,.2);min-width:200px}
+  #bMenu{display:inline-flex;flex:none;align-items:center;justify-content:center;width:40px;height:36px;min-height:36px;padding:0;font-size:19px;line-height:1;border-radius:999px;box-shadow:0 2px 8px rgba(80,40,50,.1)}.menu{display:none;position:absolute;top:calc(100% - 2px);right:8px;flex-direction:column;align-items:stretch;gap:6px;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:8px;box-shadow:0 8px 28px rgba(80,40,50,.2);min-width:200px}
   .menu.open{display:flex}.top:has(.menu.open){z-index:6}.menu .btn,.menu .btn.ic{justify-content:flex-start;width:100%;font-size:16px;padding:0 14px;gap:6px}.menu .ml{display:inline}.menu .chip{box-shadow:none;justify-content:center}}
 .cur span{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);background:var(--pinkd);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px;white-space:nowrap}
 .nx{display:flex;flex-direction:column;gap:2px;opacity:.75}
@@ -142,7 +142,9 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
 .feat3 i{width:7px;height:7px;border-radius:50%;background:#fff;border:1px solid rgba(120,40,40,.5)}.feat3 i.on{background:#c8423a}
 #bCenter{position:fixed;right:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 124px);background:var(--paper);box-shadow:0 4px 14px rgba(80,40,50,.18);border-radius:50%}
 @media(min-width:900px){#bCenter{bottom:24px;right:16px}}
-@media(max-width:600px){#bCenter{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px)}}
+@media(max-width:420px){.top .chip{font-size:13px;padding:4px 8px;gap:4px}.top{gap:5px}}
+.top .sh{display:none}@media(max-width:370px){.top .lg{display:none}.top .sh{display:inline}.top .chip{padding:4px 7px}}
+@media(max-width:600px){.top{flex-wrap:nowrap}.top .chip{flex:none}#bCenter,#bMenu{box-sizing:border-box}#bCenter{position:static;flex:none;width:38px;height:36px;min-height:36px;font-size:19px;box-shadow:0 2px 8px rgba(80,40,50,.1);border:1px solid var(--line)}}
 .opt.on{border-color:var(--pink);background:light-dark(#fbe9ef,#3a2a3a)}
 .chk{display:flex;align-items:center;gap:10px;font-weight:500;font-size:16px;margin:4px 0 14px;min-height:44px;cursor:pointer}.chk input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--pink)}
 .pts3{background:rgba(251,246,238,.96);color:#b9506f;font:700 14px/1 "Zen Maru Gothic",sans-serif;padding:6px 10px;border-radius:12px;box-shadow:0 4px 12px rgba(80,40,50,.2)}
@@ -156,10 +158,11 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
 <div class="top" id="top" hidden>
   <span class="brand">Hanabira</span>
   <span class="chip" id="codeChip" hidden>Code <b id="codeTxt"></b><button id="bCopy" type="button">Link kopieren</button></span>
-  <button class="chip bt" id="bCamp" type="button" aria-label="Kampagnenblatt öffnen">Runde <b id="roundTxt">1</b> ›</button>
-  <span class="chip">Punkte <b id="score">0</b></span>
-  <span class="chip">Aufträge <b id="taskTxt">0/3</b></span>
+  <button class="chip bt" id="bCamp" type="button" aria-label="Kampagnenblatt öffnen"><span class="lg">Runde</span><span class="sh">Rd.</span> <b id="roundTxt">1</b> ›</button>
+  <span class="chip"><span class="lg">Punkte</span><span class="sh">Pkt.</span> <b id="score">0</b></span>
+  <span class="chip"><span class="lg">Aufträge</span><span class="sh">Auftr.</span> <b id="taskTxt">0/3</b></span>
   <span class="sp"></span>
+  <button class="btn ic" id="bCenter" type="button" hidden aria-label="Landschaft in die Mitte holen" title="Landschaft in die Mitte holen">⌖</button>
   <button class="btn ic" id="bMenu" type="button" aria-label="Menü" aria-expanded="false" aria-controls="menu">☰</button>
   <div class="menu" id="menu">
     <span class="chip" id="players"></span>
@@ -185,7 +188,6 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
 </div>
 
 <div id="toasts"></div>
-<button class="btn ic" id="bCenter" type="button" hidden aria-label="Landschaft in die Mitte holen" title="Landschaft in die Mitte holen">⌖</button>
 
 <div class="ov" id="lobby">
   <div class="card">

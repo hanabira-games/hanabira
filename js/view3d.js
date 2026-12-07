@@ -209,7 +209,7 @@ function init3d(T,HB,Art){
   const okRing=new T.InstancedMesh(new T.RingGeometry(.74,.8,6,1).rotateX(-Math.PI/2).rotateY(Math.PI/6),new T.MeshBasicMaterial({color:'#e2789a',transparent:true,opacity:.6,depthWrite:false}),600);okRing.count=0;scene.add(okRing);
   slotMesh.receiveShadow=true;slotMesh.count=0;scene.add(slotMesh);
   const boardG=new T.Group();scene.add(boardG);
-  const ring=new T.Mesh(new T.RingGeometry(.84,.95,6,1).rotateX(-Math.PI/2).rotateY(Math.PI/6),new T.MeshBasicMaterial({color:'#e2789a',transparent:true,opacity:.85,depthWrite:false}));ring.visible=false;scene.add(ring);
+  const ring=new T.Mesh(new T.RingGeometry(.935,.995,6,1).rotateX(-Math.PI/2).rotateY(Math.PI/6),new T.MeshBasicMaterial({color:'#e2789a',transparent:true,opacity:.8,depthWrite:false,depthTest:false}));ring.visible=false;ring.renderOrder=10;scene.add(ring);
   const ghost=new T.Group();scene.add(ghost);let ghostId=null,gAng=0;
   const badPlate=new T.Mesh(new T.CylinderGeometry(.92,.92,.02,6),new T.MeshBasicMaterial({color:'#c8423a',transparent:true,opacity:.35,depthWrite:false}));badPlate.visible=false;scene.add(badPlate);
   const markG=new T.SphereGeometry(.075,12,8),marks=[0,1,2,3,4,5].map(()=>{const m=new T.Mesh(markG,new T.MeshLambertMaterial({color:'#4f9a5c',emissive:'#222'}));m.visible=false;scene.add(m);return m});
@@ -249,7 +249,7 @@ function init3d(T,HB,Art){
       if(fresh&&!reduceM){g.position.y=.5;drops.push({g,t0:performance.now()})}}
     tgtMin=[mnx-3,mnz-3];tgtMax=[mxx+3,mxz+3];
     const last=HB.lastPlaced();
-    if(last){const[x,z]=hx(last.q,last.r);ring.position.set(x,TH+.004,z);ring.material.color.set(last.color);ring.visible=true}else ring.visible=false;
+    if(last){const[x,z]=hx(last.q,last.r);ring.position.set(x,TH+.02,z);ring.material.color.set(last.color);ring.visible=true}else ring.visible=false;
     clearLabels();
     for(const m of HB.markers()){const[x,z]=hx(m.q,m.r);
       if(m.type==='task'){const d=el('div','lb3 wish3',m.txt);if(Art.iconURL){const im=new Image();im.src=Art.iconURL(m.t);im.alt='';im.style.cssText='width:16px;height:16px;border-radius:50%;vertical-align:-4px;margin-right:4px';d.prepend(im)}d.style.borderColor=(Art.TASKCOL||Art.DARKER)[m.t];d.title=m.title;addLabel(d,x,TH+.55,z)}
