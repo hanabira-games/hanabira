@@ -405,6 +405,6 @@ function frame(){const t=SHOT?T0:Q.has('step')?T0+frames*.07:T0+clock.getElapsed
   sv.copy(SUN).multiplyScalar(300).add(camera.position).project(camera);const front=sv.z<1;rays.uniforms.sun.value.set(sv.x*.5+.5,sv.y*.5+.5);rays.uniforms.amt.value=front?(+Q.get('rays')||.5):0;
   renderer.setRenderTarget(sceneRT);renderer.render(scene,camera);renderer.setRenderTarget(null);composer.render();
   if(++frames===2){document.getElementById('load').classList.add('done');window.__ready=true}
-  if(!SHOT||frames<3)requestAnimationFrame(frame)}
+  if(!(SHOT||Q.has('step'))||frames<3)requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 window.__cover={scene,camera,renderer,frame};
