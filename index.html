@@ -31,8 +31,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Zen Maru Goth
 .cur{position:relative;width:92px;height:92px;flex:none}
 .cur canvas{width:92px;height:92px}
 .brk{display:none}
-/* Handy: Stapel groß in der Mitte, Drehknöpfe links und rechts, darunter Setzen, Herz und Zurück */
-@media(max-width:600px){.dock{flex-wrap:wrap;justify-content:center;row-gap:6px;width:max-content;max-width:calc(100vw - 16px);box-sizing:border-box}.dock .brk{display:block;flex-basis:100%;height:0}#bRotL,#bRotR{width:54px;height:54px;font-size:24px}.dock>.cur,.dock>.cur canvas{width:112px!important;height:112px!important}#bRotL{margin-right:14px}#bRotR{margin-left:14px}#bPlace{min-width:120px}}
+#leftT{position:absolute;top:-6px;right:-10px;bottom:auto;left:auto;transform:none;background:var(--paper);border:1px solid var(--line);color:var(--ink,#3a2f33);font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 7px;white-space:nowrap;box-shadow:0 2px 6px rgba(80,40,50,.12)}#leftT:empty{display:none}
+.acts{display:contents}.menu{display:contents}#bMenu{display:none}.ml{display:none}
+/* Handy: Stapel groß in der Mitte über dem Spielfeld, Drehknöpfe daneben; nur Setzen, Herz und Zurück auf einer Karte darunter. Oben ein Menü für Mitspieler, Einstellungen, Hilfe, Lobby */
+@media(max-width:600px){.dock{flex-wrap:wrap;justify-content:center;row-gap:10px;width:calc(100vw - 16px);box-sizing:border-box;background:none;border:none;box-shadow:none;padding:0}
+  .dock .acts{display:flex;flex-basis:100%;justify-content:center;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:8px 10px;box-shadow:0 8px 28px rgba(80,40,50,.18)}
+  #bRotL,#bRotR{width:54px;height:54px;font-size:24px;border-radius:50%;box-shadow:0 4px 14px rgba(80,40,50,.2)}.dock>.cur,.dock>.cur canvas{width:112px!important;height:112px!important}#bRotL{margin-right:14px}#bRotR{margin-left:14px}#bPlace{min-width:120px}
+  #bMenu{display:inline-flex;flex:none;align-items:center;justify-content:center;width:40px;height:36px;min-height:36px;padding:0;font-size:19px;line-height:1;border-radius:999px;box-shadow:0 2px 8px rgba(80,40,50,.1)}.menu{display:none;position:absolute;top:calc(100% - 2px);right:8px;flex-direction:column;align-items:stretch;gap:6px;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:8px;box-shadow:0 8px 28px rgba(80,40,50,.2);min-width:200px}
+  .menu.open{display:flex}.top:has(.menu.open){z-index:6}.menu .btn,.menu .btn.ic{justify-content:flex-start;width:100%;font-size:16px;padding:0 14px;gap:6px}.menu .ml{display:inline}.menu .chip{box-shadow:none;justify-content:center}}
 .cur span{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);background:var(--pinkd);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px;white-space:nowrap}
 .nx{display:flex;flex-direction:column;gap:2px;opacity:.75}
 .nx canvas{width:40px;height:40px}
@@ -136,7 +142,9 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
 .feat3 i{width:7px;height:7px;border-radius:50%;background:#fff;border:1px solid rgba(120,40,40,.5)}.feat3 i.on{background:#c8423a}
 #bCenter{position:fixed;right:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 124px);background:var(--paper);box-shadow:0 4px 14px rgba(80,40,50,.18);border-radius:50%}
 @media(min-width:900px){#bCenter{bottom:24px;right:16px}}
-@media(max-width:600px){#bCenter{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 196px)}}
+@media(max-width:420px){.top .chip{font-size:13px;padding:4px 8px;gap:4px}.top{gap:5px}}
+.top .sh{display:none}@media(max-width:370px){.top .lg{display:none}.top .sh{display:inline}.top .chip{padding:4px 7px}}
+@media(max-width:600px){.top{flex-wrap:nowrap}.top .chip{flex:none}#bCenter,#bMenu{box-sizing:border-box}#bCenter{position:static;flex:none;width:38px;height:36px;min-height:36px;font-size:19px;box-shadow:0 2px 8px rgba(80,40,50,.1);border:1px solid var(--line)}}
 .opt.on{border-color:var(--pink);background:light-dark(#fbe9ef,#3a2a3a)}
 .chk{display:flex;align-items:center;gap:10px;font-weight:500;font-size:16px;margin:4px 0 14px;min-height:44px;cursor:pointer}.chk input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--pink)}
 .pts3{background:rgba(251,246,238,.96);color:#b9506f;font:700 14px/1 "Zen Maru Gothic",sans-serif;padding:6px 10px;border-radius:12px;box-shadow:0 4px 12px rgba(80,40,50,.2)}
@@ -150,32 +158,36 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
 <div class="top" id="top" hidden>
   <span class="brand">Hanabira</span>
   <span class="chip" id="codeChip" hidden>Code <b id="codeTxt"></b><button id="bCopy" type="button">Link kopieren</button></span>
-  <button class="chip bt" id="bCamp" type="button" aria-label="Kampagnenblatt öffnen">Runde <b id="roundTxt">1</b> ›</button>
-  <span class="chip">Punkte <b id="score">0</b></span>
-  <span class="chip">Aufträge <b id="taskTxt">0/3</b></span>
-  <span class="chip" id="players"></span>
+  <button class="chip bt" id="bCamp" type="button" aria-label="Kampagnenblatt öffnen"><span class="lg">Runde</span><span class="sh">Rd.</span> <b id="roundTxt">1</b> ›</button>
+  <span class="chip"><span class="lg">Punkte</span><span class="sh">Pkt.</span> <b id="score">0</b></span>
+  <span class="chip"><span class="lg">Aufträge</span><span class="sh">Auftr.</span> <b id="taskTxt">0/3</b></span>
   <span class="sp"></span>
-  <button class="btn ic" id="bSet" type="button" aria-label="Einstellungen" title="Einstellungen">⚙</button>
-  <button class="btn ic" id="bHelp" type="button" aria-label="Spielregeln">?</button>
-  <button class="btn" id="bLeave" type="button" aria-label="Zur Lobby">Lobby</button>
+  <button class="btn ic" id="bCenter" type="button" hidden aria-label="Landschaft in die Mitte holen" title="Landschaft in die Mitte holen">⌖</button>
+  <button class="btn ic" id="bMenu" type="button" aria-label="Menü" aria-expanded="false" aria-controls="menu">☰</button>
+  <div class="menu" id="menu">
+    <span class="chip" id="players"></span>
+    <button class="btn ic" id="bSet" type="button" aria-label="Einstellungen" title="Einstellungen">⚙<span class="ml"> Einstellungen</span></button>
+    <button class="btn ic" id="bHelp" type="button" aria-label="Spielregeln">?<span class="ml"> Spielregeln</span></button>
+    <button class="btn" id="bLeave" type="button" aria-label="Zur Lobby">Lobby</button>
+  </div>
 </div>
 
 <div class="dock" id="dock" hidden>
   <div id="taskCard" hidden><img id="taskIc" alt=""><div><b id="taskH"></b><span id="taskS"></span></div></div>
   <button class="btn ic" id="bRotL" type="button" aria-label="Nach links drehen">⟲</button>
-  <div class="cur"><canvas id="curCv" width="184" height="184"></canvas><canvas id="cur3"></canvas><span id="left">noch 40</span></div>
+  <div class="cur"><canvas id="curCv" width="184" height="184"></canvas><canvas id="cur3"></canvas><span id="left">noch 40</span><span id="leftT" title="Übrige Auftragsplättchen"></span></div>
   <button class="btn ic" id="bRotR" type="button" aria-label="Nach rechts drehen">⟳</button>
-  <span class="brk"></span>
+  <div class="acts">
   <button class="btn pri" id="bPlace" type="button" disabled>Setzen</button>
   <button class="btn" id="bHerz" type="button" hidden title="Rotes Herz auf das zuletzt gelegte Plättchen legen">♥ <span id="herzN">1</span></button>
   <button class="btn ic" id="bUndo" type="button" hidden aria-label="Letzten Zug zurücknehmen" title="Letzten Zug zurücknehmen">↶</button>
   <button class="btn" id="bDiscard" type="button" hidden>Ablegen</button>
   <button class="btn kura" id="bKura" type="button" hidden title="Kura-Speicher"><canvas id="kuraCv" width="72" height="72"></canvas><span id="kuraTxt">Speicher</span></button>
   <button class="btn pri" id="bEndOpen" type="button" hidden>Rundenende</button>
+  </div>
 </div>
 
 <div id="toasts"></div>
-<button class="btn ic" id="bCenter" type="button" hidden aria-label="Landschaft in die Mitte holen" title="Landschaft in die Mitte holen">⌖</button>
 
 <div class="ov" id="lobby">
   <div class="card">
@@ -601,7 +613,7 @@ function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)re
 function refresh(){
   board=makeBoard(G.placed);slots=slotsOf(board);reg=regions(board);
   const cid=curId(G),cur=cid==null?null:getTile(cid);canMove=!cur||anyMove(board,cur);
-  $('score').textContent=G.score;$('roundTxt').textContent=G.camp.round;$('left').textContent=G.done?'leer':'noch '+Math.max(0,G.lOrder.length-G.li);
+  $('score').textContent=G.score;$('roundTxt').textContent=G.camp.round;$('left').textContent=G.done?'leer':'noch '+Math.max(0,G.lOrder.length-G.li);{const nt=Math.max(0,G.tOrder.length-G.ti);$('leftT').textContent=G.done?'':'Aufträge '+nt}
   $('taskTxt').textContent=openTasks(G)+'/'+(G.mods.maxOpen||3);
   miniTile($('curCv'),cur,rot);
   try{const w=cur&&cur.wish,tc=$('taskCard');tc.hidden=!w;if(w){tc.style.borderColor=HBArt.TASKCOL[w.t];$('taskIc').src=HBArt.iconURL(w.t,76);$('taskH').textContent='Auftrag: '+NAME[w.t]+' · genau '+w.n;
@@ -888,6 +900,7 @@ function renderSettings(){const cur=document.body.dataset.view||'2d';
   $('setPetals').checked=!!settings.petals}
 for(const b of $('viewOpts').children)b.onclick=()=>{settings.view=b.dataset.view;settings.anim=b.dataset.anim==='1';saveSettings();applyView();if(activeView&&activeView.invalidate)activeView.invalidate()};
 $('setPetals').onchange=e=>{settings.petals=e.target.checked;saveSettings()};
+{const mn=$('menu'),mb=$('bMenu'),close=()=>{mn.classList.remove('open');mb.setAttribute('aria-expanded','false')};mb.onclick=e=>{e.stopPropagation();const o=mn.classList.toggle('open');mb.setAttribute('aria-expanded',String(o))};mn.addEventListener('click',e=>{if(e.target.closest('button'))close()});document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&e.target!==mb)close()})}
 $('bSet').onclick=()=>{renderSettings();$('settings').hidden=false};$('bSetX').onclick=()=>{$('settings').hidden=true};
 addEventListener('hb-view',applyView);
 $('bCenter').onclick=()=>{if(activeView)activeView.reset()};
