@@ -322,7 +322,7 @@ function newCampaign(){return{round:1,total:0,history:[],prog:{},petals:0,unlock
 const TT=['S','R','D','P','W'];
 function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function newRound(code,camp,players,host,rev){
-  const mods={...modsOf(camp),lin:true,cross:2},seed=hs(code+Date.now()+Math.random())%1e9,r=rng(seed+7);
+  const mods={...modsOf(camp),lin:true,cross:2,mono:true},seed=hs(code+Date.now()+Math.random())%1e9,r=rng(seed+7);
   let L=[...Array(48).keys()];if(mods.truhe2)L.push(2000,2001,2002,2003,2004);
   L=shuffle(L,r).slice(3);// Sonderplättchen kommen erst nach dem Aussortieren dazu
   for(let i=0;i<mods.hearts;i++)L.push(3000+i);if(mods.drache)L.push(4000);if(mods.matsuri)L.push(5000);if(mods.steg)L.push(5001);if(mods.moench)L.push(5002);
@@ -374,6 +374,9 @@ function genTile(seed,id,mods){
     }
     if(id>=3000&&id<4000)feat='heart';if(id===4000)feat='drache';
   }
+  if(mods.mono&&id>=0&&id<48){// Grundspiel: nur je ein reines Plättchen für Kirschhain, Reisfeld und Dorf, keins aus reinem Zengarten
+    const M={3:'S',19:'R',35:'D'}[id];if(M){e.fill(M);flag=null}
+    else if(e.every(v=>v===e[0])){const o=['S','R','D','Z'].filter(v=>v!==e[0]),b=o[Math.floor(r()*o.length)],n=1+Math.floor(r()*3);for(let i=0;i<n;i++)e[i]=b}}
   const k=Math.floor(r()*6);e=e.map((_,i)=>e[(i+k)%6]);
   return{id,e,feat,wish,flag};
 }
@@ -493,7 +496,7 @@ function clean(d,deep){ // geteilte und geladene Daten sind nicht vertrauenswür
     hearts:arr(c.hearts).slice(0,10).map(dd)};
   if(camp.unlocked.some(x=>x.id==='truhe1')&&!camp.ach.some(x=>x.id==='herz6'))camp.ach.push({id:'herz6',round:camp.round,date:today()});
   const dm=d.mods&&typeof d.mods==='object'?d.mods:modsOf(camp),mods={hearts:num(dm.hearts),maxOpen:Math.min(4,Math.max(3,num(dm.maxOpen)||3))};
-  for(const b of MODB)mods[b]=!!dm[b];mods.lin=!!dm.lin;mods.cross=dm.cross===2?2:!!dm.cross;mods.dbl=arr(dm.dbl).filter(t=>TT.includes(t));
+  for(const b of MODB)mods[b]=!!dm[b];mods.lin=!!dm.lin;mods.cross=dm.cross===2?2:!!dm.cross;mods.mono=!!dm.mono;mods.dbl=arr(dm.dbl).filter(t=>TT.includes(t));
   const players={};if(d.players&&typeof d.players==='object')for(const[k,v]of Object.entries(d.players).slice(0,16))players[str(k)]={name:str(v&&v.name,16)||'Gast',c:num(v&&v.c)};
   const bonus=nmap(d.bonus,['shrine','pagode','teehaus']),marks={};if(d.marks&&typeof d.marks==='object')for(const[k,v]of Object.entries(d.marks))marks[num(k)]=Math.min(7,Math.max(4,num(v)));
   return{v:4,code:str(d.code,5),host:str(d.host),seed:num(d.seed),n:num(d.n),lOrder:arr(d.lOrder).slice(0,80).map(num),li:num(d.li),tOrder:arr(d.tOrder).slice(0,40).map(num),ti:num(d.ti),marks,cont:!!d.cont,store:d.store==null?null:num(d.store),prev:!deep&&d.prev?clean(d.prev,1):null,prevBy:str(d.prevBy),useStore:!!d.useStore,dbl:arr(d.dbl).map(num),
