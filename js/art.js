@@ -95,7 +95,7 @@ function special(g,ft,k,ang){const col={hanami:'#e2789a',ernte:'#e3ad3c',burg:'#
       g.strokeStyle='#40485c';g.lineWidth=1.3*k;g.beginPath();g.moveTo(p[0],p[1]-h-2.6*k);g.lineTo(q[0],q[1]-h-2.6*k);g.stroke();
       if(j===gj){const gx=(p[0]+q[0])/2,gy=(p[1]+q[1])/2;g.fillStyle='#a19d97';g.fillRect(gx-4*k,gy-5*k,8*k,5*k);g.fillStyle='#6b4a3f';g.fillRect(gx-2.4*k,gy-4.6*k,4.8*k,4.6*k);g.fillStyle='#f6efe2';g.fillRect(gx-4*k,gy-9*k,8*k,4*k);
         g.fillStyle='#40485c';g.beginPath();g.moveTo(gx-6*k,gy-8.5*k);g.lineTo(gx,gy-12*k);g.lineTo(gx+6*k,gy-8.5*k);g.closePath();g.fill()}};
-    const tower=v=>{g.fillStyle='#a19d97';g.fillRect(v[0]-3*k,v[1]-6*k,6*k,6*k);g.fillStyle='#f6efe2';g.fillRect(v[0]-2.4*k,v[1]-10*k,4.8*k,4*k);g.fillStyle='#2f2a2e';g.fillRect(v[0]-.8*k,v[1]-8.8*k,1.6*k,1.4*k);
+    const tower=v=>{g.fillStyle='#a19d97';g.fillRect(v[0]-3.4*k,v[1]-6*k,6.8*k,8.6*k);g.strokeStyle='rgba(70,60,55,.35)';g.lineWidth=.5*k;g.strokeRect(v[0]-3.4*k,v[1]-6*k,6.8*k,8.6*k);g.fillStyle='#f6efe2';g.fillRect(v[0]-2.4*k,v[1]-10*k,4.8*k,4*k);g.fillStyle='#2f2a2e';g.fillRect(v[0]-.8*k,v[1]-8.8*k,1.6*k,1.4*k);
       g.fillStyle='#40485c';g.beginPath();g.moveTo(v[0]-4.2*k,v[1]-9.6*k);g.lineTo(v[0],v[1]-13*k);g.lineTo(v[0]+4.2*k,v[1]-9.6*k);g.closePath();g.fill()};
     for(const j of[4,5,3,0])wall(j);for(const j of[4,5,0,3])tower(V[j]);
     const hr=rng(hs('burgstadt'));for(const[x,y]of[[-15,-11],[14,-12],[-17,5],[17,4]])house(g,x*k,y*k,k*.72,hr);
