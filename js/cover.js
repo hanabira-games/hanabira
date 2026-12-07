@@ -358,6 +358,18 @@ let flies;{const n=90,p=new Float32Array(n*3),s=new Float32Array(n),r=rng(8);for
 const camera=new THREE.PerspectiveCamera(27,1,1,900);
 const CAMS={1:{p:[32,11.5,12],t:[0,3.4,.3]},2:{p:[7.5,3.4,13.2],t:[.6,1.5,2.4]},3:{p:[-17,7,20],t:[0,.6,.5]},4:{p:[19,13,30],t:[0,-2.2,0]}},CAM=CAMS[Q.get('cam')||1]||CAMS[1];if(Q.get('cp'))CAM.p=Q.get('cp').split(',').map(Number);if(Q.get('ct'))CAM.t=Q.get('ct').split(',').map(Number);
 const camT=new V3(...CAM.t),camP=new V3(...CAM.p);
+/* Kamera frei drehen (ziehen) und zoomen (Mausrad, zwei Finger); ohne Eingabe wiegt sie sich leicht */
+const orb={az:0,el:0,d:1,taz:0,tel:0,td:1,last:-1e9};{const o=camP.clone().sub(camT);orb.d=orb.td=o.length();orb.az=orb.taz=Math.atan2(o.x,o.z);orb.el=orb.tel=Math.asin(o.y/orb.d)}
+{const cv=renderer.domElement,pts=new Map();let pinch=0;cv.style.touchAction='none';cv.style.cursor='grab';
+  const zoom=f=>{orb.td=clamp(orb.td*f,7,75);orb.last=performance.now()};
+  cv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);try{cv.setPointerCapture(e.pointerId)}catch(_){}cv.style.cursor='grabbing';pinch=0});
+  cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;orb.last=performance.now();
+    if(pts.size===1){orb.taz-=dx*.006;orb.tel=clamp(orb.tel+dy*.004,.08,1.25)}
+    else if(pts.size===2){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom(pinch/d);pinch=d}});
+  const up=e=>{pts.delete(e.pointerId);pinch=0;if(!pts.size)cv.style.cursor='grab'};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.0012))},{passive:false});
+  addEventListener('keydown',e=>{const k=e.key;if(k==='ArrowLeft')orb.taz-=.12;else if(k==='ArrowRight')orb.taz+=.12;else if(k==='ArrowUp')orb.tel=clamp(orb.tel+.06,.08,1.25);else if(k==='ArrowDown')orb.tel=clamp(orb.tel-.06,.08,1.25);else if(k==='+'||k==='=')zoom(.88);else if(k==='-')zoom(1.14);else return;orb.last=performance.now()})}
+window.__orb=orb;
 
 /* ---------- Nachbearbeitung ---------- */
 let sceneRT,composer,dof,rays,bloom,grade;const fsVert=`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
@@ -398,8 +410,9 @@ if(Q.has('title'))document.getElementById('title').hidden=false;
 
 const clock=new THREE.Clock(),T0=+Q.get('t')||0,sv=new V3();let frames=0;
 function frame(){const t=SHOT?T0:Q.has('step')?T0+frames*.07:T0+clock.getElapsedTime();uTime.value=t;water.material.uniforms.time.value=t*.35;
-  const a=SHOT?0:Math.sin(t*.07)*.07,ca=Math.cos(a),sa=Math.sin(a);camera.position.set(camP.x*ca-camP.z*sa,camP.y+(SHOT?0:Math.sin(t*.11)*.25),camP.x*sa+camP.z*ca);camera.lookAt(camT);
-  const fd=camera.position.distanceTo(new V3(1.2,1,3.4));dof.uniforms.focus.value=fd;dof.uniforms.range.value=fd*.5;dof.uniforms.near.value=camera.near;dof.uniforms.far.value=camera.far;
+  orb.az+=(orb.taz-orb.az)*.14;orb.el+=(orb.tel-orb.el)*.14;orb.d+=(orb.td-orb.d)*.14;const idle=SHOT?0:sstep(1500,5000,performance.now()-orb.last),a=orb.az+Math.sin(t*.07)*.07*idle,el=orb.el+Math.sin(t*.11)*.008*idle,ce=Math.cos(el);
+  camera.position.set(camT.x+Math.sin(a)*ce*orb.d,camT.y+Math.sin(el)*orb.d,camT.z+Math.cos(a)*ce*orb.d);{const cx=camera.position.x,cz=camera.position.z;if(hexD(cx,cz)>-1.5)camera.position.y=Math.max(camera.position.y,Math.max(height(cx,cz),WL)+1.1)}camera.lookAt(camT);
+  const fd=Math.max(4,camera.position.distanceTo(camT)-1);dof.uniforms.focus.value=fd;dof.uniforms.range.value=fd*.5;dof.uniforms.near.value=camera.near;dof.uniforms.far.value=camera.far;
   for(const b of birds){const g=b.isl;g.position.y=g.userData.y+Math.sin(t*.25+g.userData.ph)*.6}if(!SHOT)birds.fl.position.set(((t*.9)%90)-20,0,((t*.5)%50)-10);
   smoke.forEach(s=>{const k=(s.userData.o+t*.045)%1;s.position.set(SMK.x+k*k*2.2+Math.sin(k*9+s.userData.o*20)*.12,SMK.y+k*3.6,SMK.z+k*.9+s.userData.x);const sc=.35+k*1.9;s.scale.set(sc,sc,1);s.material.opacity=.34*Math.sin(Math.min(1,k*5)*1.57)*(1-k)});
   sv.copy(SUN).multiplyScalar(300).add(camera.position).project(camera);const front=sv.z<1;rays.uniforms.sun.value.set(sv.x*.5+.5,sv.y*.5+.5);rays.uniforms.amt.value=front?(+Q.get('rays')||.5):0;
