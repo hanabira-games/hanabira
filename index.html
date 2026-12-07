@@ -203,6 +203,7 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
     </div>
     <p class="small" id="viewNote" hidden></p>
     <label class="chk"><input type="checkbox" id="setPetals"> Fallende Blütenblätter</label>
+    <label class="chk"><input type="checkbox" id="setAnim"> Belebte Landschaft in 3D (Wind, Tiere, Dorfbewohner)</label>
     <div class="row"><button class="btn pri" id="bSetX" type="button">Fertig</button></div>
   </div>
 </div>
@@ -884,9 +885,10 @@ function renderSettings(){const cur=document.body.dataset.view||'2d';
   for(const b of $('viewOpts').children){const on=b.dataset.view===cur;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
   const failed=views['3d']===null,loading=!(window.HBViews&&HBViews['3d']);$('viewNote').hidden=!(failed||(loading&&settings.view==='3d'));
   $('viewNote').textContent=failed?'3D wird von diesem Gerät oder Browser nicht unterstützt. Die flache Ansicht bleibt aktiv.':'Die 3D-Ansicht lädt noch …';
-  $('setPetals').checked=!!settings.petals}
+  $('setPetals').checked=!!settings.petals;$('setAnim').checked=settings.anim!==false}
 for(const b of $('viewOpts').children)b.onclick=()=>{settings.view=b.dataset.view;saveSettings();applyView()};
 $('setPetals').onchange=e=>{settings.petals=e.target.checked;saveSettings()};
+$('setAnim').onchange=e=>{settings.anim=e.target.checked;saveSettings()};
 $('bSet').onclick=()=>{renderSettings();$('settings').hidden=false};$('bSetX').onclick=()=>{$('settings').hidden=true};
 addEventListener('hb-view',applyView);
 $('bCenter').onclick=()=>{if(activeView)activeView.reset()};
