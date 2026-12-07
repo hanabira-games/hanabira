@@ -448,9 +448,9 @@ const edgeOf=(p,i)=>p.tile.e[(i+p.rot)%6];
 /* ---------- Spielregeln (rein, deterministisch) ---------- */
 function makeBoard(placed){const m=new Map();for(const[q,r,id,rot,by]of placed)m.set(key(q,r),{q,r,tile:getTile(id),rot,by});return m}
 // Fluss und Pfad teilen ein Plättchen in Abschnitte: gleiche Landschaft auf verschiedenen Seiten gehört zu verschiedenen Gebieten.
-// Ausnahme: Reisfeld-Steg und Dorftor führen den Pfad unter der Landschaft durch, dort trennt nur der Fluss.
+// Ausnahmen: Kreuzungsplättchen mit Brücke (Fluss und Pfad) trennen gar nicht; Reisfeld-Steg und Dorftor führen den Pfad unter der Landschaft durch.
 const grpMemo=new WeakMap();
-function grpOf(tile){let g=grpMemo.get(tile);if(g)return g;const e=tile.e,cut=j=>e[j]==='W'||(e[j]==='P'&&tile.feat!=='steg'&&tile.feat!=='dorftor');
+function grpOf(tile){let g=grpMemo.get(tile);if(g)return g;const e=tile.e,brk=e.includes('W')&&e.includes('P'),cut=j=>!brk&&(e[j]==='W'||(e[j]==='P'&&tile.feat!=='steg'&&tile.feat!=='dorftor'));
   const cuts=[0,1,2,3,4,5].filter(cut);g=[0,0,0,0,0,0];
   if(cuts.length>=2){let s=0,j0=cuts[0];for(let k=1;k<=6;k++){const j=(j0+k)%6;if(cut(j)){if(k<6)s++;continue}g[j]=s%cuts.length}}
   for(let j=0;j<6;j++)if(e[j]==='W'||e[j]==='P')g[j]=0;
