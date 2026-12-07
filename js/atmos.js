@@ -94,7 +94,9 @@ function height(x,z){const t=tileAt(x,z),b=baseH(x,z);if(!t)return b;const lx=x-
   return h}
 function normalAt(x,z,e=.07){return new V3(height(x-e,z)-height(x+e,z),2*e,height(x,z-e)-height(x,z+e)).normalize()}
 /* Probebrett: Mitte und sechs Nachbarn, alle Kanten passen zusammen */
-if(!GAME){const C=['W','D','D','W','S','S'],s=['D','D','R','S','S','Z'],out=[['W','D','Z'],['D','D','R'],['R','R','R'],['W','S','R'],['S','S','S'],['Z','Z','S']];
+/* ?tile=SSDDWW zeigt ein einzelnes Plättchen (Kanten im Uhrzeigersinn ab rechts), z. B. für Vorschaubilder */
+if(!GAME&&Q.get('tile')){const t=addTile(0,0,Q.get('tile').toUpperCase().padEnd(6,'S').slice(0,6).split(''),+Q.get('id')||7);t.feat=Q.get('feat')||null;t.flag=Q.get('flag')||null;t.late=true}
+else if(!GAME){const C=['W','D','D','W','S','S'],s=['D','D','R','S','S','Z'],out=[['W','D','Z'],['D','D','R'],['R','R','R'],['W','S','R'],['S','S','S'],['Z','Z','S']];
   addTile(0,0,C,1);for(let i=0;i<6;i++){const e=[];e[(i+3)%6]=C[i];e[(i+2)%6]=s[i];e[(i+4)%6]=s[(i+5)%6];e[i]=out[i][0];e[(i+1)%6]=out[i][1];e[(i+5)%6]=out[i][2];addTile(NB[i][0],NB[i][1],e,2+i)}
   if(Q.get('n')){const n=+Q.get('n'),r=rng(5),L='SSRDDZ';let k=20;const cand=[];for(let q=-5;q<=5;q++)for(let rr=-5;rr<=5;rr++)if(Math.abs(q+rr)<=5)cand.push([q,rr]);const hd=c=>Math.max(Math.abs(c[0]),Math.abs(c[1]),Math.abs(c[0]+c[1]));cand.sort((a,b)=>hd(a)-hd(b));for(const[q,rr]of cand)if(TILES.size<n&&!TILES.has(key(q,rr))){const e=[];for(let i=0;i<6;i++){const nb=TILES.get(key(q+NB[i][0],rr+NB[i][1]));e[i]=nb?(nb.e[(i+3)%6]==='W'?'W':nb.e[(i+3)%6]):L[Math.floor(r()*6)]}addTile(q,rr,e,k++)}}
   for(const t of TILES.values())pads(t)}
@@ -580,7 +582,7 @@ let shDirty=4,shX=1e9,shZ=1e9,shS=0,slow=0,fast=0;renderer.info.autoReset=false;
 const clock=new THREE.Clock(),T0=+Q.get('t')||0,sv=new V3(),cp=new V3();let frames=0,built=0,fpsT=performance.now(),fpsN=0,ready=false;
 const queue=[...TILES.values()].sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z));let building=false,qTotal=queue.length,qDone=0,gkey='-',firstSync=true;if(queue.length)BR=Math.max(...queue.map(t=>Math.hypot(t.x,t.z)))+R;
 function loadMsg(txt){const l=$('load');if(txt){l.style.display='';l.classList.remove('done');l.textContent=txt}else if(!l.classList.contains('done')){l.classList.add('done');setTimeout(()=>{if(l.classList.contains('done'))l.style.display='none'},1500)}}
-function step(){if(queue.length){const t=queue.shift();qDone++;if(TILES.get(key(t.q,t.r))===t){buildTile(t);t.built=true}if(qTotal>1)loadMsg(`Die Landschaft erblüht … ${qDone} von ${qTotal}`);shDirty=2;setTimeout(step,0)}
+function step(){if(queue.length){const t=queue.shift();qDone++;if(TILES.get(key(t.q,t.r))===t){if(t.late){t.late=false;plan(t);pads(t)}buildTile(t);t.built=true}if(qTotal>1)loadMsg(`Die Landschaft erblüht … ${qDone} von ${qTotal}`);shDirty=2;setTimeout(step,0)}
   else{building=false;qTotal=qDone=0;if(!GAME)finalize();else if(tileObjs.filter(o=>o.tmp.length).length>3){finalize(tileObjs[tileObjs.length-1]);if(BATCH.length>45)compact()}syncWater();shDirty=4;ready=true;loadMsg('')}}
 function kick(){if(!building){building=true;setTimeout(step,GAME?0:30)}}
 /* Spielstand abgleichen: neue Plättchen bauen, zurückgenommene entfernen; bei einer neuen Runde alles neu */
