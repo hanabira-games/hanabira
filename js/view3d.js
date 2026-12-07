@@ -40,7 +40,7 @@ function init3d(T,HB,Art){
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));g.setAttribute('color',new T.BufferAttribute(col,3));return g}
   const PINK=['#f7c9d6','#f1a7bf','#ec8fae','#fbe2ea','#f4b8ca'].map(C),ROOF=['#4b5368','#5a5f74','#40485c'].map(C);
   const cl={trunk:C('#6b4a3f'),wall:C('#f6efe2'),wood:C('#6b4a3f'),thatch:C('#9a7650'),red:C('#c8423a'),black:C('#2f2a2e'),stone:C('#a19d97'),stoneD:C('#8b8a86'),moss:C('#7f9a55'),light:C('#ffd877'),gravel:C('#e4dccb'),blue:C('#3f5a8a'),lamp:C('#e0533f'),tea:C('#7a5a3a'),white:C('#fff6f8'),pstone:C('#ece5d3'),bush:['#8fb86a','#a5c77a','#7aa65c'].map(C),reed:C('#5f8a4a'),lily:C('#5f9a4e'),koi:C('#ee8a3c'),pine:C('#4f7a4a'),gold:C('#d9a23a'),skin:C('#f0d2b0'),straw:C('#d8bd7a'),pinkc:C('#e2789a'),dark:C('#3a3f52'),rice:C('#7fa046'),riceD:C('#6a8f3a'),grain:C('#e6cf7a')};
-  const HERO=new Set(['shrine','pagode','teehaus','matsuri','steg','hanami','ernte','burg','pilger','boot','moench','bridge','burgstadt']),i3=v=>Math.round(v*100)%2;
+  const HERO=new Set(['shrine','pagode','teehaus','matsuri','steg','hanami','ernte','burg','pilger','boot','moench','bridge','burgstadt','hirsch']),i3=v=>Math.round(v*100)%2;
   function props(parts,o){const r=rng(hs(o.s||o.t)),x=o.x,z=o.y,y=TH+(o.dy||0);
     if(o.t==='bush'){const n=2+Math.floor(r()*2);for(let i=0;i<n;i++){const rr=.035+r()*.03;parts.push([G3.blob,r()<.3?PINK[Math.floor(r()*5)]:cl.bush[Math.floor(r()*3)],mat(x+(r()-.5)*.07,y+rr*.6,z+(r()-.5)*.07,rr,rr*.8,rr,r()*3,r()*3)])}return}
     if(o.t==='tuft'){for(let i=0;i<4;i++)parts.push([G3.pyr,cl.bush[i%3],mat(x+(r()-.5)*.04,y,z+(r()-.5)*.04,.012,.04+r()*.03,.012,r()*3,(r()-.5)*.6,(r()-.5)*.6)]);if(r()<.5)parts.push([G3.blob,r()<.5?cl.white:PINK[1],mat(x+(r()-.5)*.05,y+.03,z+(r()-.5)*.05,.011,.011,.011)]);return}
@@ -121,8 +121,13 @@ function init3d(T,HB,Art){
         for(const[sx,sz]of[[-.26,.2],[-.17,.24],[-.21,.15]]){B(G3.pyr,cl.grain,sx,0,sz,.07,.13,.07);B(G3.box,cl.wood,sx,.075,sz,.03,.008,.03)}
         B(G3.box,cl.wood,.2,.035,.2,.16,.012,.1);for(const sz of[.145,.255])B(G3.disc,cl.tea,.2,.035,sz,.035,.012,.035,0,Math.PI/2);B(G3.box,cl.grain,.2,.047,.2,.13,.045,.08);B(G3.box,cl.wood,.31,.04,.2,.1,.008,.008);
         B(G3.cyl,cl.wood,.05,0,.22,.01,.17,.01);B(G3.box,cl.wood,.05,.11,.22,.14,.01,.01);B(G3.box,cl.blue,.05,.07,.22,.05,.05,.02);B(G3.ball,cl.skin,.05,.15,.22,.02,.02,.02);B(G3.pyr,cl.straw,.05,.162,.22,.075,.028,.075);sign(C('#e3ad3c'))}
+      else if(o.t==='hirsch'){// Sika-Hirsch, schaut zur Waldkante (lokal +z)
+        const fur=C('#a8673f'),sp=cl.white,ant=C('#d8c7a8');for(const[lx,lz]of[[-.035,-.06],[.035,-.06],[-.035,.06],[.035,.06]])B(G3.cyl,cl.wood,lx,0,lz,.016,.1,.016);
+        B(G3.blob,fur,0,.12,0,.09,.065,.17);for(const[lx,lz]of[[-.04,-.03],[.04,0],[-.035,.04],[.04,.06],[0,-.06]])B(G3.ball,sp,lx,.15,lz,.012,.012,.012);B(G3.ball,sp,0,.13,-.085,.025,.03,.012);
+        B(G3.box,fur,0,.18,.09,.04,.1,.04,0,-.5);B(G3.blob,fur,0,.25,.13,.045,.04,.07);B(G3.ball,cl.black,0,.245,.18,.012,.012,.012);
+        for(const sd of[-1,1]){B(G3.cyl,ant,sd*.02,.27,.12,.006,.09,.006,0,0,sd*.35);B(G3.cyl,ant,sd*.045,.33,.12,.005,.05,.005,0,.4,sd*.9);B(G3.box,fur,sd*.045,.26,.12,.03,.012,.018)}}
       else if(o.t==='burgstadt'){// Burgstadt: Steinmauer mit Ecktürmen und Tor, Stadthäuser, Burg mit 3 Stockwerken
-        const Ap=.6,SL=2*Ap/Math.sqrt(3);B(G3.disc,cl.gravel,0,-.004,0,1.18,.006,1.18);
+        const Ap=.6,SL=2*Ap/Math.sqrt(3);
         for(let i=0;i<6;i++){const f=i*Math.PI/3,sf=Math.sin(f),cf=Math.cos(f),gate=i===0,seg=(c,lx,len)=>B(G3.box,c[0],Ap*sf+lx*cf,c[1],Ap*cf-lx*sf,len,c[2],c[3],f);
           for(const[lx,len]of gate?[[-SL*.33,SL*.34],[SL*.33,SL*.34]]:[[0,SL]]){seg([cl.stone,0,.06,.07],lx,len);seg([cl.wall,.06,.045,.03],lx,len);seg([cl.dark,.105,.014,.05],lx,len)}
           if(gate){B(G3.box,cl.stone,Ap*sf+.1*cf,0,Ap*cf-.1*sf,.05,.07,.09,f);B(G3.box,cl.stone,Ap*sf-.1*cf,0,Ap*cf+.1*sf,.05,.07,.09,f);B(G3.box,cl.wood,Ap*sf,.07,Ap*cf,.26,.06,.08,f);B(G3.box,cl.dark,Ap*sf,.13,Ap*cf,.3,.012,.12,f);B(G3.gable,cl.dark,Ap*sf,.14,Ap*cf,.11,.05,.3,f+Math.PI/2)}
