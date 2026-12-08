@@ -52,11 +52,10 @@ function hokora(g,x,y,k){
 // Aussichtshügel: grasiger Hügel mit kleinem Pavillon und Steinlaterne
 function huegel(g,k){// echter Hügel: Kuppe mit Licht von links oben, Schatten nach rechts unten, Weg in Serpentinen nach oben
   const top=-15*k,by=8*k,W=36*k,dome=()=>{g.beginPath();g.moveTo(-W,by);g.bezierCurveTo(-W*.75,by-6*k,-W*.45,top,0,top);g.bezierCurveTo(W*.45,top,W*.75,by-6*k,W,by);g.ellipse(0,by,W,9*k,0,0,Math.PI,false);g.closePath()};
-  g.fillStyle='rgba(60,70,40,.28)';g.beginPath();g.ellipse(8*k,by+4*k,W*1.02,11*k,0,0,7);g.fill();
-  dome();const gr=g.createLinearGradient(-W*.6,top,W*.7,by+8*k);gr.addColorStop(0,'#d3eba4');gr.addColorStop(.45,'#a9d07a');gr.addColorStop(1,'#6f9a4c');g.fillStyle=gr;g.fill();
-  g.save();dome();g.clip();g.fillStyle='rgba(60,90,40,.25)';g.beginPath();g.ellipse(W*.55,by,W*.6,20*k,-.3,0,7);g.fill();
-  g.fillStyle='rgba(255,255,230,.35)';g.beginPath();g.ellipse(-W*.35,top+9*k,W*.35,7*k,-.35,0,7);g.fill();
-  g.strokeStyle='rgba(70,100,45,.28)';g.lineWidth=1*k;for(const f of[.35,.62,.85]){g.beginPath();g.ellipse(0,by-(1-f)*2*k,W*f,(by-top)*f*.9,0,Math.PI*1.05,Math.PI*1.95);g.stroke()}
+  dome();g.fillStyle='#b6cf78';g.fill();g.strokeStyle='rgba(110,130,70,.45)';g.lineWidth=1.2*k;g.stroke();
+  g.save();dome();g.clip();g.fillStyle='#a8c46c';g.beginPath();g.ellipse(W*.62,by+2*k,W*.55,22*k,-.25,0,7);g.fill();
+  g.fillStyle='#c6dc93';g.beginPath();g.ellipse(-2*k,top+8*k,W*.42,9*k,0,0,7);g.fill();
+  g.strokeStyle='rgba(110,130,70,.22)';g.lineWidth=1*k;for(const f of[.35,.62,.85]){g.beginPath();g.ellipse(0,by-(1-f)*2*k,W*f,(by-top)*f*.9,0,Math.PI*1.05,Math.PI*1.95);g.stroke()}
   g.strokeStyle='#c9ad7e';g.lineWidth=2.2*k;g.setLineDash([]);g.beginPath();g.moveTo(26*k,by+6*k);g.quadraticCurveTo(10*k,by+2*k,14*k,by-6*k);g.quadraticCurveTo(18*k,top+10*k,4*k,top+6*k);g.quadraticCurveTo(0,top+4*k,1*k,top+3*k);g.stroke();
   g.fillStyle='#e3cf9e';for(const[x,y]of[[22,10],[15,4],[13,-2],[12,-8]]){g.beginPath();g.ellipse(x*k,y*k,1.6*k,1*k,0,0,7);g.fill()}
   for(const[x,y]of[[-24,4],[-14,-2],[20,-6],[-6,6],[28,2]]){g.strokeStyle='#5e8a42';g.lineWidth=.9*k;g.beginPath();for(const d of[-1.2,0,1.2]){g.moveTo((x+d)*k,y*k);g.lineTo((x+d*1.6)*k,(y-2.6)*k)}g.stroke()}
