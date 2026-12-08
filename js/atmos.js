@@ -692,7 +692,7 @@ if(GAME){const Art=parent.HBAtmos.Art,Y=.7,hexX=(q,r)=>2*A*(q+r*.5),hexZ=r=>1.5*
     slotR.count=i;slotP.count=j;slotR.instanceMatrix.needsUpdate=slotP.instanceMatrix.needsUpdate=true;if(slotR.instanceColor)slotR.instanceColor.needsUpdate=true;
     lb.textContent='';labels.length=0;const mk=(d,q,r,y)=>{lb.append(d);labels.push([d,hexX(q,r),y,hexZ(r)])};
     for(const p of GAME.board.values())if(p.tile.flag){const d=document.createElement('div');d.className='lb3 flag3';d.textContent='⚑';d.style.background=ecol(p.tile.flag);d.title='Banner';mk(d,p.q,p.r,8.2)}
-    for(const p of GAME.board.values()){const f=FXI[p.tile.feat];if(f){const d=document.createElement('div');d.className='lb3 flag3 fx3';d.textContent=f[0];d.style.background=f[1]?ecol(f[1]):'#b8892f';d.title=f[2];mk(d,p.q,p.r,p.tile.flag?10.4:8.2)}}
+    for(const p of GAME.board.values()){const f=FXI[p.tile.feat];if(f){const d=document.createElement('div');d.className='lb3 flag3 fx3';d.textContent=f[0];d.style.background=f[1]?ecol(f[1]):'#4a4468';d.title=f[2];mk(d,p.q,p.r,p.tile.flag?10.4:8.2)}}
     for(const m of GAME.markers()){const d=document.createElement('div');
       if(m.type==='task'){d.className='lb3 wish3';d.textContent=m.txt;if(Art.iconURL){const im=new Image();im.src=Art.iconURL(m.t);im.alt='';d.prepend(im)}d.style.borderColor=(Art.TASKCOL||Art.DARKER)[m.t];d.title=m.title;mk(d,m.q,m.r,6.5)}
       else if(m.type==='heart'){d.className='lb3 heart3';d.textContent='♥';mk(d,m.q,m.r,5)}
