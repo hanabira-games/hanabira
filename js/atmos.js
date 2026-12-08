@@ -421,6 +421,14 @@ const MK={
     fput(G,actor(()=>{box('wood',.62,.26,.95,0,.44,0);cyl('woodD',.24,.24,.07,0,.24,.42,12,0,Math.PI/2);for(const sx of[-1,1]){cyl('woodD',.02,.02,.85,sx*.26,.46,-.8,5,Math.PI/2,0);cyl('woodD',.025,.025,.3,sx*.24,.15,-.38,5)}
       for(let i=0;i<7;i++)sph(['#f0932b','#d94f3a','#8ab04a','#e8d27a'][i%4],.09,(i%3-1)*.17,.63+(i>4?.1:0),-.3+Math.floor(i/3)*.27)}),x,z,ry,y);
     const m=fput(G,actor(()=>person({mat:'robe',hat:1})),x-sa*1.25+ca*.2,z-ca*1.25-sa*.2,ry,y);keepOut(t,x,z,1.8);return{G,acts:[tt=>{m.rotation.y=ry+.25*Math.sin(tt*.27+ph);m.rotation.x=.1*Math.pow(Math.max(0,Math.sin(tt*.4+ph)),4)}]}},
+  rake(t,o,q){const{free,spot}=spotter(t,o,q),p=spot((lx,lz,x,z)=>free(lx,lz,1.5)&&!(t.zr||[]).some(v=>Math.hypot(v[0]-lx,v[1]-lz)<2.5+v[2])&&hexDl(lx,lz)>2.8&&weights(t,lx,lz,x,z)[3]>.85,140);if(!p)return null;
+    const G=new THREE.Group(),x=t.x+p[0],z=t.z+p[1],ph=q()*6.28,ry=q()*6.28,g=new THREE.Group(),up=actor(()=>{person({mat:'robe',hat:1,obi:'woodD'});for(const sx of[-1,1])cyl('robe',.035,.03,.34,sx*.12,.62,.13,5,1.1,0)});
+    const rk=actor(()=>{cyl('woodL',.016,.016,1.4,0,0,.7,5,Math.PI/2,0);box('woodL',.5,.035,.05,0,0,1.4);for(let i=0;i<6;i++)box('woodL',.022,.1,.03,-.22+i*.088,-.05,1.4)});rk.position.set(0,.6,.16);rk.rotation.x=.42;g.add(up,rk);fput(G,g,x,z,ry,height(x,z)-.02);keepOut(t,x,z,2);
+    return{G,acts:[tt=>{const w=Math.sin(tt*.55+ph),pz=Math.pow(Math.max(0,Math.sin(tt*.05+ph)),8);rk.position.z=.16+.2*w*(1-pz);up.rotation.x=.1+.07*w*(1-pz);g.rotation.y=ry+.7*Math.sin(tt*.021+ph)}]}},
+  zazen(t,o,q){const{free,spot}=spotter(t,o,q),p=spot((lx,lz,x,z)=>free(lx,lz,1.4)&&hexDl(lx,lz)>2.8&&weights(t,lx,lz,x,z)[3]>.85,140);if(!p)return null;
+    const G=new THREE.Group(),x=t.x+p[0],z=t.z+p[1],ph=q()*6.28,ry=q()*6.28,y=height(x,z);fput(G,actor(()=>{sph('stone',.42,0,.05,0,1.15,.3,1);for(let i=0;i<3;i++)sph('stone',.11-.025*i,.62,.07+i*.13,.25,1,.6,1)}),x,z,ry,y);
+    const m=fput(G,actor(()=>person({mat:'robe',sit:1,obi:'woodD'})),x,z,ry,y+.14);keepOut(t,x,z,2);
+    return{G,acts:[tt=>{m.scale.y=1+.012*Math.sin(tt*.7+ph);m.rotation.x=.1*Math.pow(Math.max(0,Math.sin(tt*.045+ph)),12)}]}},
   hare(t,o,q){if(t.ty.filter(v=>v===0).length<2)return null;const{free,spot}=spotter(t,o,q),p=spot((lx,lz,x,z)=>free(lx,lz,1.6)&&hexDl(lx,lz)>2.6&&weights(t,lx,lz,x,z)[0]>.6);if(!p)return null;
     const G=new THREE.Group(),x=t.x+p[0],z=t.z+p[1],C=q()<.5?'#b89a7a':'#e9e2d6',ph=q()*6,rr=.7,m=actor(()=>{sph(C,.11,0,.11,0,.9,1,1.35);sph(C,.07,0,.24,.11);for(const sx of[-1,1])cyl(C,.014,.02,.125,sx*.03,.34,.08,5,-.2,0);sph('#fff6ea',.04,0,.1,-.15)});G.add(m);keepOut(t,x,z,1.6);
     return{G,acts:[tt=>{const c=tt/8.8+ph,k=Math.floor(c),f=c-k,mv=Math.min(1,f/.114),a=(k+mv*mv*(3-2*mv))*.95,px=x+Math.cos(a)*rr,pz=z+Math.sin(a)*rr;m.position.set(px,height(px,pz)-.01+(mv<1?.16*Math.abs(Math.sin(mv*Math.PI*3)):0),pz);m.rotation.y=-a+(mv<1?0:.5*Math.sin(tt*.3+ph))}]}},
@@ -436,7 +444,7 @@ const MK={
     const G=new THREE.Group(),ph=q()*6,ry=Math.atan2(-tz,tx);fput(G,actor(()=>{box('wood',.75,.07,1.9,0,0,0);for(const sz of[-.85,-.1,.65])for(const sx of[-1,1])cyl('woodD',.045,.05,.75,sx*.33,-.3,sz,6)}),px+nx*1.5,pz+nz*1.5,Math.atan2(nx,nz),WL+.24);
     const b=fput(G,actor(()=>{boat();MX=new THREE.Matrix4().makeTranslation(-.3,-.1,0);person({mat:'cloth',hat:1,sit:1,staff:1})}),px+nx*.1,pz+nz*.1,ry,WL+.17);b.scale.setScalar(.8);keepOut(t,px+nx*2.2,pz+nz*2.2,1.5);
     return{G,acts:[tt=>{b.rotation.z=.045*Math.sin(tt*.8+ph);b.position.y=WL+.17+.02*Math.sin(tt*1.1+ph)}]}}};
-const RULES=[['R',4,'farm'],['R',8,'scare'],['D',4,'market'],['D',8,'cart'],['S',4,'hare'],['S',8,'fox'],['W',4,'duck'],['W',8,'boat']],lifeG=new THREE.Group(),walkers=[];scene.add(lifeG);let lifeDirty=true;
+const RULES=[['R',4,'farm'],['R',8,'scare'],['D',4,'market'],['D',8,'cart'],['S',4,'hare'],['S',8,'fox'],['W',4,'duck'],['W',8,'boat'],['Z',4,'rake'],['Z',8,'zazen']],lifeG=new THREE.Group(),walkers=[];scene.add(lifeG);let lifeDirty=true;
 function comps(c){const seen=new Set(),out=[];for(const t of TILES.values()){if(!t.e.includes(c)||seen.has(t)||t.lite)continue;const cm=[],st=[t];seen.add(t);while(st.length){const u=st.pop();cm.push(u);for(let j=0;j<6;j++){if(u.e[j]!==c)continue;const n=TILES.get(key(u.q+NB[j][0],u.r+NB[j][1]));if(n&&!n.lite&&!seen.has(n)&&n.e[(j+3)%6]===c){seen.add(n);st.push(n)}}}out.push(cm)}return out}
 const hsK=(id,k)=>{let h=id*2654435761+k.charCodeAt(0)*97+k.length*13;h^=h>>>15;h=Math.imul(h,2246822519);h^=h>>>13;return h>>>0};
 function life(){const om=new Map(tileObjs.map(o=>[o.t,o])),want=new Map(),fk=Q.get('life');
