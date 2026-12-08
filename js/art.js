@@ -50,12 +50,20 @@ function hokora(g,x,y,k){
   g.fillStyle='#a5a19a';g.beginPath();g.moveTo(jx-2*k,jy);g.quadraticCurveTo(jx-2.3*k,jy-4.5*k,jx,jy-5*k);g.quadraticCurveTo(jx+2.3*k,jy-4.5*k,jx+2*k,jy);g.closePath();g.fill();
   g.beginPath();g.arc(jx,jy-6.2*k,1.6*k,0,7);g.fill();g.fillStyle='#c8423a';g.beginPath();g.moveTo(jx-1.8*k,jy-4.6*k);g.lineTo(jx+1.8*k,jy-4.6*k);g.lineTo(jx,jy-2.2*k);g.closePath();g.fill()}
 // Aussichtshügel: grasiger Hügel mit kleinem Pavillon und Steinlaterne
-function huegel(g,k){for(const[r,c]of[[40,'rgba(90,120,60,.22)'],[36,'#9cc36e'],[28,'#a8cf78'],[20,'#b4d785'],[12,'#c0de92']]){g.fillStyle=c;g.beginPath();g.ellipse(0,2*k,r*k,r*.7*k,0,0,7);g.fill()}
-  g.strokeStyle='rgba(120,90,60,.55)';g.lineWidth=1.6*k;g.setLineDash([2.4*k,2.2*k]);g.beginPath();g.moveTo(30*k,18*k);g.quadraticCurveTo(22*k,6*k,6*k,3*k);g.stroke();g.setLineDash([]);
-  g.save();g.scale(1.35,1.35);g.fillStyle='rgba(60,40,40,.22)';g.beginPath();g.ellipse(1*k,.5*k,8*k,2.5*k,0,0,7);g.fill();g.fillStyle='#c8423a';for(const x of[-6,4.4])g.fillRect(x*k,-8*k,1.4*k,8*k);
+function huegel(g,k){// echter Hügel: Kuppe mit Licht von links oben, Schatten nach rechts unten, Weg in Serpentinen nach oben
+  const top=-15*k,by=8*k,W=36*k,dome=()=>{g.beginPath();g.moveTo(-W,by);g.bezierCurveTo(-W*.75,by-6*k,-W*.45,top,0,top);g.bezierCurveTo(W*.45,top,W*.75,by-6*k,W,by);g.ellipse(0,by,W,9*k,0,0,Math.PI,false);g.closePath()};
+  dome();g.fillStyle='#b6cf78';g.fill();g.strokeStyle='rgba(110,130,70,.45)';g.lineWidth=1.2*k;g.stroke();
+  g.save();dome();g.clip();g.fillStyle='#a8c46c';g.beginPath();g.ellipse(W*.62,by+2*k,W*.55,22*k,-.25,0,7);g.fill();
+  g.fillStyle='#c6dc93';g.beginPath();g.ellipse(-2*k,top+8*k,W*.42,9*k,0,0,7);g.fill();
+  g.strokeStyle='rgba(110,130,70,.22)';g.lineWidth=1*k;for(const f of[.35,.62,.85]){g.beginPath();g.ellipse(0,by-(1-f)*2*k,W*f,(by-top)*f*.9,0,Math.PI*1.05,Math.PI*1.95);g.stroke()}
+  g.strokeStyle='#c9ad7e';g.lineWidth=2.2*k;g.setLineDash([]);g.beginPath();g.moveTo(26*k,by+6*k);g.quadraticCurveTo(10*k,by+2*k,14*k,by-6*k);g.quadraticCurveTo(18*k,top+10*k,4*k,top+6*k);g.quadraticCurveTo(0,top+4*k,1*k,top+3*k);g.stroke();
+  g.fillStyle='#e3cf9e';for(const[x,y]of[[22,10],[15,4],[13,-2],[12,-8]]){g.beginPath();g.ellipse(x*k,y*k,1.6*k,1*k,0,0,7);g.fill()}
+  for(const[x,y]of[[-24,4],[-14,-2],[20,-6],[-6,6],[28,2]]){g.strokeStyle='#5e8a42';g.lineWidth=.9*k;g.beginPath();for(const d of[-1.2,0,1.2]){g.moveTo((x+d)*k,y*k);g.lineTo((x+d*1.6)*k,(y-2.6)*k)}g.stroke()}
+  for(const[x,y]of[[-28,9],[30,9]]){g.fillStyle='#6f9a4c';g.beginPath();g.ellipse(x*k,y*k,3.4*k,2.4*k,0,0,7);g.fill();g.fillStyle='#8fb86a';g.beginPath();g.ellipse((x-.7)*k,(y-.7)*k,2.1*k,1.4*k,0,0,7);g.fill()}
+  g.restore();
+  g.save();g.translate(0,top+3*k);g.scale(1.15,1.15);g.fillStyle='rgba(60,40,40,.25)';g.beginPath();g.ellipse(1*k,.5*k,8*k,2.5*k,0,0,7);g.fill();g.fillStyle='#c8423a';for(const x of[-6,4.4])g.fillRect(x*k,-8*k,1.4*k,8*k);
   g.fillStyle='#8a6a4a';g.fillRect(-5*k,-3*k,10*k,1.4*k);g.fillStyle='#40485c';g.beginPath();g.moveTo(-10*k,-7.5*k);g.quadraticCurveTo(-4*k,-9*k,0,-14*k);g.quadraticCurveTo(4*k,-9*k,10*k,-7.5*k);g.closePath();g.fill();g.fillStyle='#d9a23a';g.beginPath();g.arc(0,-14*k,1*k,0,7);g.fill();g.restore();
-  g.fillStyle='#9b9893';g.fillRect(-22*k,-2*k,2.6*k,5*k);g.fillRect(-23*k,-4*k,4.6*k,2.2*k);g.fillStyle='#f6d27a';g.fillRect(-21.8*k,-1.5*k,2.2*k,1.4*k);
-  for(const[x,y]of[[-26,12],[18,-14],[24,4],[-14,-16]]){g.fillStyle='#7aa65c';g.beginPath();g.ellipse(x*k,y*k,3.2*k,2.2*k,0,0,7);g.fill();g.fillStyle='#8fb86a';g.beginPath();g.ellipse((x-.6)*k,(y-.6)*k,2*k,1.3*k,0,0,7);g.fill()}}
+  g.fillStyle='#9b9893';g.fillRect(-16*k,-4*k,2.4*k,4.6*k);g.fillRect(-17*k,-6*k,4.4*k,2.2*k);g.fillStyle='#f6d27a';g.fillRect(-15.8*k,-3.6*k,2*k,1.3*k)}
 // Wolkeninsel: kleiner Hof mit Teich, ringsum Wolken
 function wolkeMid(g,k){g.fillStyle='#bcd99a';g.beginPath();g.ellipse(0,1*k,25*k,19*k,0,0,7);g.fill();g.fillStyle='#a9cc84';g.beginPath();g.ellipse(2*k,4*k,18*k,12*k,0,0,7);g.fill();g.fillStyle='#7fb3c9';g.beginPath();g.ellipse(-6*k,4*k,7*k,3.6*k,0,0,7);g.fill();g.fillStyle='rgba(255,255,255,.5)';g.beginPath();g.ellipse(-8*k,3*k,3*k,1*k,0,0,7);g.fill();
   g.fillStyle='#e9c35a';g.beginPath();g.ellipse(8*k,6*k,6*k,3.4*k,0,0,7);g.fill();g.strokeStyle='#cfa63f';g.lineWidth=.7*k;for(const x of[4,7,10,13]){g.beginPath();g.moveTo(x*k,3.5*k);g.lineTo((x-1)*k,8.5*k);g.stroke()}
