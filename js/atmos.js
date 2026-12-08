@@ -664,7 +664,7 @@ if(GAME){const Art=parent.HBAtmos.Art,Y=.7,hexX=(q,r)=>2*A*(q+r*.5),hexZ=r=>1.5*
   /* Vorschau aus dem 3D-Modell: das Plättchen wird abseits des Bretts gebaut, einmal senkrecht von oben gerendert und wieder entfernt */
   const PV=new Map(),pcam=new THREE.OrthographicCamera(-R*.97,R*.97,R*.97,-R*.97,1,120);pcam.up.set(0,0,-1);pcam.layers.enable(1);let pvWait=0;
   const pvMat=std({color:0x2c7f8a,roughness:.25,metalness:.1}),outP=new OutputPass(),outRT=new THREE.WebGLRenderTarget(256,256);outP.renderToScreen=false;
-  const FXI={hanami:['×2','S','Aufträge im Gebiet zählen doppelt'],ernte:['×2','R','Aufträge im Gebiet zählen doppelt'],burg:['×2','D','Aufträge im Gebiet zählen doppelt'],pilger:['×2','P','Aufträge am Pfad zählen doppelt'],boot:['×2','W','Aufträge am Fluss zählen doppelt'],moench:['+2',0,'2 Punkte je Kreuzung am Pfad'],gaertnerin:['+1',0,'1 Punkt je verbundenem Bonsai'],huegel:['+2',0,'2 Punkte je Auftrag im Umkreis'],drache:['+2',0,'2 Punkte je Feld Entfernung']};
+  const FXI={hanami:['×2','S','Aufträge im Gebiet zählen doppelt'],ernte:['×2','R','Aufträge im Gebiet zählen doppelt'],burg:['×2','D','Aufträge im Gebiet zählen doppelt'],pilger:['×2','P','Aufträge am Pfad zählen doppelt'],boot:['×2','W','Aufträge am Fluss zählen doppelt'],moench:['+2','P','2 Punkte je Kreuzung am Pfad'],gaertnerin:['+1','#8d8a84','1 Punkt je verbundenem Bonsai'],huegel:['+2',0,'2 Punkte je Auftrag im Umkreis'],drache:['+2',0,'2 Punkte je Feld Entfernung']};
   const ecol=c=>c==='Z'?PAL.Z:(Art.TASKCOL&&Art.TASKCOL[c])||PAL[c]||'#ffffff';let miniK='';
   /* Stapelbild im Spiel: gerendertes Plättchen, gedreht, mit farbigen Kanten */
   function mini(cur,rot,tx){const mc=parent.document.getElementById('curA'),cv=tx&&tx.userData.cv,k=cur&&cv?GAME.G.seed+':'+cur.id+':'+rot:'';if(k===miniK)return;miniK=k;parent.document.body.classList.toggle('vatm3',!!k);if(!k||!mc)return;
@@ -692,7 +692,7 @@ if(GAME){const Art=parent.HBAtmos.Art,Y=.7,hexX=(q,r)=>2*A*(q+r*.5),hexZ=r=>1.5*
     slotR.count=i;slotP.count=j;slotR.instanceMatrix.needsUpdate=slotP.instanceMatrix.needsUpdate=true;if(slotR.instanceColor)slotR.instanceColor.needsUpdate=true;
     lb.textContent='';labels.length=0;const mk=(d,q,r,y)=>{lb.append(d);labels.push([d,hexX(q,r),y,hexZ(r)])};
     for(const p of GAME.board.values())if(p.tile.flag){const d=document.createElement('div');d.className='lb3 flag3';d.textContent='⚑';d.style.background=ecol(p.tile.flag);d.title='Banner';mk(d,p.q,p.r,8.2)}
-    for(const p of GAME.board.values()){const f=FXI[p.tile.feat];if(f){const d=document.createElement('div');d.className='lb3 flag3 fx3';d.textContent=f[0];d.style.background=f[1]?ecol(f[1]):'#4a4468';d.title=f[2];mk(d,p.q,p.r,p.tile.flag?10.4:8.2)}}
+    for(const p of GAME.board.values()){const f=FXI[p.tile.feat];if(f){const d=document.createElement('div');d.className='lb3 flag3 fx3';d.textContent=f[0];d.style.background=f[1]?(f[1][0]==='#'?f[1]:ecol(f[1])):'#4a4468';d.title=f[2];mk(d,p.q,p.r,p.tile.flag?10.4:8.2)}}
     for(const m of GAME.markers()){const d=document.createElement('div');
       if(m.type==='task'){d.className='lb3 wish3';d.textContent=m.txt;if(Art.iconURL){const im=new Image();im.src=Art.iconURL(m.t);im.alt='';d.prepend(im)}d.style.borderColor=(Art.TASKCOL||Art.DARKER)[m.t];d.title=m.title;mk(d,m.q,m.r,6.5)}
       else if(m.type==='heart'){d.className='lb3 heart3';d.textContent='♥';mk(d,m.q,m.r,5)}
