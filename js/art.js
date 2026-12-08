@@ -341,5 +341,9 @@ function badge(g,x,y,k,t,txt){
   g.fillStyle='rgba(60,40,40,.25)';g.beginPath();g.roundRect(x0+1*k,y-h/2+1.6*k,w,h,h/2);g.fill();
   g.fillStyle='#fbf6ee';g.strokeStyle=TASKCOL[t];g.lineWidth=2*k;g.beginPath();g.roundRect(x0,y-h/2,w,h,h/2);g.fill();g.stroke();
   taskIcon(g,x0+h/2,y,ir,t);g.fillStyle='#3a2f33';g.textAlign='left';g.textBaseline='middle';g.fillText(txt,x0+h+1.5*k,y+.5*k);g.restore()}
-return{GROUND,DARKER,TASKCOL,taskIcon,iconURL,heartMark,hexPath,corner,drawTile,miniTile,badge};
+const edgeCol=c=>c==='Z'?'#ebe1c3':TASKCOL[c]||'#ffffff';// Kantenfarben beim Ausrichten (wie im Atmosphäre-Modus)
+// Fahnen-Marker über Banner-Plättchen: farbiges Schild mit ⚑
+function flagMark(g,x,y,k,t){const w=20*k,h=18*k;g.save();g.shadowColor='rgba(80,40,50,.35)';g.shadowBlur=6*k;g.shadowOffsetY=2*k;g.fillStyle=TASKCOL[t]||'#e0648c';g.beginPath();g.roundRect(x-w/2,y-h,w,h,7*k);g.fill();g.restore();
+  g.strokeStyle='#fff';g.lineWidth=1.8*k;g.beginPath();g.roundRect(x-w/2,y-h,w,h,7*k);g.stroke();g.fillStyle='#fff';g.font=`700 ${13*k}px system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('⚑',x,y-h/2+.5*k)}
+return{GROUND,DARKER,TASKCOL,edgeCol,flagMark,taskIcon,iconURL,heartMark,hexPath,corner,drawTile,miniTile,badge};
 })();
