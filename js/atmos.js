@@ -478,7 +478,7 @@ const MK={
     if(p2){const m=actor(()=>person({mat,hat,s:sz}));G.add(m);const dx=p2[0]-p[0],dz=p2[1]-p[1],L=Math.hypot(dx,dz),sp=.42+q()*.12,tw=L/sp,pa=4+q()*5,T=2*(tw+pa),ry=Math.atan2(dx,dz);keepOut(t,x,z,.9);keepOut(t,t.x+p2[0],t.z+p2[1],.9);
       return{G,acts:[tt=>{const c=(tt+ph*7)%T,back=c>=T/2,u=Math.min(1,(back?c-T/2:c)/tw),f=back?1-u:u,px=x+dx*f,pz=z+dz*f,mv=u<1;m.position.set(px,height(px,pz)-.03+(mv?.025*Math.abs(Math.sin(tt*5.2+ph)):0),pz);m.rotation.y=mv?ry+(back?Math.PI:0):ry+(back?0:Math.PI)+.5*Math.sin(tt*.3+ph);m.rotation.z=mv?.03*Math.sin(tt*5.2+ph):0}]}}
     const y=height(x,z)-.03;keepOut(t,x,z,1.1);
-    if(k<.8){const g=new THREE.Group(),m=actor(()=>{person({mat,hat:1,s:sz});cyl('woodD',.016,.016,1.05,.2,.55,.16,5,.5,0);box('thatch',.2,.16,.07,.2,.08,.42)});g.add(m);g.position.set(x,y,z);g.rotation.y=look+1.2;G.add(g);
+    if(k<.8){const g=new THREE.Group(),m=actor(()=>{person({mat,hat:1,s:sz});cyl('woodD',.016,.016,1.05,.2,.55,.16,5,-.5,0);box('thatch',.26,.22,.1,.2,.13,.43)});g.add(m);g.position.set(x,y,z);g.rotation.y=look+1.2;G.add(g);
       return{G,acts:[tt=>{const s=Math.sin(tt*1.7+ph);m.rotation.y=.28*s;m.rotation.x=.05+.03*s;g.rotation.y=look+1.2+.6*Math.sin(tt*.06+ph)}]}}
     const m=fput(G,actor(()=>person({mat,hat,s:sz})),x,z,look+Math.PI,y);return{G,acts:[tt=>{m.rotation.y=look+Math.PI+.7*Math.sin(tt*.21+ph);m.rotation.x=.12*Math.pow(Math.max(0,Math.sin(tt*.33+ph)),6)}]}},
   folk2(t,o,q){return MK.folk(t,o,q)},
