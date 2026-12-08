@@ -145,7 +145,7 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
 .flag3{color:#fff;border:2px solid #fff;border-radius:9px;font:700 15px/1 system-ui,sans-serif;padding:3px 6px 4px;box-shadow:0 3px 8px rgba(80,40,50,.35);text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .mpl0{}#mpl{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
 .mpn{position:absolute;left:0;top:0;background:var(--paper);border:2px solid;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700;white-space:nowrap;box-shadow:0 3px 10px rgba(80,40,50,.22);display:flex;align-items:center;gap:6px;will-change:transform}
-.cpy{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-left:6px;flex:none}.mpn.bub{pointer-events:auto;cursor:pointer}.mpn canvas{width:48px;height:48px;margin:-6px -4px -6px -6px}.mpn.act{color:#fff}
+.cpy{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-left:6px;flex:none}.sel{display:flex;align-items:center;gap:8px;font-weight:700}.sel select{flex:1;min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font:inherit;padding:0 8px;min-width:0}.mpn.bub{pointer-events:auto;cursor:pointer}.mpn canvas{width:48px;height:48px;margin:-6px -4px -6px -6px}.mpn.act{color:#fff}
 .mpa{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;border:2px solid #fff;color:#fff;border-radius:999px;padding:5px 10px 5px 8px;font:700 12.5px/1 inherit;display:flex;align-items:center;gap:6px;box-shadow:0 4px 12px rgba(80,40,50,.3);white-space:nowrap;min-height:32px}
 .mpa i{display:flex;width:15px;height:15px;flex:none}.mpa i svg{width:100%;height:100%;display:block}
 .feat3{display:flex;gap:3px;background:rgba(251,246,238,.92);border-radius:999px;padding:4px 6px;box-shadow:0 3px 8px rgba(80,40,50,.2)}
@@ -243,6 +243,9 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
     <label class="chk atm"><input type="checkbox" id="setFog"> Dunst (Atmosphäre)</label>
     <label class="chk atm"><input type="checkbox" id="setVeg"> Sparsames Gras und Blüten (Atmosphäre)</label>
     <label class="chk atm"><input type="checkbox" id="setCap"> Auf 30 Bilder pro Sekunde begrenzen (spart Akku)</label>
+    <h3>Mehrspieler-Verbindung</h3>
+    <label class="sel">Verbindung <select id="setNet"><option value="auto">Automatisch</option><option value="p2p">Nur direkt (P2P)</option><option value="fb">Nur Firebase</option></select></label>
+    <p class="small" id="netNote"></p>
     <div class="row"><button class="btn pri" id="bSetX" type="button">Fertig</button></div>
   </div>
 </div>
@@ -317,6 +320,7 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
 
 <script type="module">import{joinRoom}from'./vendor/trystero-0.27.0.mjs';window.HBjoin=joinRoom;dispatchEvent(new Event('hb-net'))</script>
 <script src="js/cloud.js?v=__BUILD__"></script>
+<script src="js/netroom.js?v=__BUILD__"></script>
 <script src="js/art.js?v=__BUILD__"></script>
 <script src="js/view2d.js?v=__BUILD__"></script>
 <script src="js/viewatmos.js?v=__BUILD__"></script>
@@ -863,7 +867,7 @@ function bump(N){N.rev=(G.rev||0)+1;G=N;refresh();broadcast()}
 function checkHost(){if(!G||mode!=='online')return;const on=onlineSet();if(on.has(G.host))return;const h=[...on].sort()[0];if(h===uid){bump({...G,host:uid});toast('Die Spielleitung ist zu dir gewechselt.')}}
 function connect(c){
   if(net){try{net.room.leave()}catch(e){}}peers.clear();
-  const room=window.HBjoin({appId:'hanabira-games-sakura-v1'},'hb-'+c);
+  const room=window.HBroom?window.HBroom(c,settings.net):window.HBjoin({appId:'hanabira-games-sakura-v1'},'hb-'+c);
   const state=room.makeAction('state'),actA=room.makeAction('act'),hello=room.makeAction('hello'),pvA=room.makeAction('pv');
   net={room,state,act:actA,hello,pv:pvA,code:c};rp.clear();pvLast='';
   pvA.onMessage((d,{peerId})=>{const u=peers.get(peerId);if(!u||!d||typeof d!=='object')return;rp.set(u,{on:!!d.on,q:+d.q||0,r:+d.r||0,rot:(((+d.rot||0)%6)+6)%6,n:+d.n,seed:+d.seed,t:Date.now()})});
@@ -885,8 +889,9 @@ function connect(c){
   actA.onMessage(d=>{if(!G||G.host!==uid||!d||typeof d!=='object')return;const k=String(d.k);if(!['place','skip','spend','next','keep','usestore','undo','heart'].includes(k))return;
     hostApply({k,n:+d.n,q:+d.q,r:+d.r,rot:(((+d.rot||0)%6)+6)%6,seg:String(d.seg||'').slice(0,4),round:+d.round,u:String(d.u||'').slice(0,40),nm:String(d.nm||'Gast').slice(0,16)})});
 }
+const netOk=()=>!!(window.HBjoin||(window.HBroom&&window.HBCloud&&settings.net!=='p2p'));
 function createGame(){
-  saveName();if(!window.HBjoin)return lmsg('Die Online-Verbindung ist noch nicht geladen.');
+  saveName();if(!netOk())return lmsg('Die Online-Verbindung ist noch nicht geladen.');
   const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',c=Array.from({length:5},()=>A[Math.floor(Math.random()*A.length)]).join('');
   const S=newRound(c,newCampaign(),{[uid]:{name:myName(),c:0}},uid,0);S.turn=uid;
   lmsg('');connect(c);enter('online',S,c);try{location.hash=c}catch(e){}
@@ -895,7 +900,7 @@ function createGame(){
 function localCopy(c){try{return clean(JSON.parse(localStorage.getItem('hb_g_'+c)||'null'))}catch(e){return null}}
 function joinGame(){
   saveName();const c=$('code').value.trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(c))return lmsg('Der Code hat fünf Zeichen.');
-  if(!window.HBjoin)return lmsg('Die Online-Verbindung ist noch nicht geladen.');
+  if(!netOk())return lmsg('Die Online-Verbindung ist noch nicht geladen.');
   const has=!!localCopy(c);
   lmsg(has?'Suche Mitspieler. Sonst geht es gleich mit eurem gespeicherten Stand weiter …':'Suche Mitspieler mit diesem Code …');connect(c);
   setTimeout(()=>{if(mode==='online'||!net||net.code!==c)return;const S=localCopy(c);
@@ -945,7 +950,7 @@ if(/^#[A-Z0-9]{5}$/.test(location.hash))$('code').value=location.hash.slice(1);
 renderSaves();
 const netReady=()=>{$('onlineNote').textContent='Erstelle eine Kampagne und gib den Code weiter. Mitspielende öffnen diese Seite und geben ihren Namen und den Code ein. Ihr verbindet euch direkt miteinander, ganz ohne Konto.';$('bNew').disabled=$('bJoin').disabled=false;if(/^[A-Z0-9]{5}$/.test($('code').value)&&$('nm').value.trim())joinGame()};
 $('bNew').disabled=$('bJoin').disabled=true;
-if(window.HBjoin)netReady();else{addEventListener('hb-net',netReady,{once:true});setTimeout(()=>{if(!window.HBjoin)$('onlineNote').textContent='Die Online-Verbindung konnte nicht geladen werden. Allein spielen geht trotzdem.'},10000)}
+if(window.HBjoin)netReady();else{addEventListener('hb-net',netReady,{once:true});setTimeout(()=>{if(window.HBjoin)return;if(netOk())netReady();else $('onlineNote').textContent='Die Online-Verbindung konnte nicht geladen werden. Allein spielen geht trotzdem.'},window.HBCloud?4000:10000)}
 
 /* ---------- Anbindung der Ansichten ----------
    Die Ansichten (js/view2d.js, js/view3d.js) zeichnen nur und kennen keine Spielregeln.
@@ -1032,10 +1037,14 @@ function renderSettings(){const cur=document.body.dataset.view||'2d';
   $('viewNote').textContent=failed?'3D wird von diesem Gerät oder Browser nicht unterstützt. Die flache Ansicht bleibt aktiv.':'Die 3D-Ansicht lädt noch …';
   $('setPetals').checked=!!settings.petals;$('setDof').checked=settings.aDof!==false;$('setFog').checked=settings.aFog!==false;$('setVeg').checked=settings.aVeg!==false;$('setCap').checked=settings.aCap===undefined?matchMedia('(pointer:coarse)').matches:!!settings.aCap;for(const l of document.querySelectorAll('#settings .atm'))l.hidden=cur!=='atmos'}
 for(const b of $('viewOpts').children)b.onclick=()=>{settings.view=b.dataset.view;settings.anim=b.dataset.anim==='1';saveSettings();applyView();if(activeView&&activeView.invalidate)activeView.invalidate()};
+function netInfo(){const st=net&&net.room&&net.room.stats?net.room.stats():null;$('setNet').value=settings.net||'auto';
+  $('netNote').textContent=!st?'Automatisch: direkt, und wer direkt nicht erreichbar ist, spielt über Firebase mit. Direkt ist im selben WLAN am schnellsten; Firebase hilft, wenn die direkte Verbindung nicht zustande kommt.':
+    'Mitspielende gerade direkt verbunden: '+st.p2p+', über Firebase: '+st.fb+'.'+(st.mode!=='p2p'?(st.fbOk?' Firebase erreichbar.':' Firebase noch nicht erreichbar.'):'')}
+$('setNet').onchange=e=>{settings.net=e.target.value;saveSettings();if(net&&mode==='online'&&code){connect(code);setTimeout(()=>{if(net)net.hello.send({u:uid,nm:myName()}).catch(()=>{})},800)}netInfo()};
 $('setPetals').onchange=e=>{settings.petals=e.target.checked;saveSettings()};
 $('setDof').onchange=e=>{settings.aDof=e.target.checked;saveSettings()};$('setFog').onchange=e=>{settings.aFog=e.target.checked;saveSettings()};$('setVeg').onchange=e=>{settings.aVeg=e.target.checked;saveSettings()};$('setCap').onchange=e=>{settings.aCap=e.target.checked;saveSettings()};
 {const mn=$('menu'),mb=$('bMenu'),close=()=>{mn.classList.remove('open');mb.setAttribute('aria-expanded','false')};mb.onclick=e=>{e.stopPropagation();const o=mn.classList.toggle('open');mb.setAttribute('aria-expanded',String(o))};mn.addEventListener('click',e=>{if(e.target.closest('button'))close()});document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&e.target!==mb)close()})}
-$('bSet').onclick=()=>{renderSettings();$('settings').hidden=false};$('bSetX').onclick=()=>{$('settings').hidden=true};
+$('bSet').onclick=()=>{renderSettings();netInfo();$('settings').hidden=false};$('bSetX').onclick=()=>{$('settings').hidden=true};
 addEventListener('hb-view',applyView);
 $('bCenter').onclick=()=>{if(activeView)activeView.reset()};
 if(window.ResizeObserver){new ResizeObserver(()=>document.documentElement.style.setProperty('--toph',$('top').offsetHeight+'px')).observe($('top'));new ResizeObserver(()=>{const h=$('taskCard').offsetHeight;if(h)document.documentElement.style.setProperty('--tch',h+8+'px')}).observe($('taskCard'))}

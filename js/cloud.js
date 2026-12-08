@@ -3,7 +3,7 @@
    Jedes Gerät hat einen geheimen Sync-Schlüssel (hb_sync). Unter saves/<Schlüssel>/<Spielstand> liegt je
    Spielstand {v: JSON-Text, t: Zeitstempel}. Wer den Schlüssel kennt (Link "#sync=…"), sieht dieselben Stände. */
 window.HBCloud=(()=>{
-  const CFG={apiKey:'AIzaSyDj_c8DBxDivX7I89Y33GWhwLtTwgojZZ0',db:'https://hanabira-5ea50-default-rtdb.europe-west1.firebasedatabase.app'};
+  const CFG={apiKey:'AIzaSyDj_c8DBxDivX7I89Y33GWhwLtTwgojZZ0',db:window.__HBFBDB||'https://hanabira-5ea50-default-rtdb.europe-west1.firebasedatabase.app'};
   const LS=localStorage,AB='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
   const rnd=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return[...a].map(x=>AB[x%AB.length]).join('')};
   const get=(k,d)=>{try{const v=LS.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set=(k,v)=>{try{LS.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -48,5 +48,5 @@ window.HBCloud=(()=>{
   addEventListener('pagehide',()=>{if(pend.size)flush()});
   addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&pend.size)flush()});
   return{save,pull,adopt,flush,get key(){return key},get state(){return state},get lastOk(){return lastOk},get error(){return lastErr},
-    link:()=>location.origin+location.pathname+'#sync='+key,on:f=>listeners.add(f),_cfg:CFG};
+    token,link:()=>location.origin+location.pathname+'#sync='+key,on:f=>listeners.add(f),_cfg:CFG};
 })();
