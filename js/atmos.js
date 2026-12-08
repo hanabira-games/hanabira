@@ -80,7 +80,7 @@ function tileAt(x,z){if(lastT&&hexDl(x-lastT.x,z-lastT.z)>=0)return lastT;const 
 const WT=new Float32Array(5);
 function weights(t,lx,lz,x,z){const r=Math.hypot(lx,lz),hd=hexDl(lx,lz),ang=Math.atan2(lz,lx)+(fbm(x*.3+5,z*.3,2)-.5)*.9*sstep(0,3,hd)*sstep(0,3,r);
   WT.fill(0);let sum=0;for(let i=0;i<6;i++){let da=((ang-i*1.0471976)%6.2831853+6.2831853)%6.2831853;if(da>3.1415927)da=6.2831853-da;const k=sstep(.66,.38,da);if(k>0){WT[t.ty[i]]+=k;sum+=k}}
-  const wc=t.hill?sstep(8.3,6.3,r):t.cloud?sstep(5.2,3.8,r):sstep(3.2,1.2,r);for(let i=0;i<5;i++)WT[i]=WT[i]/sum*(1-wc)+(i===t.ct?wc:0);return WT}
+  const wc=t.full?sstep(.8,2.1,hd):t.hill?sstep(8.3,6.3,r):t.cloud?sstep(5.2,3.8,r):sstep(3.2,1.2,r);for(let i=0;i<5;i++)WT[i]=WT[i]/sum*(1-wc)+(i===t.ct?wc:0);return WT}
 function baseH(x,z){return .55+(fbm(x*.05+3,z*.05+7,3)-.5)*1.3+(fbm(x*.33,z*.33+2,3)-.5)*.22}
 function paddyE(x,z){const u=(x*.94+z*.34)/2.7,v=(z*.94-x*.34)/2.7,fu=u-Math.floor(u),fv=v-Math.floor(v);return Math.min(fu,1-fu,fv,1-fv)*2.7}
 function height(x,z){const t=tileAt(x,z),b=baseH(x,z);if(!t)return b;const lx=x-t.x,lz=z-t.z,hd=hexDl(lx,lz),bf=sstep(0,1.7,hd),w=weights(t,lx,lz,x,z),wS=w[0],wR=w[1],wD=w[2],wZ=w[3];let h=b;
@@ -290,7 +290,7 @@ MAT.banS=std({color:0xe86a9a,roughness:.9,side:THREE.DoubleSide});MAT.banR=std({
 MAT.deer=std({color:0x9a6a45,roughness:.9});MAT.gold=std({color:0xe2b040,roughness:.45,metalness:.3,emissive:0x6a4a10,emissiveIntensity:.5});MAT.robe=std({color:0x3c3a44,roughness:.9});MAT.blanket=std({color:0xc8322c,roughness:.95});
 const HERO={shrine:1,hokora:1,pagode:2,teehaus:3,matsuri:4,bauernhof:5,burgstadt:6,hirsch:7,gaertnerin:8,moench:9,burg:10,hanami:11,ernte:12,huegel:13,wolke:14};
 function plan(t){if(t.feat==='bluetentunnel'&&t.riv.length&&!t.bridge){const p=t.riv[0],i=p.length>>1,dx=p[i+1][0]-p[i-1][0],dz=p[i+1][1]-p[i-1][1],l=Math.hypot(dx,dz);t.bridge={lx:p[i][0],lz:p[i][1],dx:-dz/l,dz:dx/l,len:6.4};t.tun=1}
-  if(t.feat==='huegel'){t.hill=1;t.ct=4}if(t.feat==='wolke'){t.cloud=1;t.ct=4;if(!t.cn)t.cn=t.e.map(c=>c!=='Z')}
+  if(t.feat==='huegel'){t.hill=1;t.ct=4}{const fi=['hirsch','bauernhof','burgstadt'].indexOf(t.feat);if(fi>=0&&t.e.filter(c=>c==='Z').length===5){t.full=1;t.ct=fi}}if(t.feat==='wolke'){t.cloud=1;t.ct=4;if(!t.cn)t.cn=t.e.map(c=>c!=='Z')}
   const k=HERO[t.feat];if(!k)return;let best=[0,0],bs=-1;const sc=(lx,lz)=>Math.min(t.riv.length?riverD(t,lx,lz)-1.6:9,t.path.length?polyD(t.path,lx,lz):9,hexDl(lx,lz)-1);
   for(let i=-1;i<12;i++){const a=i*Math.PI/6,lx=i<0?0:Math.cos(a)*3.6,lz=i<0?0:Math.sin(a)*3.6,v=sc(lx,lz)+(i<0?1.5:0);if(v>bs){bs=v;best=[lx,lz]}}
   if(k===6||k>=13)best=[0,0];if(k===9&&t.path.length){const p=t.path[0],e=p[p.length-1];best=[e[0],e[1]]}
@@ -547,13 +547,13 @@ function buildTile(t){const T0=performance.now(),g=new THREE.Group(),r=rng(t.id*
     for(const q of rk)if(q[3]>.55&&TILES.get(key(t.q,t.r)).e.includes('Z')&&r()<.5){toro(q[0]+1.2,q[2]+.6,.9);break}}
   for(const k in BK){keep(o,'b_'+k,BK[k].length>1?mergeGeometries(BK[k]):BK[k][0],MAT[k],k!=='paper'&&k!=='lamp');delete BK[k]}
   /* Sakura */
-  {const pl=[];let tries=0;const hk=t.hero?t.hero.k:0,thin=hk===1||hk===2||hk===11,maxT=Math.round((LOW?8:14)*(hk===1?.4:thin?.5:t.tun?.55:hk===7?.4:1)),padM=thin?3.2:1.5;while(pl.length<maxT&&tries++<500){const lx=(r()-.5)*2*A,lz=(r()-.5)*2*R;if(hexDl(lx,lz)<1.5)continue;const x=t.x+lx,z=t.z+lz;if(weights(t,lx,lz,x,z)[0]<.62)continue;if(t.riv.length&&riverD(t,lx,lz)<(t.tun?3.7:2.5))continue;if(t.tun&&Math.hypot(lx-t.bridge.lx,lz-t.bridge.lz)<4.6)continue;if(t.path.length&&polyD(t.path,lx,lz)<1.8)continue;
+  {const pl=[];let tries=0;const hk=t.hero?t.hero.k:0,thin=hk===1||hk===2||hk===11,maxT=Math.round((LOW?8:14)*(hk===1?.4:thin?.5:t.tun?.55:hk===7?.8:1)),padM=thin?3.2:1.5;while(pl.length<maxT&&tries++<500){const lx=(r()-.5)*2*A,lz=(r()-.5)*2*R;if(hexDl(lx,lz)<1.5)continue;const x=t.x+lx,z=t.z+lz;if(weights(t,lx,lz,x,z)[0]<.62)continue;if(t.riv.length&&riverD(t,lx,lz)<(t.tun?3.7:2.5))continue;if(t.tun&&Math.hypot(lx-t.bridge.lx,lz-t.bridge.lz)<4.6)continue;if(t.path.length&&polyD(t.path,lx,lz)<1.8)continue;
       if(pl.some(p=>Math.hypot(p[0]-x,p[1]-z)<2.7)||t.pads.some(p=>Math.hypot(p.x-x,p.z-z)<p.r+padM)||(t.keep&&t.keep.some(p=>Math.hypot(p[0]-x,p[1]-z)<p[2])))continue;pl.push([x,z,3.6+2.4*r()])}
     if(t.e.includes('D')&&!t.e.includes('S')&&r()<.8){const h=t.houses[0];if(h)pl.push([h.x+Math.cos(h.ry)*3.6,h.z-Math.sin(h.ry)*3.6,3.4+r()])}
     if(t.ty.includes(3))for(let k=0;k<80;k++){const lx=(r()-.5)*2*A,lz=(r()-.5)*2*R;if(hexDl(lx,lz)<2.4||weights(t,lx,lz,t.x+lx,t.z+lz)[3]<.85||(t.riv.length&&riverD(t,lx,lz)<2.6)||(t.path.length&&polyD(t.path,lx,lz)<1.8)||t.pads.some(p=>Math.hypot(p.x-t.x-lx,p.z-t.z-lz)<p.r+1.5))continue;pl.push([t.x+lx,t.z+lz,2.5+r(),1]);break}
     if(t.tun){const p=t.riv[0];for(const[i,sd]of[[6,-1],[18,1],[7,1],[17,-1]]){const dx=p[i+1][0]-p[i-1][0],dz=p[i+1][1]-p[i-1][1],l=Math.hypot(dx,dz);pl.push([t.x+p[i][0]-dz/l*3*sd,t.z+p[i][1]+dx/l*3*sd,4.2+.6*r()])}}
     if(t.hill)for(const a of[.7,2.9,4.6])pl.push([t.x+Math.cos(a)*5.2,t.z+Math.sin(a)*5.2,3+r()]);
-    if(t.feat==='hirsch')for(let k=0;k<4;k++){const a=k*1.57+r(),rad=5.4+r()*1.2;pl.push([t.x+Math.cos(a)*rad,t.z+Math.sin(a)*rad,3.4+1.6*r()])}
+    if(t.feat==='hirsch')for(let k=0;k<0;k++){const a=k*1.57+r(),rad=5.4+r()*1.2;pl.push([t.x+Math.cos(a)*rad,t.z+Math.sin(a)*rad,3.4+1.6*r()])}
     const BL=[],BG=[],TQ=new THREE.Quaternion();pl.forEach(p=>{if(tileAt(p[0],p[1])!==t)return;const pr=proto(Math.floor(r()*(LOW?5:8))),sc=p[2]/PH;TQ.setFromAxisAngle(UP,r()*6.283);PS.set(p[0],height(p[0],p[1])-.1,p[1]);SC.setScalar(sc);M4.compose(PS,TQ,SC);BG.push(pr.bark.clone().applyMatrix4(M4));
       for(const b of pr.bl)BL.push({p:b.p.clone().applyMatrix4(M4),c:b.c.clone().applyMatrix4(M4),cr:b.cr*sc,o:b.o.clone().applyQuaternion(TQ),s:b.s*(sc+1)/2,t:b.t,u:b.u,m:p[3]})});o.trees=pl;lastT=t;
     if(BG.length)keep(o,'bark',BG.length>1?mergeGeometries(BG):BG[0],barkMat);
