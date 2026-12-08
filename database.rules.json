@@ -1,0 +1,15 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "saves": {
+      "$key": {
+        ".read": "auth != null && $key.length >= 20",
+        ".write": "auth != null && $key.length >= 20",
+        "$slot": {
+          ".validate": "newData.hasChildren(['v', 't']) && newData.child('v').isString() && newData.child('v').val().length < 1000000 && newData.child('t').isNumber()"
+        }
+      }
+    }
+  }
+}

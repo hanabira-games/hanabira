@@ -217,6 +217,11 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
     <div class="row"><button id="bSolo" class="btn ghost" type="button">Allein spielen</button></div>
     <p class="msg" id="lmsg"></p>
     <div id="saves" hidden><h3>Gespeicherte Kampagnen</h3><ul class="lst" id="saveList"></ul></div>
+    <details id="cloud"><summary>Auf anderen Geräten weiterspielen</summary>
+      <p class="small" id="cloudSt">Spielstände werden automatisch online gesichert.</p>
+      <p class="small">Öffne diesen Link auf deinem anderen Gerät. Danach teilen sich beide Geräte dieselben Spielstände.</p>
+      <div class="row"><button class="btn sm" id="bCloudLink" type="button">Link kopieren</button><button class="btn sm ghost" id="bCloudSync" type="button">Jetzt abgleichen</button></div>
+    </details>
     <details><summary>Gesicherten Spielstand laden</summary><textarea id="impTxt" placeholder="Hier den gesicherten Text einfügen (beginnt mit HANABIRA1:)"></textarea><button class="btn sm" id="bImp" type="button">Laden</button></details>
     <p class="small" id="onlineNote">Lade die Online-Verbindung …</p>
   </div>
@@ -311,6 +316,7 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
 </div>
 
 <script type="module">import{joinRoom}from'./vendor/trystero-0.27.0.mjs';window.HBjoin=joinRoom;dispatchEvent(new Event('hb-net'))</script>
+<script src="js/cloud.js?v=__BUILD__"></script>
 <script src="js/art.js?v=__BUILD__"></script>
 <script src="js/view2d.js?v=__BUILD__"></script>
 <script src="js/viewatmos.js?v=__BUILD__"></script>
@@ -789,7 +795,7 @@ function renderCamp(){const c=G.camp;$('cRound').textContent=c.round;$('cTotal')
   $('expTxt').value=exportText();$('bReset').hidden=mode!=='solo';$('bReset').textContent='Neue Kampagne beginnen';
 }
 function exportText(){try{return'HANABIRA1:'+btoa(unescape(encodeURIComponent(JSON.stringify(G))))}catch(e){return''}}
-function store(){if(!G||!mode)return;try{G.savedAt=today();localStorage.setItem(mode==='solo'?'hb_solo':'hb_g_'+code,JSON.stringify(G))}catch(e){}
+function store(){if(!G||!mode)return;try{G.savedAt=today();const k=mode==='solo'?'hb_solo':'hb_g_'+code,raw=JSON.stringify(G);localStorage.setItem(k,raw);if(window.HBCloud)HBCloud.save(k,raw)}catch(e){}
   if(!persisted){persisted=true;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}}}
 let pvKey='',pvTxt='';
 function previewText(q,r){const k=G.rev+':'+G.n+':'+q+','+r+':'+rot;if(k===pvKey)return pvTxt;pvKey=k;pvTxt='';
@@ -913,6 +919,15 @@ function importText(){const t=$('impTxt').value.trim();let S=null;
   if(S.code==='SOLO'||!/^[A-Z0-9]{5}$/.test(S.code)){S.code='SOLO';try{localStorage.setItem('hb_solo',JSON.stringify(S))}catch(e){}solo();return}
   try{localStorage.setItem('hb_g_'+S.code,JSON.stringify(S))}catch(e){}$('code').value=S.code;renderSaves();joinGame()}
 
+/* Online-Sicherung der Spielstände (js/cloud.js) */
+if(window.HBCloud){const C=HBCloud,ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'gerade eben':m<60?'vor '+m+' Min.':'vor '+Math.round(m/60)+' Std.'};
+  const st=()=>{$('cloudSt').textContent=C.state==='err'?'Online-Sicherung gerade nicht erreichbar. Deine Spielstände bleiben auf diesem Gerät und werden später hochgeladen.':C.state==='busy'?'Gleiche Spielstände ab …':C.lastOk?'Online gesichert, zuletzt '+ago(C.lastOk)+'.':'Spielstände werden automatisch online gesichert.'};C.on(st);setInterval(st,30000);
+  const m=/^#sync=([A-Za-z0-9]{20,40})$/.exec(location.hash);
+  if(m){const was=C.key;if(m[1]!==was&&C.adopt(m[1]))toast('Dieses Gerät nutzt jetzt dieselben Spielstände wie dein anderes Gerät.');try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}}
+  const sync=()=>C.pull().then(n=>{if(!G)renderSaves();if(n)toast(n===1?'Ein Spielstand wurde aus der Online-Sicherung geladen.':n+' Spielstände wurden aus der Online-Sicherung geladen.')});
+  sync();$('bCloudSync').onclick=sync;
+  $('bCloudLink').onclick=async()=>{const l=C.link();try{await navigator.clipboard.writeText(l);toast('Link kopiert. Öffne ihn auf deinem anderen Gerät.')}catch(e){prompt('Diesen Link auf dem anderen Gerät öffnen:',l)}};
+  addEventListener('focus',()=>{if(!G)sync()})}else $('cloud').hidden=true;
 $('bNew').onclick=createGame;$('bJoin').onclick=joinGame;$('bSolo').onclick=()=>solo();$('bLeave').onclick=leave;$('bImp').onclick=importText;
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')joinGame()});
 $('codeChip').onclick=async()=>{const link=location.origin+location.pathname+'#'+code;try{await navigator.clipboard.writeText(link);toast('Einladungslink kopiert')}catch(e){toast('Code: '+code)}};
