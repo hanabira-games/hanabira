@@ -297,7 +297,7 @@ function plan(t){if(t.feat==='bluetentunnel'&&t.riv.length&&!t.bridge){const p=t
   t.hero={k,lx:best[0],lz:best[1],dir:Math.max(0,t.e.findIndex(c=>c!=='Z'))*Math.PI/3};t.houses=t.houses.filter(h=>Math.hypot(h.lx-best[0],h.lz-best[1])>(k===6?99:5));
   if(k===5){t.houses.push({lx:best[0],lz:best[1],v:0,ry:.3,seed:t.id*31+3});return}if(k===14)return;
   if(k===6)for(const da of[2.2,-2.2]){const a=t.hero.dir+da;t.houses.push({lx:Math.cos(a)*3.5,lz:Math.sin(a)*3.5,v:2,ry:Math.atan2(Math.cos(a),Math.sin(a)),seed:t.id*17+Math.round(da*10)})}
-  const x=t.x+best[0],z=t.z+best[1];t.pads.push({x,z,r:{1:1.9,6:8,7:2.2,8:2.4,9:1.5,10:2.2,13:2}[k]||2.6,y:k===13?5.15:baseH(x,z)*.4+.5})}
+  const x=t.x+best[0],z=t.z+best[1];t.pads.push({x,z,r:{1:1.9,6:8,7:2.2,8:2.4,9:3,10:2.2,13:2}[k]||2.6,y:k===13?5.15:baseH(x,z)*.4+.5})}
 function toriiAt(s=1){for(const sx of[-1,1])cyl('red',.085*s,.11*s,2.3*s,sx*1.12*s,1.15*s,0,10);box('red',2.6*s,.13*s,.1*s,0,1.72*s,0);box('red',2.8*s,.13*s,.19*s,0,2.24*s,0);box('woodD',3.15*s,.13*s,.27*s,0,2.37*s,0);box('woodD',.2*s,.36*s,.07*s,0,1.98*s,0)}
 function figure(){const pr=[[.0,0],[.17,0],[.16,.1],[.12,.45],[.1,.62],[.13,.78],[.11,.92],[.05,.98],[0,.98]].map(p=>new THREE.Vector2(p[0],p[1]));add('kimono',new THREE.LatheGeometry(pr,16));
   box('obi',.25,.1,.2,0,.6,0);sph('skin',.075,0,1.06,0);sph('hair',.082,0,1.085,-.012,1,.95,1);sph('hair',.04,0,1.16,-.03);
@@ -347,7 +347,13 @@ function details(t,r){const ok=(lx,lz,dr=2.6,dp=1.6)=>hexDl(lx,lz)>1.2&&(!t.riv.
       for(let i=0;i<6;i++){if(i===gi||(i+5)%6===gi)continue;const a=Math.PI/6+i*Math.PI/3,cx=Math.cos(a)*RW*1.155,cz=Math.sin(a)*RW*1.155;box('plaster',.8,1.5,.8,cx,1.05,cz,-a);const g=new THREE.ConeGeometry(.85,.5,4);g.rotateY(Math.PI/4-a);g.translate(cx,2.05,cz);add('tile',g)}}
     else if(h.k===7){if(t.lite)for(const[dx,dz,a,sc]of[[0,0,.6,1],[1.3,.7,2.4,.82],[-.9,1.1,-.8,.6]]){MX=new THREE.Matrix4().makeRotationY(a).setPosition(x+dx,height(x+dx,z+dz)-.02,z+dz);deer(sc)}}
     else if(h.k===8){person({mat:'cloth',hat:1});for(const[dx,dz]of[[1.1,.5],[-1,.8],[.3,-1.2]]){MX=new THREE.Matrix4().makeRotationY(dx*3).setPosition(x+dx,height(x+dx,z+dz)-.03,z+dz);bonsai()}}
-    else if(h.k===9){person({mat:'robe',hat:1,staff:1,obi:'woodD'});MX=new THREE.Matrix4().setPosition(x+1.1,height(x+1.1,z-.6)-.03,z-.6);cyl('stone',.22,.26,.14,0,.07,0,8);cyl('stone',.13,.16,.42,0,.35,0,10);sph('stone',.14,0,.66,0);box('banD',.2,.14,.02,0,.5,.15)}
+    else if(h.k===9){const pp=t.path.length?t.path[0]:null,n=pp?pp.length:0;let fx=0,fz=1;if(n>1){fx=pp[n-1][0]-pp[n-2][0];fz=pp[n-1][1]-pp[n-2][1];const l=Math.hypot(fx,fz)||1;fx/=l;fz/=l}
+      const sx=x+fx*1.6,sz=z+fz*1.6,mx=x-fx*1.1,mz=z-fz*1.1;MX=new THREE.Matrix4().makeRotationY(Math.atan2(-fx,-fz)).scale(new THREE.Vector3(1.4,1.4,1.4)).setPosition(sx,height(sx,sz)-.05,sz);
+      box('stone',2.1,.24,1.9,0,.12,0);box('stone',1.5,.22,1.4,0,.35,0);cyl('stone',.56,.46,.2,0,.56,0,12);cyl('stone',.44,.3,1.15,0,1.23,0,12);sph('stone',.36,0,1.78,0,1,.7,.85);sph('stone',.27,0,2.14,0);for(const e of[-1,1])sph('stone',.06,e*.27,2.1,0,.5,1.5,.8);
+      cyl('gold',.42,.42,.035,0,2.18,-.24,20,Math.PI/2,0);box('red',.5,.4,.06,0,1.62,.36,0,-.12);sph('stone',.1,0,1.4,.42,1,1.3,1);cyl('woodD',.022,.022,2.3,.5,1.6,.12,6);for(let i=0;i<3;i++)cyl('gold',.07-.012*i,.07-.012*i,.03,.5,2.62+i*.09,.12,8);
+      for(const e of[-1,1]){cyl('stone',.09,.13,.75,e*1.35,.4,.55,8);box('stone',.4,.07,.4,e*1.35,.8,.55);box('lamp',.26,.26,.26,e*1.35,.96,.55);box('stone',.5,.09,.5,e*1.35,1.13,.55);sph('stone',.07,e*1.35,1.22,.55)}
+      for(let i=0;i<5;i++)sph(i%2?'red':'gold',.06,-.36+i*.18,.52,.6);cyl('stone',.14,.11,.14,0,.53,.86,8);
+      MX=new THREE.Matrix4().makeRotationY(Math.atan2(fx,fz)).setPosition(mx,height(mx,mz)-.02,mz);person({mat:'robe',hat:1,staff:1,obi:'woodD'})}
     else if(h.k===10){tower(2,.8)}
     else if(h.k===13){box('stone',2.7,.24,2.7,0,.1,0);for(const sx of[-1,1])for(const sz of[-1,1])cyl('red',.085,.085,1.75,sx*1.05,1.08,sz*1.05,8);box('woodD',2.5,.1,2.5,0,1.98,0);box('red',2.3,.08,.08,0,.75,-1.05);box('red',.08,.08,2.3,-1.05,.75,0);pyr('tile',3.5,.95,2.02);sph('gold',.1,0,3.02,0);box('wood',1.3,.1,.42,0,.5,-.5);
       MX=new THREE.Matrix4().makeRotationY(ry+.6).setPosition(x+.5,height(x,z)+.2,z+.6);person({mat:'cloth'});
