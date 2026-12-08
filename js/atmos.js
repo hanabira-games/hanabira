@@ -73,7 +73,7 @@ function addTile(q,r,e,id){const x=2*A*(q+r*.5),z=2*A*r*.8660254,rr=rng(id*977+1
 function polyD(list,lx,lz){let m=1e9;for(const p of list)for(let i=0;i<p.length-1;i++){const ax=p[i][0],az=p[i][1],dx=p[i+1][0]-ax,dz=p[i+1][1]-az,s=clamp(((lx-ax)*dx+(lz-az)*dz)/(dx*dx+dz*dz),0,1),d=Math.hypot(lx-ax-dx*s,lz-az-dz*s);if(d<m)m=d}return m}
 function pads(t){for(const h of t.houses){const x=t.x+h.lx,z=t.z+h.lz;h.x=x;h.z=z;t.pads.push({x,z,r:h.v===2?1.9:2.8,y:baseH(x,z)*.4+.47})}}
 function riverD(t,lx,lz){let m=1e9;for(const p of t.riv)for(let i=0;i<p.length-1;i++){const ax=p[i][0],az=p[i][1],dx=p[i+1][0]-ax,dz=p[i+1][1]-az,s=clamp(((lx-ax)*dx+(lz-az)*dz)/(dx*dx+dz*dz),0,1),d=Math.hypot(lx-ax-dx*s,lz-az-dz*s);if(d<m)m=d}
-  if(t.pond)m=Math.min(m,Math.hypot(lx-t.pond.x,lz-t.pond.z)-(t.pond.r-1.2));return m}
+  if(t.pond)m=Math.min(m,Math.hypot(lx-t.pond.x,lz-t.pond.z)-(t.pond.r-1.2));if(t.bay)m=Math.min(m,Math.hypot(lx-t.bay.x,lz-t.bay.z)-(t.bay.r-1.2));return m}
 let lastT=null;
 function tileAt(x,z){if(lastT&&hexDl(x-lastT.x,z-lastT.z)>=0)return lastT;const rf=z/(1.5*R),qf=x/(2*A)-rf/2,sf=-qf-rf;let q=Math.round(qf),r=Math.round(rf),s=Math.round(sf);
   const dq=Math.abs(q-qf),dr=Math.abs(r-rf),ds=Math.abs(s-sf);if(dq>dr&&dq>ds)q=-r-s;else if(dr>ds)r=-q-s;const t=TILES.get(key(q,r))||null;if(t)lastT=t;return t}
@@ -290,6 +290,7 @@ MAT.banS=std({color:0xe86a9a,roughness:.9,side:THREE.DoubleSide});MAT.banR=std({
 MAT.deer=std({color:0x9a6a45,roughness:.9});MAT.gold=std({color:0xe2b040,roughness:.45,metalness:.3,emissive:0x6a4a10,emissiveIntensity:.5});MAT.robe=std({color:0x3c3a44,roughness:.9});MAT.blanket=std({color:0xc8322c,roughness:.95});
 const HERO={shrine:1,hokora:1,pagode:2,teehaus:3,matsuri:4,bauernhof:5,burgstadt:6,hirsch:7,gaertnerin:8,moench:9,burg:10,hanami:11,ernte:12,huegel:13,wolke:14};
 function plan(t){if(t.feat==='bluetentunnel'&&t.riv.length&&!t.bridge){const p=t.riv[0],i=p.length>>1,dx=p[i+1][0]-p[i-1][0],dz=p[i+1][1]-p[i-1][1],l=Math.hypot(dx,dz);t.bridge={lx:p[i][0],lz:p[i][1],dx:-dz/l,dz:dx/l,len:6.4};t.tun=1}
+  if(t.feat==='boot'&&t.riv.length===1&&!t.pond){const p=t.riv[0],i=p.length>>1,dx=p[i+1][0]-p[i-1][0],dz=p[i+1][1]-p[i-1][1],l=Math.hypot(dx,dz)||1;t.bay={x:p[i][0]-dz/l*1.5,z:p[i][1]+dx/l*1.5,r:3.6}}
   if(t.feat==='huegel'){t.hill=1;t.ct=4}{const fi=['hirsch','bauernhof','burgstadt'].indexOf(t.feat);if(fi>=0&&t.e.filter(c=>c==='Z').length===5){t.full=1;t.ct=fi}}if(t.feat==='wolke'){t.cloud=1;t.ct=4;if(!t.cn)t.cn=t.e.map(c=>c!=='Z')}
   const k=HERO[t.feat];if(!k)return;let best=[0,0],bs=-1;const sc=(lx,lz)=>Math.min(t.riv.length?riverD(t,lx,lz)-1.6:9,t.path.length?polyD(t.path,lx,lz):9,hexDl(lx,lz)-1);
   for(let i=-1;i<12;i++){const a=i*Math.PI/6,lx=i<0?0:Math.cos(a)*3.6,lz=i<0?0:Math.sin(a)*3.6,v=sc(lx,lz)+(i<0?1.5:0);if(v>bs){bs=v;best=[lx,lz]}}
