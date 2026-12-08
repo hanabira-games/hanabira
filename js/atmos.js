@@ -301,7 +301,7 @@ function plan(t){if(t.feat==='bluetentunnel'&&t.riv.length&&!t.bridge){const p=t
   if(k===5){t.houses.push({lx:best[0],lz:best[1],v:0,ry:.3,seed:t.id*31+3});return}if(k===14)return;
   if(k===6)for(const da of[2.2,-2.2]){const a=t.hero.dir+da;t.houses.push({lx:Math.cos(a)*3.5,lz:Math.sin(a)*3.5,v:2,ry:Math.atan2(Math.cos(a),Math.sin(a)),seed:t.id*17+Math.round(da*10)})}
   if(k===8)for(const[dx,dz,rr]of[[-3.7,-2.5,2.5],[3.5,-3.1,1],[-2.6,3.7,1.3]]){const px=t.x+best[0]+dx,pz=t.z+best[1]+dz;t.pads.push({x:px,z:pz,r:rr,y:baseH(px,pz)*.4+.5})}
-  const x=t.x+best[0],z=t.z+best[1];t.pads.push({x,z,r:{1:1.9,6:8,7:2.2,8:2.4,9:3,10:2.2,13:2}[k]||2.6,y:k===13?5.15:baseH(x,z)*.4+.5})}
+  const x=t.x+best[0],z=t.z+best[1];t.pads.push({x,z,r:{1:1.9,6:8,7:2.2,8:2.4,9:3,10:2.2,12:3.7,13:2}[k]||2.6,y:k===13?5.15:baseH(x,z)*.4+.5})}
 function toriiAt(s=1){for(const sx of[-1,1])cyl('red',.085*s,.11*s,2.3*s,sx*1.12*s,1.15*s,0,10);box('red',2.6*s,.13*s,.1*s,0,1.72*s,0);box('red',2.8*s,.13*s,.19*s,0,2.24*s,0);box('woodD',3.15*s,.13*s,.27*s,0,2.37*s,0);box('woodD',.2*s,.36*s,.07*s,0,1.98*s,0)}
 function figure(){const pr=[[.0,0],[.17,0],[.16,.1],[.12,.45],[.1,.62],[.13,.78],[.11,.92],[.05,.98],[0,.98]].map(p=>new THREE.Vector2(p[0],p[1]));add('kimono',new THREE.LatheGeometry(pr,16));
   box('obi',.25,.1,.2,0,.6,0);sph('skin',.075,0,1.06,0);sph('hair',.082,0,1.085,-.012,1,.95,1);sph('hair',.04,0,1.16,-.03);
@@ -387,7 +387,14 @@ function details(t,r){const ok=(lx,lz,dr=2.6,dp=1.6)=>hexDl(lx,lz)>1.2&&(!t.riv.
       for(const[a,rad,sc]of[[2.2,1.5,.5],[4.1,1.7,.38]]){const px=x+Math.cos(a)*rad,pz=z+Math.sin(a)*rad;MX=new THREE.Matrix4().setPosition(px,height(px,pz)-.05,pz);cyl('woodD',.05*sc*2,.08*sc*2,1.6*sc,0,.8*sc,0,6);sph('moss',.75*sc,0,1.7*sc,0,1.3,.5,1.3);sph('moss',.5*sc,.1,2.2*sc,0,1.2,.5,1.2)}}
     else if(h.k===11){box('blanket',2.2,.03,1.6,0,.05,0);MX=new THREE.Matrix4().makeRotationY(ry+.8).setPosition(x-.5,height(x,z),z-.1);person({sit:1});MX=new THREE.Matrix4().makeRotationY(ry-1.2).setPosition(x+.5,height(x,z),z+.2);person({sit:1,mat:'cloth'});
       at(x,z,ry);box('woodD',.3,.12,.3,0,.12,.45);for(const sx of[-1.6,1.6]){cyl('woodD',.03,.03,2,sx,1,-1,6);lantern(sx,1.75,-1,.8)}}
-    else if(h.k===12){hasa();MX=new THREE.Matrix4().makeRotationY(ry+1.57).setPosition(x+1.8,height(x+1.8,z+1.4)-.03,z+1.4);hasa();MX=new THREE.Matrix4().makeRotationY(ry+.5).setPosition(x-.3,height(x-.3,z+1.5)-.02,z+1.5);person({mat:'cloth',hat:1})}
+    else if(h.k===12){const B=MX.clone(),L=(dx,dz,a=0)=>{MX=B.clone().multiply(new THREE.Matrix4().makeRotationY(a).setPosition(dx,0,dz))};
+      box('wood',1.5,.5,1.5,0,.25,0);box('woodD',1.6,.06,1.6,0,.52,0);for(const sx of[-1,1])for(const sz of[-1,1])cyl('red',.05,.05,.5,sx*.7,.25,sz*.7,6);cyl('woodD',.05,.06,3.1,0,2.05,-.55,8);sph('gold',.09,0,3.62,-.55);
+      for(const sx of[-1,1]){box('woodD',.06,.5,.5,sx*.26,.8,.1);}cyl('red',.3,.3,.46,0,1.12,.1,16,0,Math.PI/2);for(const sx of[-1,1])cyl('plaster',.28,.28,.02,sx*.24,1.12,.1,16,0,Math.PI/2);
+      for(let k=0;k<4;k++){const a=k*Math.PI/2+.785,px=Math.cos(a)*3.3,pz=Math.sin(a)*3.3;cyl('woodD',.04,.05,2.3,px,1.15,pz,6);for(let i=1;i<6;i++){const f=i/6;lantern(mix(0,px,f),mix(3.5,2.25,f)-.45*Math.sin(f*Math.PI),mix(-.55,pz,f),.75)}}
+      for(const[bx,by,bz]of[[-.5,.22,0],[0,.22,0],[.5,.22,0],[-.25,.6,0],[.25,.6,0],[0,.98,0]]){cyl('thatch',.22,.22,.62,-2.6+bx,by,2.3+bz,10,Math.PI/2,0);for(const e of[-.2,.2])cyl('rope',.228,.228,.04,-2.6+bx,by,2.3+bz+e,10,Math.PI/2,0)}
+      L(0,.72,Math.PI);MX.multiply(new THREE.Matrix4().makeTranslation(0,.55,0));person({mat:'banD',s:.9});
+      const DC=['kimono','cloth','banR','banS','plaster','banD','robe','rope'];for(let k=0;k<8;k++){const a=k*Math.PI/4+.3;L(Math.cos(a)*2.15,Math.sin(a)*2.15,-a+(k%2?.25:-.2));person({mat:DC[k],hat:k%3===0,s:.82+.12*((k*7)%3)/2})}
+      MX=new THREE.Matrix4().makeRotationY(ry+1.2).setPosition(x+4.2,height(x+4.2,z+2.4)-.03,z+2.4);hasa();MX=new THREE.Matrix4().makeRotationY(ry-.4).setPosition(x-4.3,height(x-4.3,z-1.6)-.03,z-1.6);hasa()}
     else if(h.k===3){box('wood',3.4,.35,2.6,0,.2,0);for(const sx of[-1,1])for(const sz of[-1,1])cyl('woodD',.08,.08,1.7,sx*1.5,1.2,sz*1.1,8);box('plaster',3,1.5,.08,0,1.15,-1.1);box('paper',1.1,1.1,.05,0,1.05,-1.04);pyr('thatch',4.4,1.3,2.05);box('woodL',1,.12,.5,0,.1,1.55);for(const sx of[-1.5,0,1.5])lantern(sx,1.72,1.18,.9)}
     else{box('stone',1.9,.3,1.7,0,.12,0);box('stone',1,.12,.5,0,.06,1.05);box('wood',1.1,.9,.9,0,.72,0);box('paper',.5,.55,.03,0,.7,.46);pyr('tile',2,.62,1.17);sph('lamp',.07,0,1.85,0);MX=new THREE.Matrix4().makeRotationY(ry).setPosition(x+Math.sin(ry)*2.5,height(x+Math.sin(ry)*2.5,z+Math.cos(ry)*2.5)-.03,z+Math.cos(ry)*2.5);toriiAt(.72);
       toro(x+Math.cos(ry)*1.5+Math.sin(ry)*1.3,z-Math.sin(ry)*1.5+Math.cos(ry)*1.3,.8)}}
