@@ -350,7 +350,7 @@ function details(t,r){const ok=(lx,lz,dr=2.6,dp=1.6)=>hexDl(lx,lz)>1.2&&(!t.riv.
     else if(h.k===9){const pp=t.path.length?t.path[0]:null,n=pp?pp.length:0;let fx=0,fz=1;if(n>1){fx=pp[n-1][0]-pp[n-2][0];fz=pp[n-1][1]-pp[n-2][1];const l=Math.hypot(fx,fz)||1;fx/=l;fz/=l}
       const sx=x+fx*1.6,sz=z+fz*1.6,mx=x-fx*1.1,mz=z-fz*1.1;MX=new THREE.Matrix4().makeRotationY(Math.atan2(-fx,-fz)).scale(new THREE.Vector3(1.4,1.4,1.4)).setPosition(sx,height(sx,sz)-.05,sz);
       box('stone',2.1,.24,1.9,0,.12,0);box('stone',1.5,.22,1.4,0,.35,0);cyl('stone',.56,.46,.2,0,.56,0,12);cyl('stone',.44,.3,1.15,0,1.23,0,12);sph('stone',.36,0,1.78,0,1,.7,.85);sph('stone',.27,0,2.14,0);for(const e of[-1,1])sph('stone',.06,e*.27,2.1,0,.5,1.5,.8);
-      cyl('gold',.42,.42,.035,0,2.18,-.24,20,Math.PI/2,0);box('red',.5,.4,.06,0,1.62,.36,0,-.12);sph('stone',.1,0,1.4,.42,1,1.3,1);cyl('woodD',.022,.022,2.3,.5,1.6,.12,6);for(let i=0;i<3;i++)cyl('gold',.07-.012*i,.07-.012*i,.03,.5,2.62+i*.09,.12,8);
+      {const c=new THREE.ConeGeometry(.5,.24,16);c.translate(0,2.42,0);add('thatch',c)}box('red',.5,.4,.06,0,1.62,.36,0,-.12);sph('stone',.1,0,1.4,.42,1,1.3,1);cyl('woodD',.022,.022,2.3,.5,1.6,.12,6);for(let i=0;i<3;i++)cyl('gold',.07-.012*i,.07-.012*i,.03,.5,2.62+i*.09,.12,8);
       for(const e of[-1,1]){cyl('stone',.09,.13,.75,e*1.35,.4,.55,8);box('stone',.4,.07,.4,e*1.35,.8,.55);box('lamp',.26,.26,.26,e*1.35,.96,.55);box('stone',.5,.09,.5,e*1.35,1.13,.55);sph('stone',.07,e*1.35,1.22,.55)}
       for(let i=0;i<5;i++)sph(i%2?'red':'gold',.06,-.36+i*.18,.52,.6);cyl('stone',.14,.11,.14,0,.53,.86,8);
       MX=new THREE.Matrix4().makeRotationY(Math.atan2(fx,fz)).setPosition(mx,height(mx,mz)-.02,mz);person({mat:'robe',hat:1,staff:1,obi:'woodD'})}
