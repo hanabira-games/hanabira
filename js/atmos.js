@@ -567,7 +567,7 @@ function buildTile(t){const T0=performance.now(),g=new THREE.Group(),r=rng(t.id*
     if(t.ty.includes(3))for(let k=0;k<80;k++){const lx=(r()-.5)*2*A,lz=(r()-.5)*2*R;if(hexDl(lx,lz)<2.4||(t.feat==='pilger'&&(Math.hypot(lx,lz)<5.4||polyD(t.path,lx,lz)<3.4))||weights(t,lx,lz,t.x+lx,t.z+lz)[3]<.85||(t.riv.length&&riverD(t,lx,lz)<2.6)||(t.path.length&&polyD(t.path,lx,lz)<1.8)||t.pads.some(p=>Math.hypot(p.x-t.x-lx,p.z-t.z-lz)<p.r+1.5))continue;pl.push([t.x+lx,t.z+lz,2.5+r(),1]);break}
     if(t.tun){const p=t.riv[0];for(const[i,sd]of[[6,-1],[18,1],[7,1],[17,-1]]){const dx=p[i+1][0]-p[i-1][0],dz=p[i+1][1]-p[i-1][1],l=Math.hypot(dx,dz);pl.push([t.x+p[i][0]-dz/l*3*sd,t.z+p[i][1]+dx/l*3*sd,4.2+.6*r()])}}
     if(t.hill)for(const a of[.7,2.9,4.6])pl.push([t.x+Math.cos(a)*5.2,t.z+Math.sin(a)*5.2,3+r()]);
-    if(t.feat==='hirsch')for(let k=0;k<0;k++){const a=k*1.57+r(),rad=5.4+r()*1.2;pl.push([t.x+Math.cos(a)*rad,t.z+Math.sin(a)*rad,3.4+1.6*r()])}
+    if(gd)for(const sd of[-1,1]){const f=6.7+.4*r(),w=2.35+.3*r();pl.push([t.x+t.hero.lx+gd[0]*f-gd[1]*w*sd,t.z+t.hero.lz+gd[1]*f+gd[0]*w*sd,2.3+.4*r()])}
     const BL=[],BG=[],TQ=new THREE.Quaternion();pl.forEach(p=>{if(tileAt(p[0],p[1])!==t)return;const pr=proto(Math.floor(r()*(LOW?5:8))),sc=p[2]/PH;TQ.setFromAxisAngle(UP,r()*6.283);PS.set(p[0],height(p[0],p[1])-.1,p[1]);SC.setScalar(sc);M4.compose(PS,TQ,SC);BG.push(pr.bark.clone().applyMatrix4(M4));
       for(const b of pr.bl)BL.push({p:b.p.clone().applyMatrix4(M4),c:b.c.clone().applyMatrix4(M4),cr:b.cr*sc,o:b.o.clone().applyQuaternion(TQ),s:b.s*(sc+1)/2,t:b.t,u:b.u,m:p[3]})});o.trees=pl;lastT=t;
     if(BG.length)keep(o,'bark',BG.length>1?mergeGeometries(BG):BG[0],barkMat);
