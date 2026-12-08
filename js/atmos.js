@@ -487,7 +487,7 @@ const MK={
     const m=fput(G,actor(()=>person({mat:'robe',sit:1,obi:'woodD'})),x,z,ry,y+.14);keepOut(t,x,z,2);
     return{G,acts:[tt=>{m.scale.y=1+.012*Math.sin(tt*.7+ph);m.rotation.x=.1*Math.pow(Math.max(0,Math.sin(tt*.045+ph)),12)}]}},
   hare(t,o,q){if(t.ty.filter(v=>v===0).length<2)return null;const{free,spot}=spotter(t,o,q),p=spot((lx,lz,x,z)=>free(lx,lz,1.6)&&hexDl(lx,lz)>2.6&&weights(t,lx,lz,x,z)[0]>.6);if(!p)return null;
-    const G=new THREE.Group(),x=t.x+p[0],z=t.z+p[1],C=q()<.5?'#b89a7a':'#e9e2d6',ph=q()*6,rr=.7,m=actor(()=>{sph(C,.11,0,.11,0,.9,1,1.35);sph(C,.07,0,.24,.11);for(const sx of[-1,1])cyl(C,.014,.02,.125,sx*.03,.34,.08,5,-.2,0);sph('#fff6ea',.04,0,.1,-.15)});G.add(m);keepOut(t,x,z,1.6);
+    const G=new THREE.Group(),x=t.x+p[0],z=t.z+p[1],C=q()<.5?'#b89a7a':'#e9e2d6',ph=q()*6,rr=.7,m=actor(()=>{sph(C,.11,0,.11,0,.9,1,1.35);sph(C,.07,0,.24,.11);for(const sx of[-1,1])cyl(C,.014,.02,.125,sx*.03,.34,.08,5,-.2,0);sph('#fff6ea',.04,0,.1,-.15)});m.scale.setScalar(1.2);G.add(m);keepOut(t,x,z,1.6);
     return{G,acts:[tt=>{const c=tt/8.8+ph,k=Math.floor(c),f=c-k,mv=Math.min(1,f/.114),a=(k+mv*mv*(3-2*mv))*.95,px=x+Math.cos(a)*rr,pz=z+Math.sin(a)*rr;m.position.set(px,height(px,pz)-.01+(mv<1?.16*Math.abs(Math.sin(mv*Math.PI*3)):0),pz);m.rotation.y=-a+(mv<1?0:.5*Math.sin(tt*.3+ph))}]}},
   fox(t,o,q){if(t.ty.filter(v=>v===0).length<2)return null;const{free,spot}=spotter(t,o,q),p=spot((lx,lz,x,z)=>free(lx,lz,1.2)&&weights(t,lx,lz,x,z)[0]>.6);if(!p)return null;
     const G=new THREE.Group(),x=t.x+p[0],z=t.z+p[1],F='#d9702a',Wt='#f6efe4',ph=q()*6,m=fput(G,actor(()=>{sph(F,.17,0,.2,0,.9,1.1,1.25);sph(Wt,.1,0,.2,.14);sph(F,.11,0,.44,.12,1,.9,1.1);const s=new THREE.ConeGeometry(.05,.14,6);s.rotateX(Math.PI/2);s.translate(0,.42,.27);add(Wt,s);for(const sx of[-1,1]){const g=new THREE.ConeGeometry(.04,.11,4);g.translate(sx*.065,.57,.1);add(CK_,g)}}),x,z,q()*6.28),
@@ -501,14 +501,15 @@ const MK={
     const G=new THREE.Group(),ph=q()*6,ry=Math.atan2(-tz,tx);fput(G,actor(()=>{box('wood',.75,.07,1.9,0,0,0);for(const sz of[-.85,-.1,.65])for(const sx of[-1,1])cyl('woodD',.045,.05,.75,sx*.33,-.3,sz,6)}),px+nx*1.5,pz+nz*1.5,Math.atan2(nx,nz),WL+.24);
     const b=fput(G,actor(()=>{boat();MX=new THREE.Matrix4().makeTranslation(-.3,-.1,0);person({mat:'cloth',hat:1,sit:1,staff:1})}),px+nx*.1,pz+nz*.1,ry,WL+.17);b.scale.setScalar(.8);keepOut(t,px+nx*2.2,pz+nz*2.2,1.5);
     return{G,acts:[tt=>{b.rotation.z=.045*Math.sin(tt*.8+ph);b.position.y=WL+.17+.02*Math.sin(tt*1.1+ph)}]}}};
-const RULES=[['R',4,'farm'],['R',8,'scare'],['D',4,'market'],['D',8,'cart'],['S',4,'hare'],['S',8,'fox'],['W',4,'duck'],['W',8,'boat'],['Z',4,'rake'],['Z',8,'zazen']],lifeG=new THREE.Group(),walkers=[];scene.add(lifeG);let lifeDirty=true;
+/* MULTI: so viele Plättchen des Gebiets bekommen das Tier (Hasen verteilt, damit man eher einen entdeckt) */
+const MULTI={hare:3},RULES=[['R',4,'farm'],['R',8,'scare'],['D',4,'market'],['D',8,'cart'],['S',4,'hare'],['S',8,'fox'],['W',4,'duck'],['W',8,'boat'],['Z',4,'rake'],['Z',8,'zazen']],lifeG=new THREE.Group(),walkers=[];scene.add(lifeG);let lifeDirty=true;
 function comps(c){const seen=new Set(),out=[];for(const t of TILES.values()){if(!t.e.includes(c)||seen.has(t)||t.lite)continue;const cm=[],st=[t];seen.add(t);while(st.length){const u=st.pop();cm.push(u);for(let j=0;j<6;j++){if(u.e[j]!==c)continue;const n=TILES.get(key(u.q+NB[j][0],u.r+NB[j][1]));if(n&&!n.lite&&!seen.has(n)&&n.e[(j+3)%6]===c){seen.add(n);st.push(n)}}}out.push(cm)}return out}
 const hsK=(id,k)=>{let h=id*2654435761+k.charCodeAt(0)*97+k.length*13;h^=h>>>15;h=Math.imul(h,2246822519);h^=h>>>13;return h>>>0};
 function life(){const om=new Map(tileObjs.map(o=>[o.t,o])),want=new Map(),fk=Q.get('life');
-  for(const[c,min,kind]of RULES)for(const cm of comps(c)){if(cm.length<(fk?1:min)||(fk&&fk!=='1'&&fk!==kind))continue;const cand=cm.filter(t=>om.has(t)&&!t.hero&&!t.cloud&&!t.hill&&!t.tun);let host=null;cand.sort((a,b)=>hsK(a.id,kind)-hsK(b.id,kind)||a.id-b.id);
+  for(const[c,min,kind]of RULES)for(const cm of comps(c)){if(cm.length<(fk?1:min)||(fk&&fk!=='1'&&fk!==kind))continue;const cand=cm.filter(t=>om.has(t)&&!t.hero&&!t.cloud&&!t.hill&&!t.tun),hosts=[],nH=MULTI[kind]||1;cand.sort((a,b)=>hsK(a.id,kind)-hsK(b.id,kind)||a.id-b.id);
     /* Gastgeber hängt nur vom Gebiet ab, nicht von der Baureihenfolge: so sehen alle Spieler dasselbe */
-    for(const t of cand){const o=om.get(t);if(want.has(o))continue;if(o.fx.some(f=>f.kind===kind)){host=t;break}const f=MK[kind](t,o,rng(t.id*311+kind.length*17));if(f){f.kind=kind;f.area=1;f.G.visible=false;o.g.add(f.G);o.fx.push(f);host=t;break}}
-    if(host){const o=om.get(host);want.set(o,(want.get(o)||new Set()).add(kind))}}
+    for(const t of cand){const o=om.get(t);if(hosts.length>=nH)break;if(want.has(o))continue;if(o.fx.some(f=>f.kind===kind)){hosts.push(t);continue}const f=MK[kind](t,o,rng(t.id*311+kind.length*17));if(f){f.kind=kind;f.area=1;f.G.visible=false;o.g.add(f.G);o.fx.push(f);hosts.push(t)}}
+    for(const host of hosts){const o=om.get(host);want.set(o,(want.get(o)||new Set()).add(kind))}}
   for(const o of tileObjs)for(let i=o.fx.length-1;i>=0;i--){const f=o.fx[i];if(f.area&&!(want.get(o)&&want.get(o).has(f.kind))){o.g.remove(f.G);f.G.traverse(m=>{if(m.geometry)m.geometry.dispose()});o.fx.splice(i,1)}}
   /* Wandermönche: ab 4 Pfadplättchen einer, ab 8 ein zweiter; sie laufen den Pfad hin und her */
   for(const w of walkers){lifeG.remove(w.m);w.m.geometry.dispose()}walkers.length=0;
