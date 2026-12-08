@@ -63,6 +63,7 @@ function addTile(q,r,e,id){const x=2*A*(q+r*.5),z=2*A*r*.8660254,rr=rng(id*977+1
   {const pe=[];e.forEach((c,i)=>{if(c==='P')pe.push(i)});const px=we.length?-cx*.5:(rr()-.5)*3,pz=we.length?-cz*.5:(rr()-.5)*3;
     if(pe.length===2){const a=mid(pe[0]),b=mid(pe[1]),p=[];for(let k=0;k<=24;k++){const s=k/24,u=1-s;p.push([u*u*a[0]+2*u*s*px+s*s*b[0],u*u*a[1]+2*u*s*pz+s*s*b[1]])}t.path.push(p)}
     else for(const i of pe){const a=mid(i),p=[];for(let k=0;k<=12;k++){const s=k/12;p.push([mix(a[0],px*.5,s),mix(a[1],pz*.5,s)])}t.path.push(p)}
+    if(pe.length===1)t.pend=[px*.5,pz*.5];
     out:for(const a of t.path)for(const b of t.riv)for(let i=0;i<a.length-1;i++)for(let j=0;j<b.length-1;j++){const x1=a[i][0],z1=a[i][1],dx=a[i+1][0]-x1,dz=a[i+1][1]-z1,x3=b[j][0],z3=b[j][1],ex=b[j+1][0]-x3,ez=b[j+1][1]-z3,den=dx*ez-dz*ex;if(Math.abs(den)<1e-9)continue;
       const u=((x3-x1)*ez-(z3-z1)*ex)/den,v=((x3-x1)*dz-(z3-z1)*dx)/den;if(u<0||u>1||v<0||v>1)continue;const l=Math.hypot(dx,dz),sn=Math.abs(den)/(l*Math.hypot(ex,ez));t.bridge={lx:x1+dx*u,lz:z1+dz*u,dx:dx/l,dz:dz/l,len:Math.min(9,5.2/Math.max(.3,sn))};break out}}
   /* Häuser: in Dorf-Sektoren, mit Abstand zum Fluss, zur Mitte gewandt */
@@ -334,6 +335,7 @@ function tower(n,s){const g=new THREE.CylinderGeometry(1.45*s,1.95*s,1.3*s,4);g.
   for(const sx of[-1,1])sph('gold',.08*s,sx*.3*s,y+.34*s,0,1,1.6,.6)}
 function details(t,r){const ok=(lx,lz,dr=2.6,dp=1.6)=>hexDl(lx,lz)>1.2&&(!t.riv.length||riverD(t,lx,lz)>dr)&&(!t.path.length||polyD(t.path,lx,lz)>dp)&&!t.pads.some(p=>Math.hypot(t.x+lx-p.x,t.z+lz-p.z)<p.r+.7);
   const at=(x,z,ry,y)=>{MX=new THREE.Matrix4().makeRotationY(ry).setPosition(x,y??height(x,z)-.03,z)};
+  if(t.pend&&!t.feat)toro(t.x+t.pend[0]*1.25,t.z+t.pend[1]*1.25,1.5);// Pfadende: der Weg endet an einer Steinlaterne
   if(t.flag&&MAT['ban'+t.flag])for(let k=0;k<150;k++){const sp=k<45?5:9;let lx=(r()-.5)*sp,lz=(r()-.5)*sp;
     if(t.fj&&t.fj.length&&k<110){const fj=t.fj,j=k<50?fj[fj.length>>1]:fj[k%fj.length],a=j*Math.PI/3+(r()-.5)*(k<50?.5:.9),d=3.4+r()*3.2;lx=Math.cos(a)*d;lz=Math.sin(a)*d;if(weights(t,lx,lz,t.x+lx,t.z+lz)['SRDZ'.indexOf(t.flag)]<.6)continue}
     if(!ok(lx,lz))continue;t.flagP=[t.x+lx,t.z+lz];at(t.x+lx,t.z+lz,.5);cyl('woodD',.07,.09,6.2,0,3.1,0,8);box('woodD',1.5,.08,.08,.68,5.9,0);box('ban'+t.flag,1.25,4,.03,.72,3.85,0);box('kimono',1.25,.3,.035,.72,5.3,0);sph('gold',.13,0,6.25,0);break}
