@@ -143,6 +143,11 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
 .lb3{position:fixed;left:0;top:0;pointer-events:none;white-space:nowrap;will-change:transform}
 .wish3{background:#fbf6ee;color:#3a2f33;border:3px solid;border-radius:999px;font:700 12px/1 "Zen Maru Gothic",sans-serif;padding:4px 7px;box-shadow:0 3px 8px rgba(80,40,50,.25)}
 .flag3{color:#fff;border:2px solid #fff;border-radius:9px;font:700 15px/1 system-ui,sans-serif;padding:3px 6px 4px;box-shadow:0 3px 8px rgba(80,40,50,.35);text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.mpl0{}#mpl{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.mpn{position:absolute;left:0;top:0;background:var(--paper);border:2px solid;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700;white-space:nowrap;box-shadow:0 3px 10px rgba(80,40,50,.22);display:flex;align-items:center;gap:6px;will-change:transform}
+.mpn canvas{width:40px;height:40px;margin:-6px -4px -6px -6px}.mpn.act{color:#fff}
+.mpa{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;border:2px solid #fff;color:#fff;border-radius:999px;padding:5px 10px 5px 8px;font:700 12.5px/1 inherit;display:flex;align-items:center;gap:6px;box-shadow:0 4px 12px rgba(80,40,50,.3);white-space:nowrap;min-height:32px}
+.mpa i{font-style:normal;display:inline-block;font-size:14px}
 .feat3{display:flex;gap:3px;background:rgba(251,246,238,.92);border-radius:999px;padding:4px 6px;box-shadow:0 3px 8px rgba(80,40,50,.2)}
 .feat3 i{width:7px;height:7px;border-radius:50%;background:#fff;border:1px solid rgba(120,40,40,.5)}.feat3 i.on{background:#c8423a}
 #bCenter{position:fixed;right:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 124px);background:var(--paper);box-shadow:0 4px 14px rgba(80,40,50,.18);border-radius:50%}
@@ -179,6 +184,7 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
   </div>
 </div>
 
+<div id="mpl" aria-live="off"></div>
 <div id="taskCard" hidden><img id="taskIc" alt=""><div><b id="taskH"></b><span id="taskS"></span></div></div>
 <div class="dock" id="dock" hidden>
   <button class="btn ic" id="bRotL" type="button" aria-label="Nach links drehen">⟲</button>
@@ -606,7 +612,7 @@ function clean(d,deep){ // geteilte und geladene Daten sind nicht vertrauenswür
   for(const b of MODB)mods[b]=!!dm[b];mods.lin=!!dm.lin;mods.cross=dm.cross===2?2:!!dm.cross;mods.mono=!!dm.mono;mods.few=!!dm.few;mods.dbl=arr(dm.dbl).filter(t=>TT.includes(t));
   const players={};if(d.players&&typeof d.players==='object')for(const[k,v]of Object.entries(d.players).slice(0,16))players[str(k)]={name:str(v&&v.name,16)||'Gast',c:num(v&&v.c)};
   const bonus=nmap(d.bonus,['shrine','pagode','teehaus']),marks={};if(d.marks&&typeof d.marks==='object')for(const[k,v]of Object.entries(d.marks))marks[num(k)]=Math.min(7,Math.max(4,num(v)));
-  return{v:4,code:str(d.code,5),host:str(d.host),seed:num(d.seed),n:num(d.n),lOrder:arr(d.lOrder).slice(0,80).map(num),li:num(d.li),tOrder:arr(d.tOrder).slice(0,40).map(num),ti:num(d.ti),marks,cont:!!d.cont,store:d.store==null?null:num(d.store),prev:!deep&&d.prev?clean(d.prev,1):null,prevBy:str(d.prevBy),useStore:!!d.useStore,dbl:arr(d.dbl).map(num),heartOn:arr(d.heartOn).slice(0,8).map(num),
+  return{v:4,code:str(d.code,5),host:str(d.host),turn:str(d.turn),seed:num(d.seed),n:num(d.n),lOrder:arr(d.lOrder).slice(0,80).map(num),li:num(d.li),tOrder:arr(d.tOrder).slice(0,40).map(num),ti:num(d.ti),marks,cont:!!d.cont,store:d.store==null?null:num(d.store),prev:!deep&&d.prev?clean(d.prev,1):null,prevBy:str(d.prevBy),useStore:!!d.useStore,dbl:arr(d.dbl).map(num),heartOn:arr(d.heartOn).slice(0,8).map(num),
     score:num(d.score),bonus:{shrine:bonus.shrine||0,pagode:bonus.pagode||0,teehaus:bonus.teehaus||0},
     placed:d.placed.filter(a=>Array.isArray(a)).map(a=>[num(a[0]),num(a[1]),num(a[2]),((num(a[3])%6)+6)%6,str(a[4])]),
     taskDone:arr(d.taskDone).map(num),taskFail:arr(d.taskFail).map(num),blessed:arr(d.blessed).map(num),
@@ -618,6 +624,7 @@ function clean(d,deep){ // geteilte und geladene Daten sind nicht vertrauenswür
 const {drawTile,miniTile}=HBArt;
 
 /* ---------- Zustand ---------- */
+const rp=new Map();let pvLast='',pvT=0,turnKey='',hintShown=false;// Vorschau der Mitspieler (nur flüchtig, nicht im Spielstand)
 let G=null,mode=null,code='',board=new Map(),slots=new Map(),reg=()=>0,rot=0,sel=null,hover=null,busy=false,seenLog=-1,canMove=true,endHidden=-1,persisted=false;
 let net=null,uid='';const peers=new Map();
 try{uid=sessionStorage.getItem('hb_uid')||'';if(!uid){uid='p'+Math.random().toString(36).slice(2,10);sessionStorage.setItem('hb_uid',uid)}}catch(e){uid='p'+Math.random().toString(36).slice(2,10)}
@@ -670,6 +677,8 @@ function refresh(){
     miniTile($('kuraCv'),st==null?null:getTile(st),0);$('kuraTxt').textContent=st==null?'In den Speicher':G.useStore?'Zurücklegen':'Aus dem Speicher';
     bk.disabled=st!=null&&!G.useStore&&!(G.li<G.lOrder.length)}
   $('bEndOpen').hidden=!G.done;
+  if(!isMyTurn()){$('bDiscard').hidden=true;$('bKura').hidden=true}
+  {const tk=G.seed+':'+G.n+':'+G.turn;if(mode==='online'&&tk!==turnKey&&!G.done){if(turnKey&&G.turn===uid)toast('Du bist am Zug.');else if(G.turn!==uid&&!hintShown){hintShown=true;toast(turnName()+' ist am Zug. Tippe ein Feld an und drehe, um einen Vorschlag zu zeigen.')}}turnKey=tk}
   if(sel&&!slots.has(key(sel[0],sel[1])))sel=null;
   updPlace();drawPlayers();
   const log=G.log||[];const last=log.length?log[log.length-1].id:-1;
@@ -770,18 +779,21 @@ function previewText(q,r){const k=G.rev+':'+G.n+':'+q+','+r+':'+rot;if(k===pvKey
   const cur=getTile(curId(G)),w=cur.wish;if(w&&!N.taskDone.includes(cur.id)&&!N.taskFail.includes(cur.id)){const z=regions(makeBoard(N.placed))(q,r,w.t);parts.unshift(NAME[w.t]+' '+z+'/'+w.n)}
   if(N.score!==G.score)parts.push((N.score>G.score?'+':'')+(N.score-G.score)+' Punkte');
   return pvTxt=parts.join(' · ')}
+const turnName=()=>{const p=G&&(G.players||{})[G.turn];return p?p.name:'Jemand'};
 function updPlace(){const cid=G?curId(G):null,cur=cid==null?null:getTile(cid);const ok=!!(cur&&sel&&evalPlace(board,cur,rot,sel[0],sel[1],G.mods).ok);$('bPlace').disabled=!ok||busy;
-  const ar=!!(ok&&mode==='online'&&armed&&armed===armKey(sel[0],sel[1]));$('bPlace').textContent=ar?'Zug beenden ✓':'Setzen';$('bPlace').classList.toggle('arm',ar);
+  const ar=!!(ok&&mode==='online'&&armed&&armed===armKey(sel[0],sel[1])),mine=isMyTurn();if(!mine)$('bPlace').disabled=true;$('bPlace').textContent=!mine?turnName()+' ist am Zug':ar?'Zug beenden ✓':'Setzen';$('bPlace').classList.toggle('wait',!mine);$('bPlace').classList.toggle('arm',ar);
   if(G){const u=$('bUndo');u.hidden=!G.prev||!(mode==='solo'||G.prevBy===uid);u.disabled=busy}}
 function toast(t){const d=el('div','toast',t);$('toasts').append(d);setTimeout(()=>d.remove(),4200);while($('toasts').children.length>3)$('toasts').firstChild.remove()}
 
 /* Aktionen: Solo und Spielleitung rechnen selbst, alle anderen schicken an die Spielleitung */
 let armed='';const armKey=(q,r)=>G.n+':'+q+','+r+':'+rot;
-function place(q,r){if(!G||G.done||busy)return;
+function place(q,r){if(!G||G.done||busy)return;if(!isMyTurn()){toast(turnName()+' ist am Zug. Dein Vorschlag ist für alle zu sehen.');return}
   if(mode==='online'&&armed!==armKey(q,r)){armed=armKey(q,r);sel=[q,r];updPlace();toast('Passt alles? Dann „Zug beenden“ tippen. Drehen geht noch.');return}
   armed='';act({k:'place',n:G.n,q,r,rot})}
 function hostApply(mv){
+  if(mode==='online'&&['place','skip','keep','usestore'].includes(mv.k)&&G.turn&&G.turn!==mv.u&&onlineSet().has(G.turn))return false;// nicht am Zug
   const N=applyAction(G,mv);if(!N)return false;N.rev=(G.rev||0)+1;
+  if(mode==='online'){if(mv.k==='place'||mv.k==='skip')N.turn=nextTurn(N,mv.u);else if(!N.turn)N.turn=G.turn;const on=onlineSet();if(!N.turn||!on.has(N.turn))N.turn=nextTurn(N,N.turn)}
   const fresh=N.seed!==G.seed;G=N;
   if(fresh){rot=0;sel=null;tileMemo.clear();endHidden=-1}else if(mv.u===uid&&mv.k!=='choose'){rot=0;sel=null}
   refresh();broadcast();
@@ -815,28 +827,34 @@ function leave(){store();if(net){try{net.room.leave()}catch(e){}net=null}peers.c
 function saveName(){try{localStorage.setItem('hb_name',myName())}catch(e){}}
 const lmsg=t=>{$('lmsg').textContent=t};
 const onlineSet=()=>new Set([uid,...peers.values()]);
+/* Reihenfolge im Mehrspielermodus: wer am Zug ist, setzt; danach ist der nächste Mitspieler dran, der online ist */
+const isMyTurn=()=>mode!=='online'||!G||!G.turn||G.turn===uid;
+function nextTurn(S,after){const on=onlineSet(),ids=Object.keys(S.players||{}).filter(u=>on.has(u));if(!ids.length)return uid;return ids[(ids.indexOf(after)+1)%ids.length]}
+function fixTurn(S){if(mode!=='online'||!S)return S;const on=onlineSet();return S.turn&&on.has(S.turn)&&(S.players||{})[S.turn]?S:{...S,turn:nextTurn(S,S.turn)}}
+function hostFixTurn(){if(G&&mode==='online'&&G.host===uid){const F=fixTurn(G);if(F!==G)bump(F)}}
 function broadcast(){if(net&&G&&mode==='online')net.state.send(G).catch(()=>{})}
 function bump(N){N.rev=(G.rev||0)+1;G=N;refresh();broadcast()}
 function checkHost(){if(!G||mode!=='online')return;const on=onlineSet();if(on.has(G.host))return;const h=[...on].sort()[0];if(h===uid){bump({...G,host:uid});toast('Die Spielleitung ist zu dir gewechselt.')}}
 function connect(c){
   if(net){try{net.room.leave()}catch(e){}}peers.clear();
   const room=window.HBjoin({appId:'hanabira-games-sakura-v1'},'hb-'+c);
-  const state=room.makeAction('state'),actA=room.makeAction('act'),hello=room.makeAction('hello');
-  net={room,state,act:actA,hello,code:c};
+  const state=room.makeAction('state'),actA=room.makeAction('act'),hello=room.makeAction('hello'),pvA=room.makeAction('pv');
+  net={room,state,act:actA,hello,pv:pvA,code:c};rp.clear();pvLast='';
+  pvA.onMessage((d,{peerId})=>{const u=peers.get(peerId);if(!u||!d||typeof d!=='object')return;rp.set(u,{on:!!d.on,q:+d.q||0,r:+d.r||0,rot:(((+d.rot||0)%6)+6)%6,n:+d.n,seed:+d.seed,t:Date.now()})});
   room.onPeerJoin(({peerId})=>{hello.send({u:uid,nm:myName()},{target:peerId}).catch(()=>{});if(G&&mode==='online'&&G.host===uid)state.send(G,{target:peerId}).catch(()=>{})});
-  room.onPeerLeave(({peerId})=>{const u=peers.get(peerId);peers.delete(peerId);if(G&&u&&u===G.host&&!onlineSet().has(u))checkHost();if(G)drawPlayers()});
+  room.onPeerLeave(({peerId})=>{const u=peers.get(peerId);peers.delete(peerId);rp.delete(u);if(G&&u&&u===G.host&&!onlineSet().has(u))checkHost();hostFixTurn();if(G)drawPlayers()});
   hello.onMessage((d,{peerId})=>{if(!d||typeof d.u!=='string')return;const u=d.u.slice(0,40),nm=String(d.nm||'Gast').slice(0,16);peers.set(peerId,u);
     if(G&&mode==='online'&&G.host===uid){const ps={...(G.players||{})},on=onlineSet();
       if(!ps[u]||ps[u].name!==nm){let col=ps[u]?ps[u].c:-1;for(const[k,v]of Object.entries(ps))if(k!==u&&v.name===nm&&!on.has(k)){if(col<0)col=v.c;delete ps[k]}
         if(col<0){const used=new Set(Object.values(ps).map(v=>v.c));col=0;while(used.has(col)&&col<PCOL.length)col++;col%=PCOL.length}
-        ps[u]={name:nm,c:col};bump({...G,players:ps})}else state.send(G,{target:peerId}).catch(()=>{})}
+        ps[u]={name:nm,c:col};bump(fixTurn({...G,players:ps}))}else{state.send(G,{target:peerId}).catch(()=>{});hostFixTurn()}}
     else if(G&&mode==='online'&&u===G.host)state.send(G,{target:peerId}).catch(()=>{}); // die Spielleitung hat neu geladen: Stand sofort zurückgeben
     if(G)drawPlayers()});
   state.onMessage(d=>{const S=clean(d);if(!S||!net||S.code!==c||net.code!==c)return;
     if(mode!=='online'||!G){lmsg('');enter('online',S,c);try{location.hash=c}catch(e){}return}
     // gleicher Stand von zwei Spielleitungen (z. B. nach Verbindungsabbruch): die kleinere Kennung gewinnt, damit alle wieder dasselbe sehen
     if(S.rev<G.rev||(S.rev===G.rev&&!(S.host!==G.host&&S.host<G.host)))return;
-    if(S.seed!==G.seed){rot=0;sel=null;tileMemo.clear();endHidden=-1}else if(S.n!==G.n)rot=0;
+    if(S.seed!==G.seed){rot=0;sel=null;tileMemo.clear();endHidden=-1}else if(S.n!==G.n){rot=0;sel=null;armed=''}
     G=S;refresh()});
   actA.onMessage(d=>{if(!G||G.host!==uid||!d||typeof d!=='object')return;const k=String(d.k);if(!['place','skip','spend','next','keep','usestore','undo','heart'].includes(k))return;
     hostApply({k,n:+d.n,q:+d.q,r:+d.r,rot:(((+d.rot||0)%6)+6)%6,seg:String(d.seg||'').slice(0,4),round:+d.round,u:String(d.u||'').slice(0,40),nm:String(d.nm||'Gast').slice(0,16)})});
@@ -844,7 +862,7 @@ function connect(c){
 function createGame(){
   saveName();if(!window.HBjoin)return lmsg('Die Online-Verbindung ist noch nicht geladen.');
   const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',c=Array.from({length:5},()=>A[Math.floor(Math.random()*A.length)]).join('');
-  const S=newRound(c,newCampaign(),{[uid]:{name:myName(),c:0}},uid,0);
+  const S=newRound(c,newCampaign(),{[uid]:{name:myName(),c:0}},uid,0);S.turn=uid;
   lmsg('');connect(c);enter('online',S,c);try{location.hash=c}catch(e){}
   toast('Gib den Code '+c+' an deine Mitspieler weiter.');
 }
@@ -925,10 +943,37 @@ const HB={
   lastPlaced(){const l=G&&G.placed.length?G.placed[G.placed.length-1]:null;if(!l)return null;const pl=(G.players||{})[l[4]];return{q:l[0],r:l[1],color:pl?PCOL[(+pl.c||0)%PCOL.length]:'#e2789a'}},
   // Feld angetippt: erst auswählen, beim zweiten Tippen (oder direkt mit der Maus) setzen
   tap(h,direct){if(!G||G.done)return;if(!h||!slots.has(key(h[0],h[1]))){sel=null;updPlace();return}
-    const same=sel&&sel[0]===h[0]&&sel[1]===h[1];sel=h;updPlace();
+    const same=sel&&sel[0]===h[0]&&sel[1]===h[1];sel=h;updPlace();if(!isMyTurn())return;// nicht am Zug: das Antippen ist ein Vorschlag
     if(direct||same){if(HB.check(h[0],h[1]).ok)place(h[0],h[1]);else toast('So passt es nicht: Wasser und Pfade müssen passend anschließen. Dreh das Plättchen.')}},
-  rotate:d=>rotate(d)
+  rotate:d=>rotate(d),
+  // Plättchen der Mitspieler: wer am Zug ist (live) und Vorschläge der anderen
+  ghosts(){if(mode!=='online'||!G||G.done||!curTile())return[];const out=[],now=Date.now(),ok=e=>e&&e.on&&e.n===G.n&&e.seed===G.seed&&now-e.t<7000&&slots.has(key(e.q,e.r));
+    const mp=sel||(isMyTurn()?hover:null),me=G.turn===uid?(mp?{q:mp[0],r:mp[1],rot}:null):null,ta=G.turn!==uid&&ok(rp.get(G.turn))?rp.get(G.turn):null,act=me||ta;
+    for(const[u,e]of rp){if(u===uid||!ok(e))continue;const pl=(G.players||{})[u];if(!pl)continue;const color=PCOL[(+pl.c||0)%PCOL.length];
+      if(u===G.turn){out.push({u,q:e.q,r:e.r,rot:e.rot,name:pl.name,color,kind:'active'});continue}
+      let kind='ghost';if(act&&act.q===e.q&&act.r===e.r)kind=act.rot===e.rot?null:'bubble';// gleiches Feld: gleich gedreht ausblenden, sonst als Sprechblase
+      if(kind)out.push({u,q:e.q,r:e.r,rot:e.rot,name:pl.name,color,kind})}
+    return out}
 };
+/* Mehrspieler: eigene Position senden (wer am Zug ist: live; die anderen: ihr Vorschlag) und die der anderen anzeigen */
+setInterval(()=>{if(mode!=='online'||!net||!net.pv||!G)return;const p=G.done?null:sel||(isMyTurn()?hover:null),k=p?G.seed+':'+G.n+':'+p[0]+','+p[1]+':'+rot:'-'+G.seed+':'+G.n,now=Date.now();
+  if(k===pvLast&&now-pvT<2500)return;pvLast=k;pvT=now;net.pv.send(p?{on:1,q:p[0],r:p[1],rot,n:G.n,seed:G.seed}:{on:0,n:G.n,seed:G.seed}).catch(()=>{})},120);
+const mpEls=new Map();
+function mpFrame(){requestAnimationFrame(mpFrame);const box=$('mpl'),gs=mode==='online'&&G&&activeView&&activeView._proj?HB.ghosts():[];const seen=new Set(),stk=new Map();
+  if(gs.length){gs.sort((p,q)=>(p.kind==='active'?0:1)-(q.kind==='active'?0:1));const W=innerWidth,H=innerHeight,top=($('top').getBoundingClientRect().bottom||56)+8,dk=$('dock').getBoundingClientRect(),bot=($('dock').hidden?H:dk.top)-8,cur=curTile();
+    for(const g of gs){const id=g.u;seen.add(id);let o=mpEls.get(id);const sig=g.kind+'|'+g.name+'|'+g.color+'|'+(g.kind==='bubble'?g.rot+':'+(cur&&cur.id):'');
+      if(!o||o.sig!==sig){if(o){o.lab.remove();o.arr.remove()}const lab=el('div','mpn'+(g.kind==='active'?' act':''));lab.style.borderColor=g.color;if(g.kind==='active')lab.style.background=g.color;
+        if(g.kind==='bubble'){const c=document.createElement('canvas');c.width=c.height=80;miniTile(c,cur,g.rot);lab.append(c)}
+        lab.append(el('span','',g.kind==='active'?g.name+' ist am Zug':g.kind==='bubble'?g.name+': so gedreht':'Vorschlag '+g.name));
+        const arr=el('button','mpa');arr.type='button';arr.style.background=g.color;arr.append(el('i','','➤'),el('span','',g.kind==='active'?g.name:'Vorschlag '+g.name));arr.title='Dorthin springen';
+        box.append(lab,arr);o={lab,arr,sig};mpEls.set(id,o)}
+      o.arr.onclick=()=>{if(activeView&&activeView.focus)activeView.focus(g.q,g.r)};
+      const[x,y]=activeView._proj(g.q,g.r);const inside=x>16&&x<W-16&&y>top+20&&y<bot;
+      if(inside){o.arr.style.display='none';o.lab.style.display='';const fk=g.q+','+g.r,base=stk.get(fk)??((sel&&sel[0]===g.q&&sel[1]===g.r)||(hover&&hover[0]===g.q&&hover[1]===g.r)?40:0),lift=44+base;stk.set(fk,base+(o.lab.offsetHeight||30)+6);o.lab.style.transform=`translate(${x.toFixed(1)}px,${(y-lift).toFixed(1)}px) translate(-50%,-100%)`}
+      else{o.lab.style.display='none';o.arr.style.display='';const cx=W/2,cy=(top+bot)/2,dx=x-cx,dy=y-cy,sx=(W/2-70)/Math.abs(dx||1e-6),sy=((bot-top)/2-24)/Math.abs(dy||1e-6),f=Math.min(sx,sy),ax=cx+dx*f,ay=cy+dy*f,ang=Math.atan2(dy,dx)*180/Math.PI;
+        o.arr.firstChild.style.transform=`rotate(${ang.toFixed(0)}deg)`;o.arr.style.transform=`translate(${ax.toFixed(1)}px,${ay.toFixed(1)}px) translate(-50%,-50%)`}}}
+  for(const[id,o]of mpEls)if(!seen.has(id)){o.lab.remove();o.arr.remove();mpEls.delete(id)}}
+requestAnimationFrame(mpFrame);
 addEventListener('keydown',e=>{if(!G||e.target.tagName==='INPUT')return;if(e.key==='r'||e.key==='R')rotate(1);if(e.key==='e'||e.key==='E')rotate(5);if(e.key==='Enter'&&sel)place(sel[0],sel[1])});
 
 /* Ansicht wählen (Einstellungen) */

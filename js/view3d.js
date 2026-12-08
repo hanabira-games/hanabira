@@ -378,6 +378,15 @@ function init3d(T,HB,Art){
   function syncSlots(){const cur=HB.curTile(),dark=HB.dark;let i=0,j=0;const c1=C(dark?'#5a4658':'#fffaf6'),c2=C(dark?'#3a2c40':'#efd0da');
     for(const[,[q,r]]of HB.slots){if(i>=600)break;const[x,z]=hx(q,r),ok=cur&&HB.check(q,r).ok;M4.makeTranslation(x,0,z);slotMesh.setMatrixAt(i,M4);slotMesh.setColorAt(i,ok?c1:c2);i++;if(ok){M4.makeTranslation(x,.024,z);okRing.setMatrixAt(j++,M4)}}
     slotMesh.count=i;okRing.count=j;okRing.instanceMatrix.needsUpdate=true;slotMesh.instanceMatrix.needsUpdate=true;if(slotMesh.instanceColor)slotMesh.instanceColor.needsUpdate=true}
+  // Plättchen der Mitspieler: halbtransparente Kopien des aktuellen Plättchens mit Rand in Spielerfarbe
+  const others=[];let othId='',lastOthK='';
+  function syncOthers(){const cur=HB.curTile(),gs=cur&&HB.ghosts?HB.ghosts().filter(g=>g.kind!=='bubble'):[],id=cur?G.seed+':'+cur.id:'';
+    if(id!==othId){for(const o of others)scene.remove(o.g);others.length=0;othId=id}
+    while(others.length<gs.length&&cur){const g=tileGroup(cur);const tr=x=>{x=x.clone();x.transparent=true;x.depthWrite=false;return x};g.traverse(m=>{if(m.material){m.material=Array.isArray(m.material)?m.material.map(tr):tr(m.material);m.castShadow=false}});
+      const rim=new T.Mesh(new T.RingGeometry(.86,.95,6,1).rotateX(-Math.PI/2).rotateY(Math.PI/6),new T.MeshBasicMaterial({transparent:true,opacity:.95,depthTest:false}));rim.position.y=TH+.03;rim.renderOrder=12;g.add(rim);scene.add(g);others.push({g,rim})}
+    others.forEach((o,i)=>{const gh=gs[i];o.g.visible=!!gh;if(!gh)return;const[x,z]=hx(gh.q,gh.r);o.g.position.set(x,gh.kind==='active'?.22:.14,z);o.g.rotation.y=-gh.rot*Math.PI/3;o.rim.material.color.set(gh.color);
+      const op=gh.kind==='active'?.75:.45;o.g.traverse(m=>{if(m.material&&m!==o.rim)for(const x of[].concat(m.material))x.opacity=op})});
+    return gs.length}
   function syncGhost(t){
     const cur=HB.curTile(),pv=HB.sel||HB.hover,rot=HB.rot;
     if(cur&&ghostId!==G.seed+':'+cur.id){ghost.clear();ghost.add(tileGroup(cur),gStrips);gStrips.children.forEach((m,j)=>m.material.color.set(Art.edgeCol(cur.e[j])));ghostId=G.seed+':'+cur.id}
@@ -428,6 +437,7 @@ function init3d(T,HB,Art){
     const now=performance.now();if(drops.length)dirty=true;
     drops=drops.filter(d=>{const f=Math.min(1,(now-d.t0)/320);d.g.position.y=.5*(1-f)*(1-f)-(f>.85?Math.sin((f-.85)/.15*Math.PI)*.02:0);if(f>=1)d.g.position.y=0;return f<1});
     const gAng0=gAng;syncGhost(t);
+    {const gs=HB.ghosts?HB.ghosts():[],ok=gs.map(g=>g.kind+g.q+','+g.r+','+g.rot+g.color).join('|')+(cur?cur.id:'');if(ok!==lastOthK){lastOthK=ok;syncOthers();dirty=true}}
     const ghostK=ghost.visible?ghost.position.x+','+ghost.position.z+','+!!HB.sel+','+(cur?cur.id:''):'';if(ghostK!==lastGhostK||Math.abs(gAng-gAng0)>1e-4){lastGhostK=ghostK;dirty=true}
     const petalsOn=NP>0&&!!HB.settings.petals;if(petalM.visible!==petalsOn){petalM.visible=petalsOn;dirty=true}
     const animOn=!reduceM&&HB.settings.anim===true&&quality>0;
@@ -477,6 +487,7 @@ function init3d(T,HB,Art){
     show(){on=true;force=true;glc.hidden=false;document.body.classList.add('v3');resize();if(!looping){looping=true;requestAnimationFrame(loop)}},
     hide(){on=false;glc.hidden=true;document.body.classList.remove('v3');lbBox.textContent='';labels.length=0;ptsEl.hidden=true;bkey=skey=''},
     reset(){center()},
+    focus(q,r){const[x,z]=hx(q,r);cam3.tx=x;cam3.tz=z+.6;clampT();placeCam();force=true},
     info:()=>({calls:R.info.render.calls,tris:R.info.render.triangles,tex:R.info.memory.textures,geo:R.info.memory.geometries,quality}),
     _proj(q,r){const[x,z]=hx(q,r);V.set(x,TH,z).project(camera);return[(V.x+1)/2*innerWidth,(1-V.y)/2*innerHeight]}
   };

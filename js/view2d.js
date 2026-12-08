@@ -39,6 +39,9 @@
         else if(m.type==='feat')m.ring.forEach((f,i)=>{const a=(-60*i)*Math.PI/180;cx.fillStyle=f?'#c8423a':'rgba(255,255,255,.75)';cx.strokeStyle='rgba(120,40,40,.5)';cx.lineWidth=1;cx.beginPath();cx.arc(x+Math.cos(a)*30*k,y+8*k+Math.sin(a)*30*k*.55,2.6*k,0,7);cx.fill();cx.stroke()})}
       const last=HB.lastPlaced();
       if(last){const[x,y]=w2s(last.q,last.r);Art.hexPath(cx,HS*cam.z*.97,x,y);cx.strokeStyle=last.color;cx.globalAlpha=.75;cx.lineWidth=2.5;cx.stroke();cx.globalAlpha=1}
+      // Plättchen der Mitspieler: wer am Zug ist und Vorschläge (halbtransparent, Rand in Spielerfarbe)
+      if(cur&&HB.ghosts)for(const gh of HB.ghosts()){if(gh.kind==='bubble')continue;const[x,y]=w2s(gh.q,gh.r);cx.globalAlpha=gh.kind==='active'?.7:.45;cx.drawImage(tileImg(cur,gh.rot),x-CW/2*sc,y-CW/2*sc-4*k,CW*sc,CW*sc);cx.globalAlpha=1;
+        Art.hexPath(cx,HS*k*.95,x,y-4*k);cx.strokeStyle=gh.color;cx.lineWidth=3;cx.setLineDash(gh.kind==='active'?[]:[7,5]);cx.stroke();cx.setLineDash([])}
       const pv=HB.sel||HB.hover;
       if(cur&&pv&&HB.slots.has(key(pv[0],pv[1]))){const[x,y]=w2s(pv[0],pv[1]);const ev=HB.check(pv[0],pv[1]);
         // farbige Kanten der Nachbarn und des Plättchens: so sieht man beim Drehen sofort, was zusammenpasst
@@ -76,6 +79,8 @@
   return{
     show(){on=true;cv.hidden=false;resize();if(!looping){looping=true;requestAnimationFrame(frame)}},
     hide(){on=false;cv.hidden=true},
-    reset(){const w=innerWidth;cam.z=w<600?.8:1;cam.x=w/2;cam.y=innerHeight/2-40}
+    reset(){const w=innerWidth;cam.z=w<600?.8:1;cam.x=w/2;cam.y=innerHeight/2-40},
+    _proj:(q,r)=>w2s(q,r),
+    focus(q,r){cam.x=innerWidth/2-HS*SQ3*(q+r/2)*cam.z;cam.y=innerHeight/2-40-HS*1.5*r*cam.z}
   };
 };
