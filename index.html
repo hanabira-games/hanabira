@@ -145,7 +145,7 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
 .flag3{color:#fff;border:2px solid #fff;border-radius:9px;font:700 15px/1 system-ui,sans-serif;padding:3px 6px 4px;box-shadow:0 3px 8px rgba(80,40,50,.35);text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .mpl0{}#mpl{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
 .mpn{position:absolute;left:0;top:0;background:var(--paper);border:2px solid;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700;white-space:nowrap;box-shadow:0 3px 10px rgba(80,40,50,.22);display:flex;align-items:center;gap:6px;will-change:transform}
-.cpy{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-left:6px;flex:none}.mpn.bub{pointer-events:auto;cursor:pointer}.mpn canvas{width:40px;height:40px;margin:-6px -4px -6px -6px}.mpn.act{color:#fff}
+.cpy{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-left:6px;flex:none}.mpn.bub{pointer-events:auto;cursor:pointer}.mpn canvas{width:48px;height:48px;margin:-6px -4px -6px -6px}.mpn.act{color:#fff}
 .mpa{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;border:2px solid #fff;color:#fff;border-radius:999px;padding:5px 10px 5px 8px;font:700 12.5px/1 inherit;display:flex;align-items:center;gap:6px;box-shadow:0 4px 12px rgba(80,40,50,.3);white-space:nowrap;min-height:32px}
 .mpa i{font-style:normal;display:inline-block;font-size:14px}
 .feat3{display:flex;gap:3px;background:rgba(251,246,238,.92);border-radius:999px;padding:4px 6px;box-shadow:0 3px 8px rgba(80,40,50,.2)}
@@ -959,11 +959,13 @@ const HB={
 setInterval(()=>{if(mode!=='online'||!net||!net.pv||!G)return;const p=G.done?null:sel||(isMyTurn()?hover:null),k=p?G.seed+':'+G.n+':'+p[0]+','+p[1]+':'+rot:'-'+G.seed+':'+G.n,now=Date.now();
   if(k===pvLast&&now-pvT<2500)return;pvLast=k;pvT=now;net.pv.send(p?{on:1,q:p[0],r:p[1],rot,n:G.n,seed:G.seed}:{on:0,n:G.n,seed:G.seed}).catch(()=>{})},120);
 const mpEls=new Map();
+function edgeStrips(cv,t,r){if(!t)return;const g=cv.getContext('2d'),R=cv.width*.4,rr=R*.9,sh=.12;g.setTransform(1,0,0,1,cv.width/2,cv.height/2);g.lineCap='round';g.lineWidth=R*.12;// farbige Kanten wie beim Ausrichten
+  for(let i=0;i<6;i++){const a0=(30-60*i)*Math.PI/180,a1=(-30-60*i)*Math.PI/180,p0=[Math.cos(a0)*rr,Math.sin(a0)*rr],p1=[Math.cos(a1)*rr,Math.sin(a1)*rr];g.strokeStyle=HBArt.edgeCol(t.e[(i+r)%6]);g.beginPath();g.moveTo(p0[0]+(p1[0]-p0[0])*sh,p0[1]+(p1[1]-p0[1])*sh);g.lineTo(p1[0]+(p0[0]-p1[0])*sh,p1[1]+(p0[1]-p1[1])*sh);g.stroke()}}
 function mpFrame(){requestAnimationFrame(mpFrame);const box=$('mpl'),gs=mode==='online'&&G&&activeView&&activeView._proj?HB.ghosts():[];const seen=new Set(),stk=new Map();
   if(gs.length){gs.sort((p,q)=>(p.kind==='active'?0:1)-(q.kind==='active'?0:1));const W=innerWidth,H=innerHeight,top=($('top').getBoundingClientRect().bottom||56)+8,dk=$('dock').getBoundingClientRect(),bot=($('dock').hidden?H:dk.top)-8,cur=curTile();
     for(const g of gs){const id=g.u;seen.add(id);let o=mpEls.get(id);const sig=g.kind+'|'+g.name+'|'+g.color+'|'+(g.kind==='bubble'?g.rot+':'+(cur&&cur.id):'');
       if(!o||o.sig!==sig){if(o){o.lab.remove();o.arr.remove()}const lab=el('div','mpn'+(g.kind==='active'?' act':''));lab.style.borderColor=g.color;if(g.kind==='active')lab.style.background=g.color;
-        if(g.kind==='bubble'){const c=document.createElement('canvas');c.width=c.height=80;miniTile(c,cur,g.rot);lab.append(c);lab.classList.add('bub');lab.title='Antippen, um diese Drehung zu übernehmen'}
+        if(g.kind==='bubble'){const c=document.createElement('canvas');c.width=c.height=80;miniTile(c,cur,g.rot);edgeStrips(c,cur,g.rot);lab.append(c);lab.classList.add('bub');lab.title='Antippen, um diese Drehung zu übernehmen'}
         lab.append(el('span','',g.kind==='active'?g.name+' ist am Zug':g.kind==='bubble'?g.name+': so gedreht':'Vorschlag '+g.name));
         const arr=el('button','mpa');arr.type='button';arr.style.background=g.color;arr.append(el('i','','➤'),el('span','',g.kind==='active'?g.name:'Vorschlag '+g.name));arr.title='Dorthin springen';
         box.append(lab,arr);o={lab,arr,sig};mpEls.set(id,o)}
