@@ -304,7 +304,7 @@ function drawTile(g,tile,rot,R,flat,terr){
     if(!brg){g.fillStyle='rgba(60,50,40,.25)';g.beginPath();g.ellipse(.6*k,1*k,4.6*k,3*k,0,0,7);g.fill();if(flat)objs.push([0,0,{t:'pstone',x:0,y:0,s:tile.id+'pc',big:1}]);else{g.fillStyle='#ece5d3';g.beginPath();g.ellipse(0,0,4.4*k,2.9*k,0,0,7);g.fill()}}}
   // Bäume, Häuser und Banner stehen aufrecht auf ihren Flächen
   for(let i=0;i<6;i++){const t=e[i],r=rs('q'+i);
-    if(tile.flag===t&&!objs.flagged){objs.flagged=1;const[x,y]=P(i,.5,.55);objs.push([y,()=>banner(g,x,y,k*1.5,t),{t:'banner',x,y,c:t}])}
+    if(tile.flag===t&&!objs.flagged&&(!tile.fe||!tile.fe.length||i===tile.fe[tile.fe.length>>1])){objs.flagged=1;const[x,y]=P(i,.5,.55);objs.push([y,()=>banner(g,x,y,k*1.5,t),{t:'banner',x,y,c:t}])}
     if(t==='S'){const n=2+(r()<.5?1:0);for(let j=0;j<n;j++){const[x,y]=P(i,.42+r()*.45,.15+(j+r()*.7)/n*.75);const q=rng(hs(tile.id+'t'+i+j));objs.push([y,()=>tree(g,x,y,k*(.85+q()*.3),q),{t:'tree',x,y,s:tile.id+'t'+i+j}])}}
     if(flat){if(t==='S')for(let j=0;j<3;j++){const[x,y]=P(i,.3+r()*.6,.08+r()*.84);objs.push([0,0,{t:j?'bush':'tree',x,y,s:tile.id+'bs'+i+j}])}
       if(t==='P'||t==='W')for(const sd of[.1,.9])for(let j=0;j<2;j++){const[x,y]=P(i,.45+r()*.45,sd+(r()-.5)*.1);objs.push([0,0,{t:'tuft',x,y,s:tile.id+'tf'+i+sd+j}])}
