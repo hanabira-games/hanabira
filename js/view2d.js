@@ -23,7 +23,7 @@
   function frame(t){
     if(!on){looping=false;return}requestAnimationFrame(frame);
     /* nur neu zeichnen, wenn sich etwas geändert hat; mit Blütenblättern höchstens 30 Bilder/s */
-    {const g=HB.G,c=g&&HB.curTile(),k=[cam.x,cam.y,cam.z,W,H,HB.rot,HB.sel,HB.hover,HB.dark,g&&g.seed,g&&g.rev,g&&g.n,g&&g.placed&&g.placed.length,g&&HB.board.size,c&&c.id,g&&g.heartOn,g&&g.useStore].join('|'),pet=HB.settings.petals&&petals.length;
+    {const g=HB.G,c=g&&HB.curTile(),k=[cam.x,cam.y,cam.z,W,H,HB.rot,HB.sel,HB.hover,HB.dark,g&&g.seed,g&&g.rev,g&&g.n,g&&g.placed&&g.placed.length,g&&HB.board.size,c&&c.id,g&&g.heartOn,g&&g.useStore,g&&g.turn,g&&HB.ghosts?HB.ghosts().map(e=>e.u+':'+e.q+','+e.r+','+e.rot+e.kind).join(';'):''].join('|'),pet=HB.settings.petals&&petals.length;
       if(k===drawKey&&t-lastDraw<(pet?30:500))return;drawKey=k;petK=Math.min(4,(t-lastDraw)/16.7);lastDraw=t}
     if(paperDark!==HB.dark)makePaper();
     cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle=paper||'#f3eadb';cx.fillRect(0,0,W,H);
