@@ -631,7 +631,7 @@ function gsync(){const G=GAME.G,B=G?GAME.board:null,k=G?G.seed+':'+B.size+':'+(G
   BR=R*3;for(const t of TILES.values())BR=Math.max(BR,Math.hypot(t.x,t.z)+2.5*R);if(firstSync||!TILES.size||TILES.size===fresh.length){firstSync=false;center();orb.d=orb.td;camT.x=orb.tx;camT.z=orb.tz}kick()}
 if(!GAME)kick();
 function lod(){for(const o of tileObjs){const d=cp.set(o.t.x,1,o.t.z).distanceTo(camera.position);
-    if(o.grass){const f=clamp(900/(d*d),.04,1);o.grass.count=Math.max(1,Math.floor(o.grassN*f));o.grass.material.userData.uS.value=Math.min(3.2,1/Math.sqrt(f));o.grass.visible=d<170;if(o.fl)o.fl.visible=d<70;if(o.rice){o.rice.visible=d<190;o.rice.material.userData.uS.value=clamp(d/26,1,5);const f=sstep(70,150,d);o.riceF.visible=f>.01;o.riceF.material.opacity=f}}
+    if(o.grass){const f=clamp(900/(d*d),.04,1);o.grass.count=Math.max(1,Math.floor(o.grassN*f));o.grass.material.userData.uS.value=Math.min(3.2,1/Math.sqrt(f));o.grass.visible=d<170;if(o.fl)o.fl.visible=d<70;if(o.rice){o.rice.visible=d<125;o.rice.material.userData.uS.value=clamp(d/40,1,1.5);const f=sstep(38,95,d);o.riceF.visible=f>.01;o.riceF.material.opacity=f}}
     if(o.bl){const f=clamp(3600/(d*d),.07,1);o.bl.count=Math.max(1,Math.floor(o.blN*f));o.bl.material.userData.uS.value=Math.min(3,1/Math.sqrt(f))}
     if(o.pet){const f=clamp(1600/(d*d),0,1);o.pet.visible=f>.05;o.pet.count=Math.max(1,Math.floor(o.petN*f));o.pet.material.userData.uS.value=Math.min(2,1/Math.sqrt(Math.max(f,.05)))}}}
 function frame(){if(GAME){gsync();opt.dof=GAME.settings.aDof!==false;opt.fog=GAME.settings.aFog!==false}const t=SHOT?T0:Q.has('step')?T0+frames*.07:T0+clock.getElapsedTime();uTime.value=t;if(water)water.material.uniforms.time.value=t*.35;
