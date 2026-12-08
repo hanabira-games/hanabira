@@ -12,6 +12,7 @@
     hide(){on=false;clearInterval(timer);timer=0;document.body.classList.remove('vatm','vatm3');if(f){f.remove();f=null}},
     reset(){const a=api();if(a)a.center()},
     info:()=>{try{return f&&f.contentWindow.__info||{}}catch(e){return{}}},
+    focus(q,r){const a=api();if(a&&a.focus)a.focus(q,r)},
     _proj(q,r){const a=api();return a?a.proj(q,r):[innerWidth/2,innerHeight/2]}
   };
 };})();

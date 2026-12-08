@@ -400,7 +400,7 @@ function newCampaign(){return{round:1,total:0,history:[],prog:{},petals:0,unlock
 const TT=['S','R','D','P','W'];
 function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function newRound(code,camp,players,host,rev){
-  const mods={...modsOf(camp),lin:true,cross:2,mono:true,few:true},seed=hs(code+Date.now()+Math.random())%1e9,r=rng(seed+7);
+  const mods={...modsOf(camp),lin:true,cross:2,mono:true,few:true,flag1:true,bend:true},seed=hs(code+Date.now()+Math.random())%1e9,r=rng(seed+7);
   let L=[...Array(48).keys()];if(mods.truhe2)L.push(2000,2001,2002,2003,2004);
   L=shuffle(L,r).slice(3);// Sonderplättchen kommen erst nach dem Aussortieren dazu
   if(mods.drache)L.push(4000);if(mods.matsuri)L.push(5000);if(mods.steg)L.push(5001);if(mods.moench)L.push(5002);if(mods.dorftor)L.push(5003);if(mods.gaertnerin)L.push(5004);if(mods.bluetentunnel)L.push(5005);if(mods.huegel)L.push(5006);if(mods.wolke)L.push(5007);
@@ -416,6 +416,11 @@ const taskType=id=>id===1030?'S':id===1031?'D':id===1032?'R':TT[id<1025?Math.flo
 /* ---------- Plättchen ---------- */
 const tileMemo=new Map();
 const isTaskId=id=>id>=1000&&id<2000;
+const FLAG1={11:'S',27:'R',43:'D'};
+// Grundspiel (mods.bend): je 4 Plättchen mit engem Knick (Fluss/Pfad über zwei direkt benachbarte Kanten) und 1 Pfadende; das zweite Pfadende und das Flussende kommen mit Truhe 2 (2000/2001)
+const BEND={1:'W2',13:'W2',25:'W2',37:'W2',5:'P2',17:'P2',29:'P2',41:'P2',9:'P1'};
+// Kreuzung: Pfad und Fluss laufen wirklich übereinander (ihre Kanten wechseln sich rund ums Plättchen ab); zwei Knicke in gegenüberliegenden Ecken kreuzen sich nicht
+const isCross=t=>{const e=t.e,P=[0,1,2,3,4,5].filter(i=>e[i]==='P'),W=[0,1,2,3,4,5].filter(i=>e[i]==='W');if(!P.length||!W.length)return false;if(P.length!==2||W.length!==2)return true;const a=W.filter(i=>i>P[0]&&i<P[1]).length;return a===1};
 function genTile(seed,id,mods){
   mods=mods||{};
   if(id<0)return{id,e:['S','S','R','D','D','Z'],feat:null,wish:null,flag:null};
@@ -438,6 +443,13 @@ function genTile(seed,id,mods){
     const t=taskType(id);
     if(t==='P'||t==='W'){for(let i=0;i<6;i++)e[i]=pick(land);const s=Math.floor(r()*6),k=r();const w=k<.55?[s,s+3]:[s,s+2];for(const i of w)e[i%6]=t}
     else{const c=3+Math.floor(r()*4);const o=pick(land.filter(x=>x!==t));for(let i=0;i<6;i++)e[i]=i<c?t:o}
+    if(mods.bend&&id<1025){const k=(id-1000)%5,s=Math.floor(r()*6),S=(i,v)=>{e[(s+i)%6]=v};
+      if(t==='S'&&k===0){e.fill('S');S(0,'W');S(1,'W')}// Auftrag Kirschhain am Flussknick
+      else if(t==='R'&&k===0){e.fill('R');S(0,'P');S(1,'P');S(2,'Z')}// Auftrag Reisfeld am Pfadknick
+      else if(t==='D'&&k===0){e.fill('D');S(0,'P');S(1,'P')}// Auftrag Dorf am Pfadknick
+      else if(t==='P'&&k===0){e.fill('Z');S(0,'P');S(1,'P');S(3,'W');S(4,'W')}// Pfadknick und Flussknick in gegenüberliegenden Ecken
+      else if(t==='W'&&k===0){e.fill('R');S(0,'W');S(1,'W');S(5,'Z')}// Flussknick am Reisfeld
+      else if((t==='W'&&(k===1||k===2))||(t==='P'&&k===1)){for(let i=0;i<6;i++)if(e[i]===t)e[i]=pick(land);S(0,t)}}// Fluss- und Pfadenden
     wish={t,n:0};if(id>=1030&&id<=1032){e=[t,'Z','Z','Z','Z','Z'];feat=['hirsch','burgstadt','bauernhof'][id-1030]}// Hirsch/Burgstadt: nur eine Kante Wald/Dorf, sonst Wiese
   }else{
     const x=r();
@@ -448,15 +460,19 @@ function genTile(seed,id,mods){
       if(mods.lin){// wie im Grundspiel: höchstens ein Fluss oder ein Pfad pro Plättchen, immer durchgehend (gerade oder Bogen), keine Gabelung und kein Ende
         const y1=r();if(y1<.46){const t=y1<.24?'W':'P',s=Math.floor(r()*6),w=r()<.55?[s,s+3]:[s,s+2];for(const i of w)e[i%6]=t}
         if(mods.cross===2&&id<48&&id%16===7){e.fill(pick(['S','R','D','Z']));const s=Math.floor(r()*6),o=r()<.5?1:2;e[s]=e[(s+3)%6]='P';e[(s+o)%6]=e[(s+o+3)%6]='W'}// Grundspiel: genau 3 Kreuzungen (Pfad über Fluss)
-        else if(mods.cross===true&&y1>=.46&&y1<.52){const s=Math.floor(r()*6),o=r()<.5?1:2;e[s]=e[(s+3)%6]='P';e[(s+o)%6]=e[(s+o+3)%6]='W'}}// Kreuzung: Pfad über den Fluss
+        else if(mods.cross===true&&y1>=.46&&y1<.52){const s=Math.floor(r()*6),o=r()<.5?1:2;e[s]=e[(s+3)%6]='P';e[(s+o)%6]=e[(s+o+3)%6]='W'}// Kreuzung: Pfad über den Fluss
+        if(mods.bend&&id<48&&BEND[id]){const b=BEND[id],t=b[0];for(let n=0;n<6;n++)for(let i=0;i<6;i++)if(e[i]==='W'||e[i]==='P'){const a=e[(i+1)%6],c=e[(i+5)%6];e[i]=a!=='W'&&a!=='P'?a:c}
+        const s=Math.floor(r()*6);e[s]=t;if(b[1]==='2')e[(s+1)%6]=t}}
       else{
       if(r()<.26){const s=Math.floor(r()*6),k=r();const w=k<.5?[s,s+3]:k<.85?[s,s+2]:[s];for(const i of w)e[i%6]='W'}
       if(r()<.24){const free=[0,1,2,3,4,5].filter(i=>e[i]!=='W');if(free.length>=2){const s=free[Math.floor(r()*free.length)],k2=r();const w=(k2<.5?[s,(s+3)%6]:k2<.85?[s,(s+2)%6]:[s]).filter(i=>e[i]!=='W');for(const i of w)e[i]='P'}}}
-      const fl=r(),cand=[...new Set(e)].filter(t=>t==='S'||t==='R'||t==='D');if(fl<.12&&cand.length)flag=pick(cand);
+      const fl=r(),cand=[...new Set(e)].filter(t=>t==='S'||t==='R'||t==='D');if(fl<.12&&cand.length&&!mods.flag1)flag=pick(cand);
       const y=r();if(mods.schrein&&y<.08)feat='shrine';else if((mods.pagode||mods.teehaus)&&y<.15)feat=mods.pagode&&(!mods.teehaus||y<.115)?'pagode':'teehaus';
     }
     if(id>=3000&&id<4000)feat='heart';if(id===4000)feat='drache';
   }
+  // Grundspiel: unter den 48 Landschaftsplättchen genau ein Banner je Kirschhain, Reisfeld und Dorf (feste Plättchen; sie können wie alle anderen aussortiert werden)
+  if(mods.flag1&&FLAG1[id]){const T=FLAG1[id],ix=[0,1,2,3,4,5].filter(i=>e[i]!=='W'&&e[i]!=='P');if(ix.filter(i=>e[i]===T).length<2)for(let i=0;i<ix.length/2;i++)e[ix[i]]=T;flag=T;feat=null}
   if(mods.mono&&id>=0&&id<48){// Grundspiel: nur je ein reines Plättchen für Kirschhain, Reisfeld und Dorf, keins aus reinem Zengarten
     const M={3:'S',19:'R',35:'D'}[id];if(M){e.fill(M);flag=null}
     else if(e.every(v=>v===e[0])){const o=['S','R','D','Z'].filter(v=>v!==e[0]),b=o[Math.floor(r()*o.length)],n=1+Math.floor(r()*3);for(let i=0;i<n;i++)e[i]=b}}
@@ -466,7 +482,10 @@ function genTile(seed,id,mods){
   const k=Math.floor(r()*6);e=e.map((_,i)=>e[(i+k)%6]);
   // Bonsais stehen zufällig auf manchen Zengärten (wie Schafe auf Wiesen); sie zählen für die Bonsai-Gärtnerin
   const bonsai=id>=0&&id<48&&!feat&&e.includes('Z')&&rng(hs(seed+':bz:'+id))()<.6;
-  return bonsai?{id,e,feat,wish,flag,bonsai}:{id,e,feat,wish,flag};
+  const out=bonsai?{id,e,feat,wish,flag,bonsai}:{id,e,feat,wish,flag};
+  // fe = Kanten des Abschnitts, für den das Banner zählt (wichtig, wenn Fluss oder Pfad die Landschaft teilt)
+  if(flag&&e.includes(flag)){const G2=grpOf(out);out.fe=[0,1,2,3,4,5].filter(i=>e[i]===flag&&G2.g[i]===G2.main[flag])}
+  return out;
 }
 function getTile(id){const k=G.seed+':'+id;if(!tileMemo.has(k)){const t=genTile(G.seed,id,G.mods);if(t.wish)t.wish.n=(G.marks&&G.marks[id])||5;tileMemo.set(k,t)}return tileMemo.get(k)}
 const edgeOf=(p,i)=>p.tile.e[(i+p.rot)%6];
@@ -527,7 +546,7 @@ function sheetOf(S){
     const t=p.tile.flag;
     if(t&&p.tile.e.includes(t)){const root=rg.root(p.q,p.r,t);if(!seen.has(root)){seen.add(root);if(isClosed(m,p.q,p.r,t)){const z=rg(p.q,p.r,t);flag[t]=(flag[t]||0)+z*(mods.mond?2:1);nFlags++;flagMax[t]=Math.max(flagMax[t]||0,z)}}}
     if(p.tile.feat==='heart'||(S.heartOn||[]).includes(p.tile.id))for(let i=0;i<6;i++){const nb=m.get(key(p.q+DIRS[i][0],p.r+DIRS[i][1]));if(nb&&edgeOf(nb,i+3)===edgeOf(p,i))bon.herz++}
-    if(p.tile.feat==='moench'){const root=rg.root(p.q,p.r,'P');for(const o of m.values())if(o!==p&&o.tile.e.includes('P')&&(o.tile.e.includes('W')||o.tile.feat==='steg'||o.tile.feat==='dorftor')&&rg.root(o.q,o.r,'P')===root)bon.moench+=2}
+    if(p.tile.feat==='moench'){const root=rg.root(p.q,p.r,'P');for(const o of m.values())if(o!==p&&o.tile.e.includes('P')&&(isCross(o.tile)||o.tile.feat==='steg'||o.tile.feat==='dorftor')&&rg.root(o.q,o.r,'P')===root)bon.moench+=2}
     if(p.tile.feat==='gaertnerin'){const seen2=new Set([key(p.q,p.r)]),st=[[p.q,p.r]];while(st.length){const[q,r]=st.pop();for(const[a,b]of DIRS){const k2=key(q+a,r+b),o=m.get(k2);if(o&&!seen2.has(k2)&&o.tile.bonsai){seen2.add(k2);bon.gaertnerin++;st.push([q+a,r+b])}}}}
     if(p.tile.feat==='huegel')for(const o of m.values()){const dq=o.q-p.q,dr=o.r-p.r;if(o!==p&&o.tile.wish&&(Math.abs(dq)+Math.abs(dr)+Math.abs(dq+dr))/2<=2)bon.huegel+=2}
     if(p.tile.feat==='matsuri'&&DIRS.every(([a,b])=>m.has(key(p.q+a,p.r+b))))bon.matsuri+=10;
@@ -610,7 +629,7 @@ function clean(d,deep){ // geteilte und geladene Daten sind nicht vertrauenswür
   for(const[sg,nd,old,sg2]of[['no','bluetentunnel','pagode','px'],['nr','huegel','mond','py']])if((prog[sg]||0)>=10&&!camp.unlocked.some(x=>x.id===nd)){camp.unlocked.push({id:nd,round:camp.round,date:today()});if(camp.ach.some(x=>x.id===old)||camp.unlocked.some(x=>x.id===old))prog[sg2]=6}
   if(camp.unlocked.some(x=>x.id==='truhe1')&&!camp.ach.some(x=>x.id==='herz6'))camp.ach.push({id:'herz6',round:camp.round,date:today()});
   const dm=d.mods&&typeof d.mods==='object'?d.mods:modsOf(camp),mods={hearts:num(dm.hearts),maxOpen:Math.min(4,Math.max(3,num(dm.maxOpen)||3))};
-  for(const b of MODB)mods[b]=!!dm[b];mods.lin=!!dm.lin;mods.cross=dm.cross===2?2:!!dm.cross;mods.mono=!!dm.mono;mods.few=!!dm.few;mods.dbl=arr(dm.dbl).filter(t=>TT.includes(t));
+  for(const b of MODB)mods[b]=!!dm[b];mods.lin=!!dm.lin;mods.cross=dm.cross===2?2:!!dm.cross;mods.mono=!!dm.mono;mods.few=!!dm.few;mods.flag1=!!dm.flag1;mods.bend=!!dm.bend;mods.dbl=arr(dm.dbl).filter(t=>TT.includes(t));
   const players={};if(d.players&&typeof d.players==='object')for(const[k,v]of Object.entries(d.players).slice(0,16))players[str(k)]={name:str(v&&v.name,16)||'Gast',c:num(v&&v.c)};
   const bonus=nmap(d.bonus,['shrine','pagode','teehaus']),marks={};if(d.marks&&typeof d.marks==='object')for(const[k,v]of Object.entries(d.marks))marks[num(k)]=Math.min(7,Math.max(4,num(v)));
   return{v:4,code:str(d.code,5),host:str(d.host),turn:str(d.turn),seed:num(d.seed),n:num(d.n),lOrder:arr(d.lOrder).slice(0,80).map(num),li:num(d.li),tOrder:arr(d.tOrder).slice(0,40).map(num),ti:num(d.ti),marks,cont:!!d.cont,store:d.store==null?null:num(d.store),prev:!deep&&d.prev?clean(d.prev,1):null,prevBy:str(d.prevBy),useStore:!!d.useStore,dbl:arr(d.dbl).map(num),heartOn:arr(d.heartOn).slice(0,8).map(num),
