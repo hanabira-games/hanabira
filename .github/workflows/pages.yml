@@ -28,5 +28,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
+      - name: Kurz warten, bis GitHub das Artefakt kennt (sonst scheitert der Deploy mit "artifact metadata")
+        run: sleep 20
       - id: deployment
         uses: actions/deploy-pages@v4
