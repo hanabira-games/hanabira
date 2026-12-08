@@ -2,7 +2,7 @@
    Kennt keine Spielregeln: liest alles über HB und meldet Eingaben über HB.tap/HB.rotate. */
 (window.HBViews=window.HBViews||{})['2d']=function(HB,Art){
   const cv=document.getElementById('cv'),cx=cv.getContext('2d'),{SQ3,key}=HB,HS=46;
-  let W=0,H=0,dpr=1,paper=null,paperDark=null,on=false,seed=null,looping=false;
+  let W=0,H=0,dpr=1,paper=null,paperDark=null,on=false,seed=null,looping=false,drawKey='',lastDraw=0,petK=1;
   const cam={x:0,y:0,z:1};
   /* Bilder der Plättchen, je Spiel zwischengespeichert */
   const CR=84,CW=Math.ceil(CR*2.8),imgCache=new Map();
@@ -22,6 +22,9 @@
 
   function frame(t){
     if(!on){looping=false;return}requestAnimationFrame(frame);
+    /* nur neu zeichnen, wenn sich etwas geändert hat; mit Blütenblättern höchstens 30 Bilder/s */
+    {const g=HB.G,c=g&&HB.curTile(),k=[cam.x,cam.y,cam.z,W,H,HB.rot,HB.sel,HB.hover,HB.dark,g&&g.seed,g&&g.rev,g&&g.n,g&&g.placed&&g.placed.length,g&&HB.board.size,c&&c.id,g&&g.heartOn,g&&g.useStore,g&&g.turn,g&&HB.ghosts?HB.ghosts().map(e=>e.u+':'+e.q+','+e.r+','+e.rot+e.kind).join(';'):''].join('|'),pet=HB.settings.petals&&petals.length;
+      if(k===drawKey&&t-lastDraw<(pet?30:500))return;drawKey=k;petK=Math.min(4,(t-lastDraw)/16.7);lastDraw=t}
     if(paperDark!==HB.dark)makePaper();
     cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle=paper||'#f3eadb';cx.fillRect(0,0,W,H);
     const G=HB.G;
@@ -54,7 +57,7 @@
         ev.marks.forEach((m,i)=>{if(!m)return;const a=(-60*i)*Math.PI/180;cx.fillStyle=MC[m];cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.beginPath();cx.arc(x+Math.cos(a)*HS*k*.74,y-6*k+Math.sin(a)*HS*k*.74,4.5*k,0,7);cx.fill();cx.stroke()});
         if(ev.ok){const txt=HB.preview(pv[0],pv[1]);if(txt){cx.font='700 14px "Zen Maru Gothic",sans-serif';cx.textAlign='center';const tw=cx.measureText(txt).width+16;cx.fillStyle='rgba(251,246,238,.95)';cx.beginPath();cx.roundRect(x-tw/2,y-HS*k-34,tw,24,12);cx.fill();cx.fillStyle='#b9506f';cx.textBaseline='middle';cx.fillText(txt,x,y-HS*k-22)}}}
     }
-    if(HB.settings.petals)for(const p of petals){p.y+=p.v;p.x+=Math.sin(t/1400+p.w)*.5+.2;p.a+=.02;if(p.y>H+10){p.y=-10;p.x=Math.random()*W}if(p.x>W+10)p.x=-10;
+    if(HB.settings.petals)for(const p of petals){p.y+=p.v*petK;p.x+=(Math.sin(t/1400+p.w)*.5+.2)*petK;p.a+=.02*petK;if(p.y>H+10){p.y=-10;p.x=Math.random()*W}if(p.x>W+10)p.x=-10;
       cx.save();cx.translate(p.x,p.y);cx.rotate(p.a);cx.fillStyle='rgba(240,160,185,.75)';cx.beginPath();cx.ellipse(0,0,p.s,p.s*.55,0,0,7);cx.fill();cx.restore()}
   }
 

@@ -442,7 +442,7 @@ function init3d(T,HB,Art){
     const petalsOn=NP>0&&!!HB.settings.petals;if(petalM.visible!==petalsOn){petalM.visible=petalsOn;dirty=true}
     const animOn=!reduceM&&HB.settings.anim===true&&quality>0;
     const ambient=(animOn||petalsOn||(ghost.visible&&!reduceM))&&!document.querySelector('.ov:not([hidden])');
-    if(!dirty&&!(ambient&&t-lastDraw>=(animOn?15:30))){drawMini();return}
+    if(!dirty&&!(ambient&&t-lastDraw>=(animOn&&!coarse?15:30))){drawMini();return}
     if(animOn){uTime.value=t/1000;const ts=uTime.value;for(const g of tiles.values()){const A=g.userData.act;if(A)for(let i=0;i<A.length;i++)A[i](ts)}scene.fog.near=cam3.dist*1.6;scene.fog.far=cam3.dist*5;
       waterMat.bumpMap.offset.set(ts*.035,ts*.022);
       const bc=frac(ts/38),bx=(bc*2-1)*(cam3.dist*1.3+6);birdG.visible=bc<.75;birdG.position.set(cam3.tx+bx*1.33,2.1+Math.sin(ts*.4)*.15,cam3.tz-1+bx*.35);birdG.rotation.y=-.26;

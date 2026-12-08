@@ -395,7 +395,7 @@ const GradeShader={uniforms:{tDiffuse:{value:null},t:uTime},vertexShader:fsVert,
       c*=1.-smoothstep(.16,.72,r2)*.42;
       float n=fract(sin(dot(vUv*vec2(1731.3,917.7)+fract(t)*31.,vec2(12.9898,78.233)))*43758.5453);c+=(n-.5)*.018;
       gl_FragColor=vec4(c,1.);}`};
-function resize(){const w=innerWidth,h=innerHeight,pr=Math.min(devicePixelRatio||1,2)*(+Q.get('ss')||1);renderer.setPixelRatio(pr);renderer.setSize(w,h,false);camera.aspect=w/h;
+function resize(){const w=innerWidth,h=innerHeight,pr=Math.min(devicePixelRatio||1,matchMedia('(pointer:coarse)').matches?1.5:2)*(+Q.get('ss')||1);renderer.setPixelRatio(pr);renderer.setSize(w,h,false);camera.aspect=w/h;
   camera.fov=(+Q.get('fov'))||(w/h<1?52:w/h<1.5?38:32);camera.updateProjectionMatrix();const W=Math.round(w*pr),H=Math.round(h*pr);
   if(sceneRT){sceneRT.dispose();composer.dispose()}
   sceneRT=new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,samples:Q.has('nomsaa')?0:4,depthTexture:new THREE.DepthTexture(W,H)});
@@ -409,7 +409,8 @@ addEventListener('resize',resize);resize();
 if(Q.has('title'))document.getElementById('title').hidden=false;
 
 const clock=new THREE.Clock(),T0=+Q.get('t')||0,sv=new V3();let frames=0;
-function frame(){const t=SHOT?T0:Q.has('step')?T0+frames*.07:T0+clock.getElapsedTime();uTime.value=t;water.material.uniforms.time.value=t*.35;
+const CAP=!SHOT&&!Q.has('step')&&matchMedia('(pointer:coarse)').matches;let lastF=0;
+function frame(now){if(CAP&&frames>3&&now-lastF<1000/30-3){requestAnimationFrame(frame);return}lastF=now;const t=SHOT?T0:Q.has('step')?T0+frames*.07:T0+clock.getElapsedTime();uTime.value=t;water.material.uniforms.time.value=t*.35;
   orb.az+=(orb.taz-orb.az)*.14;orb.el+=(orb.tel-orb.el)*.14;orb.d+=(orb.td-orb.d)*.14;const idle=SHOT?0:sstep(1500,5000,performance.now()-orb.last),a=orb.az+Math.sin(t*.07)*.07*idle,el=orb.el+Math.sin(t*.11)*.008*idle,ce=Math.cos(el);
   camera.position.set(camT.x+Math.sin(a)*ce*orb.d,camT.y+Math.sin(el)*orb.d,camT.z+Math.cos(a)*ce*orb.d);{const cx=camera.position.x,cz=camera.position.z;if(hexD(cx,cz)>-1.5)camera.position.y=Math.max(camera.position.y,Math.max(height(cx,cz),WL)+1.1)}camera.lookAt(camT);
   const fd=Math.max(4,camera.position.distanceTo(camT)-1);dof.uniforms.focus.value=fd;dof.uniforms.range.value=fd*.5;dof.uniforms.near.value=camera.near;dof.uniforms.far.value=camera.far;
