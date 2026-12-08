@@ -841,16 +841,18 @@ function frame(){if(GAME){gsync();opt.dof=GAME.settings.aDof!==false;opt.fog=GAM
   if(gfx&&gfx.over()){const ac=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();camera.layers.set(2);renderer.render(scene,camera);camera.layers.set(0);camera.layers.enable(1);renderer.autoClear=ac}
   frames++;fpsN++;const now=performance.now();if(now-fpsT>700){const fps=fpsN*1000/(now-fpsT),s=$('stat');if(s)s.textContent=`${(tris/1e6).toFixed(2)} Mio. Dreiecke · ${calls} Zeichenaufrufe · ${Math.round(fps)} Bilder/s · Auflösung ${Math.round(resK*100)} %`;fpsT=now;fpsN=0;
     /* Auflösung folgt der Bildrate: unter 34 Bildern/s schrittweise senken, über 52 wieder anheben */
-    if(ready&&!SHOT&&!Q.has('step')&&opt.auto){const cp30=capFps()>0;if(fps<(cp30?24:34)){fast=0;if(++slow>=2&&resK>.55){resK=Math.max(.55,resK*.85);slow=0;resize()}}else if(fps>(cp30?28.5:52)){slow=0;if(++fast>=4&&resK<1){resK=Math.min(1,resK/.9);fast=0;resize()}}else slow=fast=0}}
+    if(curCap&&curCap<30)slow=fast=0;/* gedrosselt (Ruhe, Dialog): die niedrige Bildrate ist gewollt und kein Grund, die Auflösung zu senken */
+    else if(ready&&!SHOT&&!Q.has('step')&&opt.auto){const cp30=capFps()>0;if(fps<(cp30?24:34)){fast=0;if(++slow>=2&&resK>.55){resK=Math.max(.55,resK*.85);slow=0;needRes=true}}else if(fps>(cp30?28.5:52)){slow=0;if(++fast>=4&&resK<1){resK=Math.min(1,resK/.9);fast=0;needRes=true}}else slow=fast=0}}
   window.__info={tris,calls,ms:Math.round(stat.ms),n:frames};if(ready&&!window.__ready&&frames>2)window.__ready=true;
   if(!(SHOT||Q.has('step'))||!window.__ready)requestAnimationFrame(loop)}
 /* Bildrate begrenzen (spart Akku): im Spiel über die Einstellung, sonst mit ?fps=30 */
 function capFps(){if(SHOT||Q.has('step'))return 0;if(GAME){const c=GAME.settings.aCap;return(c===undefined?COARSE:c)?30:0}return+Q.get('fps')||0}
 /* Ruhe sparen: bei offenem Dialog oder Startbild fast stehen, ohne Eingabe nach 15 s auf 20 und nach 60 s auf 12 Bilder/s */
-let lastF=0,pChk=0,paused=false;addEventListener('pointerdown',()=>{orb.last=performance.now()},true);addEventListener('pointermove',()=>{orb.last=performance.now()},true);
+let lastF=0,pChk=0,paused=false,curCap=0,needRes=false,capT=0;addEventListener('pointerdown',()=>{orb.last=performance.now()},true);addEventListener('pointermove',()=>{orb.last=performance.now()},true);
 function loop(now){let cap=capFps();if(GAME&&ready&&!SHOT&&!Q.has('step')){if(now-pChk>400){pChk=now;try{paused=!!parent.document.querySelector('.ov:not([hidden]),#start:not([hidden])')}catch(e){paused=false}}
     if(paused)cap=2;else if(cap&&!building&&!queue.length){const idle=now-orb.last;if(idle>60000)cap=12;else if(idle>15000)cap=20}}
-  if(cap&&now-lastF<1000/cap-3){requestAnimationFrame(loop);return}lastF=now;frame()}
+  if(cap!==curCap){curCap=cap;capT=now;fpsT=now;fpsN=0}
+  if(cap&&now-lastF<1000/cap-3){requestAnimationFrame(loop);return}lastF=now;if(needRes){needRes=false;resize()}/* Größe erst unmittelbar vor dem Zeichnen ändern: sonst bleibt die geleerte Fläche bis zum nächsten Bild schwarz */frame()}
 requestAnimationFrame(loop);
 window.__cover={scene,camera,renderer,frame,stat};
 
