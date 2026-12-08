@@ -145,7 +145,7 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
 .flag3{color:#fff;border:2px solid #fff;border-radius:9px;font:700 15px/1 system-ui,sans-serif;padding:3px 6px 4px;box-shadow:0 3px 8px rgba(80,40,50,.35);text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .mpl0{}#mpl{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
 .mpn{position:absolute;left:0;top:0;background:var(--paper);border:2px solid;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700;white-space:nowrap;box-shadow:0 3px 10px rgba(80,40,50,.22);display:flex;align-items:center;gap:6px;will-change:transform}
-.mpn canvas{width:40px;height:40px;margin:-6px -4px -6px -6px}.mpn.act{color:#fff}
+.cpy{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-left:6px;flex:none}.mpn.bub{pointer-events:auto;cursor:pointer}.mpn canvas{width:40px;height:40px;margin:-6px -4px -6px -6px}.mpn.act{color:#fff}
 .mpa{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;border:2px solid #fff;color:#fff;border-radius:999px;padding:5px 10px 5px 8px;font:700 12.5px/1 inherit;display:flex;align-items:center;gap:6px;box-shadow:0 4px 12px rgba(80,40,50,.3);white-space:nowrap;min-height:32px}
 .mpa i{font-style:normal;display:inline-block;font-size:14px}
 .feat3{display:flex;gap:3px;background:rgba(251,246,238,.92);border-radius:999px;padding:4px 6px;box-shadow:0 3px 8px rgba(80,40,50,.2)}
@@ -169,7 +169,6 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
 
 <div class="top" id="top" hidden>
   <span class="brand">Hanabira</span>
-  <span class="chip" id="codeChip" hidden>Code <b id="codeTxt"></b><button id="bCopy" type="button">Link kopieren</button></span>
   <button class="chip bt" id="bCamp" type="button" aria-label="Kampagnenblatt öffnen"><span class="lg">Runde</span><span class="sh">Rd.</span> <b id="roundTxt">1</b> ›</button>
   <span class="chip"><span class="lg">Punkte</span><span class="sh">Pkt.</span> <b id="score">0</b></span>
   <span class="chip"><span class="lg">Aufträge</span><span class="sh">Auftr.</span> <b id="taskTxt">0/3</b></span>
@@ -178,6 +177,7 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
   <button class="btn ic" id="bMenu" type="button" aria-label="Menü" aria-expanded="false" aria-controls="menu">☰</button>
   <div class="menu" id="menu">
     <span class="chip" id="players"></span>
+    <button class="btn" id="codeChip" type="button" hidden title="Einladungslink kopieren" aria-label="Einladungslink kopieren">Code&nbsp;<b id="codeTxt"></b><svg class="cpy" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
     <button class="btn ic" id="bSet" type="button" aria-label="Einstellungen" title="Einstellungen">⚙<span class="ml"> Einstellungen</span></button>
     <button class="btn ic" id="bHelp" type="button" aria-label="Spielregeln">?<span class="ml"> Spielregeln</span></button>
     <button class="btn" id="bLeave" type="button" aria-label="Zur Lobby">Lobby</button>
@@ -895,7 +895,7 @@ function importText(){const t=$('impTxt').value.trim();let S=null;
 
 $('bNew').onclick=createGame;$('bJoin').onclick=joinGame;$('bSolo').onclick=()=>solo();$('bLeave').onclick=leave;$('bImp').onclick=importText;
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')joinGame()});
-$('bCopy').onclick=async()=>{const link=location.origin+location.pathname+'#'+code;try{await navigator.clipboard.writeText(link);toast('Einladungslink kopiert')}catch(e){toast('Code: '+code)}};
+$('codeChip').onclick=async()=>{const link=location.origin+location.pathname+'#'+code;try{await navigator.clipboard.writeText(link);toast('Einladungslink kopiert')}catch(e){toast('Code: '+code)}};
 $('bHelp').onclick=()=>{$('help').hidden=false};$('bHelpX').onclick=()=>{$('help').hidden=true};
 $('bCamp').onclick=()=>{renderCamp();$('camp').hidden=false};$('bCampX').onclick=()=>{$('camp').hidden=true};
 $('bExp').onclick=async()=>{const t=exportText();$('expTxt').value=t;try{await navigator.clipboard.writeText(t);toast('Spielstand kopiert. Bewahre den Text gut auf.')}catch(e){$('expTxt').select();toast('Markiere den Text und kopiere ihn.')}};
@@ -963,13 +963,17 @@ function mpFrame(){requestAnimationFrame(mpFrame);const box=$('mpl'),gs=mode==='
   if(gs.length){gs.sort((p,q)=>(p.kind==='active'?0:1)-(q.kind==='active'?0:1));const W=innerWidth,H=innerHeight,top=($('top').getBoundingClientRect().bottom||56)+8,dk=$('dock').getBoundingClientRect(),bot=($('dock').hidden?H:dk.top)-8,cur=curTile();
     for(const g of gs){const id=g.u;seen.add(id);let o=mpEls.get(id);const sig=g.kind+'|'+g.name+'|'+g.color+'|'+(g.kind==='bubble'?g.rot+':'+(cur&&cur.id):'');
       if(!o||o.sig!==sig){if(o){o.lab.remove();o.arr.remove()}const lab=el('div','mpn'+(g.kind==='active'?' act':''));lab.style.borderColor=g.color;if(g.kind==='active')lab.style.background=g.color;
-        if(g.kind==='bubble'){const c=document.createElement('canvas');c.width=c.height=80;miniTile(c,cur,g.rot);lab.append(c)}
+        if(g.kind==='bubble'){const c=document.createElement('canvas');c.width=c.height=80;miniTile(c,cur,g.rot);lab.append(c);lab.classList.add('bub');lab.title='Antippen, um diese Drehung zu übernehmen'}
         lab.append(el('span','',g.kind==='active'?g.name+' ist am Zug':g.kind==='bubble'?g.name+': so gedreht':'Vorschlag '+g.name));
         const arr=el('button','mpa');arr.type='button';arr.style.background=g.color;arr.append(el('i','','➤'),el('span','',g.kind==='active'?g.name:'Vorschlag '+g.name));arr.title='Dorthin springen';
         box.append(lab,arr);o={lab,arr,sig};mpEls.set(id,o)}
       o.arr.onclick=()=>{if(activeView&&activeView.focus)activeView.focus(g.q,g.r)};
+      if(g.kind==='bubble')o.lab.onclick=()=>{if(!G)return;sel=[g.q,g.r];armed='';rotate((g.rot-rot+6)%6);if(activeView&&activeView.invalidate)activeView.invalidate()};
       const[x,y]=activeView._proj(g.q,g.r);const inside=x>16&&x<W-16&&y>top+20&&y<bot;
-      if(inside){o.arr.style.display='none';o.lab.style.display='';const fk=g.q+','+g.r,base=stk.get(fk)??((sel&&sel[0]===g.q&&sel[1]===g.r)||(hover&&hover[0]===g.q&&hover[1]===g.r)?40:0),lift=44+base;stk.set(fk,base+(o.lab.offsetHeight||30)+6);o.lab.style.transform=`translate(${x.toFixed(1)}px,${(y-lift).toFixed(1)}px) translate(-50%,-100%)`}
+      if(inside&&g.kind==='active'){o.arr.style.display='none';o.lab.style.display='none'}// der Knopf unten sagt schon, wer am Zug ist
+      else if(inside&&g.kind==='bubble'){o.arr.style.display='none';o.lab.style.display='';const fk='b'+g.q+','+g.r,n=stk.get(fk)||0,[x1]=activeView._proj(g.q+1,g.r),hw=Math.max(24,Math.abs(x1-x)*.5),w=o.lab.offsetWidth||150,h=(o.lab.offsetHeight||40)+6,right=x+hw+8+w<W-8||x-hw-8-w<8;stk.set(fk,n+1);
+        const yy=y+(n%2?1:-1)*Math.ceil(n/2)*h;o.lab.style.transform=`translate(${(right?x+hw+8:x-hw-8).toFixed(1)}px,${yy.toFixed(1)}px) translate(${right?0:-100}%,-50%)`}
+      else if(inside){o.arr.style.display='none';o.lab.style.display='';const fk=g.q+','+g.r,base=stk.get(fk)??((sel&&sel[0]===g.q&&sel[1]===g.r)||(hover&&hover[0]===g.q&&hover[1]===g.r)?40:0),lift=44+base;stk.set(fk,base+(o.lab.offsetHeight||30)+6);o.lab.style.transform=`translate(${x.toFixed(1)}px,${(y-lift).toFixed(1)}px) translate(-50%,-100%)`}
       else{o.lab.style.display='none';o.arr.style.display='';const cx=W/2,cy=(top+bot)/2,dx=x-cx,dy=y-cy,sx=(W/2-70)/Math.abs(dx||1e-6),sy=((bot-top)/2-24)/Math.abs(dy||1e-6),f=Math.min(sx,sy),ax=cx+dx*f,ay=cy+dy*f,ang=Math.atan2(dy,dx)*180/Math.PI;
         o.arr.firstChild.style.transform=`rotate(${ang.toFixed(0)}deg)`;o.arr.style.transform=`translate(${ax.toFixed(1)}px,${ay.toFixed(1)}px) translate(-50%,-50%)`}}}
   for(const[id,o]of mpEls)if(!seen.has(id)){o.lab.remove();o.arr.remove();mpEls.delete(id)}}
