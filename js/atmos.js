@@ -135,7 +135,7 @@ function box(k,w,h,d,x,y,z,ry=0,rx=0,rz=0){const g=new THREE.BoxGeometry(w,h,d),
   for(let f=0;f<6;f++)for(let i=0;i<4;i++){const j=f*4+i;uv.setXY(j,uv.getX(j)*S[f][0]*.5,uv.getY(j)*S[f][1]*.5)}
   if(rx||ry||rz)g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx,ry,rz)));g.translate(x,y,z);add(k,g)}
 function cyl(k,r0,r1,h,x,y,z,seg=14,rx=0,rz=0){const g=new THREE.CylinderGeometry(r0,r1,h,seg);if(rx||rz)g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx,0,rz)));g.translate(x,y,z);add(k,g)}
-function sph(k,r,x,y,z,sx=1,sy=1,sz=1){const g=new THREE.SphereGeometry(r,18,12);g.scale(sx,sy,sz);g.translate(x,y,z);add(k,g)}
+function sph(k,r,x,y,z,sx=1,sy=1,sz=1){const R=r*Math.max(sx,sy,sz),g=R<.08?new THREE.SphereGeometry(r,8,6):R<.16?new THREE.SphereGeometry(r,10,7):R<.35?new THREE.SphereGeometry(r,14,9):new THREE.SphereGeometry(r,18,12);g.scale(sx,sy,sz);g.translate(x,y,z);add(k,g)}
 function tube(pts,rr,seg,vs=1){const n=pts.length,pos=[],nor=[],uv=[],idx=[],N=new V3(),B=new V3();let pt=null,len=0;
   for(let i=0;i<n;i++){const t=new V3().subVectors(pts[Math.min(i+1,n-1)],pts[Math.max(i-1,0)]).normalize();
     if(!pt){N.set(1,0,0);if(Math.abs(t.x)>.9)N.set(0,0,1);N.crossVectors(t,N).normalize()}else{const ax=new V3().crossVectors(pt,t),s=ax.length();if(s>1e-5){ax.normalize();N.applyAxisAngle(ax,Math.asin(Math.min(1,s)))}}
@@ -202,7 +202,7 @@ function lantern(x,y,z,s=1){cyl('woodD',.008,.008,.25*s,x,y+.24*s,z,5);sph('lamp
 function house(o){const{w,d,h,x,z,ry=0,kind='tile'}=o,y=height(x,z)-.05;MXsave();MX=new THREE.Matrix4().makeRotationY(ry).setPosition(x,y,z);const r=rng(o.seed||1);
   const f=.34,top=f+h;
   /* Sockel aus Bruchstein */
-  box('stone',w+.5,.3,d+.5,0,.1,0);for(let i=0;i<46;i++){const a=r()*6.28,sx=(w/2+.27)*(r()<.5?-1:1),sz=(d/2+.27)*(r()<.5?-1:1),onx=r()<.5;sph('stone',.1+.07*r(),onx?mix(-w/2,w/2,r()):sx,.06+.16*r(),onx?sz:mix(-d/2,d/2,r()),1.2,.8,1.1)}
+  box('stone',w+.5,.3,d+.5,0,.1,0);for(let i=0;i<46;i++){const a=r()*6.28,sx=(w/2+.27)*(r()<.5?-1:1),sz=(d/2+.27)*(r()<.5?-1:1),onx=r()<.5,g=new THREE.SphereGeometry(.1+.07*r(),7,5);g.scale(1.2,.8,1.1);g.rotateY(a);g.translate(onx?mix(-w/2,w/2,r()):sx,.06+.16*r(),onx?sz:mix(-d/2,d/2,r()));add('stone',g)}
   box('woodL',w+.12,.08,d+.12,0,f-.03,0);
   const bays=(len)=>Math.max(2,Math.round(len/1.05));
   const wall=(len,fx,fz,rot,front)=>{const n=bays(len);for(let i=0;i<=n;i++){const t=-len/2+len*i/n;box('wood',.13,h,.13,fx(t),f+h/2,fz(t))}
