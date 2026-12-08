@@ -142,6 +142,7 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
 #lbl3{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .lb3{position:fixed;left:0;top:0;pointer-events:none;white-space:nowrap;will-change:transform}
 .wish3{background:#fbf6ee;color:#3a2f33;border:3px solid;border-radius:999px;font:700 12px/1 "Zen Maru Gothic",sans-serif;padding:4px 7px;box-shadow:0 3px 8px rgba(80,40,50,.25)}
+.flag3{color:#fff;border:2px solid #fff;border-radius:9px;font:700 15px/1 system-ui,sans-serif;padding:3px 6px 4px;box-shadow:0 3px 8px rgba(80,40,50,.35);text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .feat3{display:flex;gap:3px;background:rgba(251,246,238,.92);border-radius:999px;padding:4px 6px;box-shadow:0 3px 8px rgba(80,40,50,.2)}
 .feat3 i{width:7px;height:7px;border-radius:50%;background:#fff;border:1px solid rgba(120,40,40,.5)}.feat3 i.on{background:#c8423a}
 #bCenter{position:fixed;right:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 124px);background:var(--paper);box-shadow:0 4px 14px rgba(80,40,50,.18);border-radius:50%}
@@ -918,6 +919,7 @@ const HB={
     for(const p of board.values()){const w=p.tile.wish,id=p.tile.id;
       if(w&&!G.taskDone.includes(id)&&!G.taskFail.includes(id))mkList.push({type:'task',q:p.q,r:p.r,t:w.t,txt:reg(p.q,p.r,w.t)+'/'+w.n,title:'Auftrag: '+NAME[w.t]});
       if((G.heartOn||[]).includes(id))mkList.push({type:'heart',q:p.q,r:p.r});
+      if(p.tile.flag&&p.tile.e.includes(p.tile.flag))mkList.push({type:'flag',q:p.q,r:p.r,t:p.tile.flag});
       if(['shrine','pagode','teehaus','matsuri'].includes(p.tile.feat)&&!G.blessed.includes(id))mkList.push({type:'feat',q:p.q,r:p.r,ring:DIRS.map(([a,b])=>board.has(key(p.q+a,p.r+b)))})}
     return mkList},
   lastPlaced(){const l=G&&G.placed.length?G.placed[G.placed.length-1]:null;if(!l)return null;const pl=(G.players||{})[l[4]];return{q:l[0],r:l[1],color:pl?PCOL[(+pl.c||0)%PCOL.length]:'#e2789a'}},

@@ -325,6 +325,13 @@ function init3d(T,HB,Art){
   const badPlate=new T.Mesh(new T.CylinderGeometry(.92,.92,.02,6),new T.MeshBasicMaterial({color:'#c8423a',transparent:true,opacity:.35,depthWrite:false}));badPlate.visible=false;scene.add(badPlate);
   const markG=new T.SphereGeometry(.075,12,8),marks=[0,1,2,3,4,5].map(()=>{const m=new T.Mesh(markG,new T.MeshLambertMaterial({color:'#4f9a5c',emissive:'#222'}));m.visible=false;scene.add(m);return m});
   const MC={ok:'#4f9a5c',bad:'#c8423a',no:'#e3a948'};
+  // farbige Kanten beim Ausrichten: am Vorschau-Plättchen (dreht mit) und an allen Nachbarn
+  const stripGeo=new T.PlaneGeometry(.86,.075).rotateX(-Math.PI/2),stripMat=()=>new T.MeshBasicMaterial({depthTest:false,transparent:true,opacity:.95,toneMapped:false});
+  const gStrips=new T.Group();for(let j=0;j<6;j++){const m=new T.Mesh(stripGeo,stripMat()),a=-j*Math.PI/3;m.position.set(Math.cos(a)*.79,TH+.03,Math.sin(a)*.79);m.rotation.y=-a-Math.PI/2;m.renderOrder=11;gStrips.add(m)}
+  const nbS=new T.InstancedMesh(stripGeo,stripMat(),36);nbS.count=0;nbS.renderOrder=11;nbS.frustumCulled=false;scene.add(nbS);let nbK='';
+  function nbEdges(q,r){const k2=q+','+r+':'+HB.board.size;if(k2===nbK)return;nbK=k2;let n=0;for(const[dq,dr]of HB.DIRS){const p=HB.board.get(key(q+dq,r+dr));if(!p)continue;const[x,z]=hx(p.q,p.r);
+    for(let i=0;i<6;i++){const a=-i*Math.PI/3;E3.set(0,-a-Math.PI/2,0);Q.setFromEuler(E3);V.set(x+Math.cos(a)*.79,TH+.03,z+Math.sin(a)*.79);S3.set(1,1,1);M4.compose(V,Q,S3);nbS.setMatrixAt(n,M4);nbS.setColorAt(n,C(Art.edgeCol(p.tile.e[(i+p.rot)%6])));n++}}
+    nbS.count=n;nbS.instanceMatrix.needsUpdate=true;if(nbS.instanceColor)nbS.instanceColor.needsUpdate=true}
   /* Blütenblätter */
   const reduceM=matchMedia('(prefers-reduced-motion: reduce)').matches,NP=reduceM?0:(coarse?28:45);
   const petalM=new T.InstancedMesh(new T.PlaneGeometry(.09,.055),new T.MeshLambertMaterial({color:'#f8c3d3',side:T.DoubleSide,transparent:true,opacity:.9}),Math.max(1,NP));petalM.count=NP;scene.add(petalM);
@@ -364,6 +371,7 @@ function init3d(T,HB,Art){
     clearLabels();
     for(const m of HB.markers()){const[x,z]=hx(m.q,m.r);
       if(m.type==='task'){const d=el('div','lb3 wish3',m.txt);if(Art.iconURL){const im=new Image();im.src=Art.iconURL(m.t);im.alt='';im.style.cssText='width:16px;height:16px;border-radius:50%;vertical-align:-4px;margin-right:4px';d.prepend(im)}d.style.borderColor=(Art.TASKCOL||Art.DARKER)[m.t];d.title=m.title;addLabel(d,x,TH+.55,z)}
+      else if(m.type==='flag'){const d=el('div','lb3 flag3','⚑');d.style.background=(Art.TASKCOL||{})[m.t]||'#e0648c';d.title='Banner';addLabel(d,x-.28,TH+.75,z)}
       else if(m.type==='heart'){const d=el('div','lb3 heart3','♥');d.style.cssText+=';color:#c8423a;font-size:22px;text-shadow:0 1px 0 #fff,0 0 6px #fff';d.title='Rotes Herz';addLabel(d,x,TH+.45,z)}
       else if(m.type==='feat'){const d=el('div','lb3 feat3');for(const f of m.ring){const i=el('i');if(f)i.className='on';d.append(i)}addLabel(d,x,TH+.62,z)}}
   }
@@ -372,10 +380,10 @@ function init3d(T,HB,Art){
     slotMesh.count=i;okRing.count=j;okRing.instanceMatrix.needsUpdate=true;slotMesh.instanceMatrix.needsUpdate=true;if(slotMesh.instanceColor)slotMesh.instanceColor.needsUpdate=true}
   function syncGhost(t){
     const cur=HB.curTile(),pv=HB.sel||HB.hover,rot=HB.rot;
-    if(cur&&ghostId!==G.seed+':'+cur.id){ghost.clear();ghost.add(tileGroup(cur));ghostId=G.seed+':'+cur.id}
-    const show=!!(cur&&pv&&HB.slots.has(key(pv[0],pv[1])));ghost.visible=show;badPlate.visible=false;marks.forEach(m=>m.visible=false);ptsEl.hidden=true;
+    if(cur&&ghostId!==G.seed+':'+cur.id){ghost.clear();ghost.add(tileGroup(cur),gStrips);gStrips.children.forEach((m,j)=>m.material.color.set(Art.edgeCol(cur.e[j])));ghostId=G.seed+':'+cur.id}
+    const show=!!(cur&&pv&&HB.slots.has(key(pv[0],pv[1])));ghost.visible=show;nbS.visible=show;badPlate.visible=false;marks.forEach(m=>m.visible=false);ptsEl.hidden=true;
     if(!show)return;const[x,z]=hx(pv[0],pv[1]),ev=HB.check(pv[0],pv[1]),lift=(HB.sel?.34:.26)+(reduceM?0:Math.sin(t/420)*.025);
-    ghost.userData.h=pv;ghost.position.set(x,lift,z);
+    ghost.userData.h=pv;ghost.position.set(x,lift,z);nbEdges(pv[0],pv[1]);
     const tg=-rot*Math.PI/3,tgt=tg+2*Math.PI*Math.round((gAng-tg)/(2*Math.PI));gAng+=(tgt-gAng)*(reduceM?1:.25);ghost.rotation.y=gAng;
     if(!ev.ok){badPlate.position.set(x,.02,z);badPlate.visible=true}
     ev.marks.forEach((m,i)=>{if(!m)return;const a=-60*i*Math.PI/180,s=marks[i];s.material.color.set(MC[m]);s.position.set(x+Math.cos(a)*.78,lift+TH+.06,z+Math.sin(a)*.78);s.visible=true});
