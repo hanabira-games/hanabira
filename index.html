@@ -53,7 +53,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Zen Maru Goth
 @keyframes hbspin{0%{transform:scale(.2) rotate(-300deg);opacity:0}70%{transform:scale(1.08) rotate(12deg);opacity:1}100%{transform:scale(1) rotate(0)}}
 #unl{z-index:8}#confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9}
 @media(prefers-reduced-motion:reduce){#unlTiles canvas{animation:none}}
-#start{position:fixed;inset:0;z-index:30;background:linear-gradient(180deg,#f6c9b8 0%,#e9b7d2 45%,#9fb0e6 100%)}#start[hidden]{display:none}#start iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#start{position:fixed;inset:0;z-index:30;background:linear-gradient(180deg,#f6c9b8 0%,#e9b7d2 45%,#9fb0e6 100%)}#start[hidden]{display:none}#bGal{position:absolute;left:50%;bottom:max(2.2vh,8px);transform:translateX(-50%);white-space:nowrap;color:#fff;font-weight:700;font-size:15px;text-decoration:none;text-shadow:0 1px 8px rgba(60,20,50,.75);padding:6px 12px;border-radius:999px}#bGal:focus-visible{outline:3px solid #fff}#start iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 #bPlay{white-space:nowrap;position:absolute;left:50%;bottom:max(7vh,28px);transform:translateX(-50%);min-height:56px;padding:0 44px;font-size:20px;letter-spacing:.06em;border-radius:999px;box-shadow:0 8px 30px rgba(70,30,60,.35)}
 #bStart{display:block;margin:0 0 10px;min-height:34px;font-size:13.5px;padding:0 12px}
 .ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:light-dark(rgba(243,234,219,.86),rgba(31,27,39,.88));z-index:5;overflow:auto}
@@ -204,6 +204,7 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
 
 <div id="start" hidden>
   <button class="btn pri" id="bPlay" type="button">Spiel starten</button>
+  <a id="bGal" href="plaettchen.html">Sonderplättchen ansehen ›</a>
 </div>
 <div class="ov" id="lobby">
   <div class="card">
@@ -276,6 +277,7 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
     <p><b>Rote Herzen:</b> Nach dem Legen eines normalen Landschaftsplättchens (kein Auftrag, kein Banner, kein Sonderplättchen) dürft ihr mit ♥ ein Herz darauf legen. Es bringt 1 Punkt für jede Kante, die zum Nachbarn passt. Das erste Herz kommt mit der Ersten Truhe, bis zu drei weitere liegen auf den Wegen. <b>Glücksdrache:</b> 2 Punkte pro Feld Abstand zur Mitte (erstes Plättchen) (höchstens 24).</p>
     <p><b>Zurücknehmen:</b> Mit ↶ nehmt ihr euren letzten Zug zurück, solange noch niemand danach gezogen hat. Im Mehrspieler bestätigt ihr jeden Zug mit „Zug beenden“.</p>
     <p>Drehen mit den Pfeilen, der Taste R oder Rechtsklick. Am Handy: Feld antippen, nochmal tippen oder „Setzen“. Ziehen verschiebt, Mausrad oder zwei Finger zoomen. In der 3D-Ansicht drehst du die Kamera mit zwei Fingern, mit gedrückter rechter Maustaste oder mit Q und W; C holt die Landschaft zurück in die Mitte. Unter ⚙ Einstellungen wechselst du zwischen 3D und 2D.</p>
+    <p><a href="plaettchen.html" target="_blank" rel="noopener" style="color:var(--pinkd);font-weight:700">Alle Sonderplättchen ansehen ›</a> (öffnet eine eigene Seite)</p>
     <button class="btn pri" id="bHelpX" type="button">Weiter spielen</button>
   </div>
 </div>

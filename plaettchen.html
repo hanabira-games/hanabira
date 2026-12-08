@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hanabira – Sonderplättchen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3eadb,#1f1b27);--ink:light-dark(#2f2930,#f3e9ec);--paper:light-dark(#fbf6ee,#2b2634);--line:light-dark(#dccab4,#4a4157);--muted:light-dark(#7d6f74,#b8aab3);--pink:#e2789a;--pinkd:light-dark(#b9506f,#f0a3bb)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Maru Gothic",system-ui,sans-serif}
+header{max-width:1180px;margin:0 auto;padding:22px 18px 6px}
+header a{color:var(--pinkd);font-weight:700;text-decoration:none}
+h1{font:800 clamp(30px,6vw,46px)/1.1 "Shippori Mincho",serif;color:var(--pinkd);margin:10px 0 6px;text-wrap:balance}
+header p{margin:0;max-width:62ch;color:var(--muted)}
+h2{font:800 22px/1.2 "Shippori Mincho",serif;margin:30px 0 4px}
+main{max-width:1180px;margin:0 auto;padding:0 18px 60px}
+.sub{margin:0 0 12px;color:var(--muted);max-width:70ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px}
+.tile{display:block;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--paper);color:inherit;font:inherit;text-align:left;cursor:pointer;overflow:hidden;transition:transform .15s,box-shadow .15s}
+.tile:hover,.tile:focus-visible{transform:translateY(-2px);box-shadow:0 8px 22px rgba(80,40,50,.18);outline:none;border-color:var(--pink)}
+.tile img{display:block;width:100%;height:auto;aspect-ratio:23/20;object-fit:cover;background:#b9c3ee}
+.tile b{display:block;padding:8px 12px 0;font-size:15px;line-height:1.25}
+.tile span{display:block;padding:0 12px 10px;font-size:13px;color:var(--muted)}
+dialog{border:0;padding:0;border-radius:20px;background:var(--paper);color:var(--ink);width:min(980px,calc(100vw - 20px));max-height:calc(100dvh - 20px);box-shadow:0 20px 60px rgba(40,20,40,.45)}
+dialog::backdrop{background:rgba(30,20,35,.55)}
+.det{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.pic{position:relative;background:#b9c3ee;min-height:260px}
+.pic img,.pic iframe{display:block;width:100%;height:100%;aspect-ratio:23/20;object-fit:cover;border:0}
+.pic iframe{position:absolute;inset:0;aspect-ratio:auto}
+.txt{padding:22px 24px 20px;overflow:auto}
+.txt h3{font:800 28px/1.15 "Shippori Mincho",serif;margin:0 0 4px;color:var(--pinkd);text-wrap:balance}
+.kind{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.txt p{margin:12px 0 0}
+.edges{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.edges i{font-style:normal;font-size:13px;font-weight:700;color:#fff;border-radius:999px;padding:2px 10px}
+.how{margin-top:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:14.5px}
+.how b{display:block;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.btn{min-height:44px;border-radius:14px;border:1px solid var(--line);background:var(--bg);font:inherit;font-weight:700;color:inherit;cursor:pointer;padding:0 16px}
+.btn.pri{background:var(--pink);border-color:#b9506f;color:#fff}
+.btn:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.nav{margin-left:auto;display:flex;gap:8px}
+.hint{font-size:13px;color:var(--muted);margin-top:8px}
+@media(max-width:760px){.det{grid-template-columns:1fr}.pic{min-height:0;height:min(29dvh,80vw)}.txt p{margin-top:8px}.how{margin-top:12px}.row{margin-top:12px}.pic img{height:100%;aspect-ratio:auto}.txt{padding:16px 18px 18px}.txt h3{font-size:24px}}
+@media(prefers-reduced-motion:reduce){.tile{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <a href="./">‹ Zum Spiel</a>
+  <h1>Die Sonderplättchen</h1>
+  <p>Im Lauf der Kampagne kommen besondere Plättchen in den Stapel. Hier seht ihr alle in der Atmosphäre-Ansicht und könnt nachlesen, was sie bewirken. Tippt eines an, um es einzeln zu betrachten.</p>
+</header>
+<main id="main"></main>
+
+<dialog id="dlg" aria-labelledby="dName">
+  <div class="det">
+    <div class="pic" id="dPic"></div>
+    <div class="txt">
+      <div class="kind" id="dKind"></div>
+      <h3 id="dName"></h3>
+      <p id="dRule"></p>
+      <div class="edges" id="dEdges"></div>
+      <div class="how"><b>So kommt es ins Spiel</b><span id="dHow"></span></div>
+      <div class="row">
+        <button class="btn pri" id="b3d" type="button">In 3D drehen</button>
+        <span class="nav"><button class="btn" id="bPrev" type="button" aria-label="Vorheriges Plättchen">‹</button><button class="btn" id="bNext" type="button" aria-label="Nächstes Plättchen">›</button><button class="btn" id="bX" type="button">Schließen</button></span>
+      </div>
+      <div class="hint" id="dHint">Die 3D-Ansicht lädt die Landschaft live und braucht einen Moment.</div>
+    </div>
+  </div>
+</dialog>
+
+<script>
+// Texte hier von Hand gepflegt; bei Regeländerungen in index.html (NODEINFO) mit anpassen.
+const LAND={S:['Kirschhain','#e0648c'],R:['Reisfeld','#c98f14'],D:['Dorf','#b8432f'],P:['Pfad','#6f5f52'],W:['Wasser','#2f86c0'],Z:['Zengarten','#8d8a84'],X:['passt zu allem','#4a4468']};
+const WEG='Kampagnenweg hinter der zweiten Truhe';
+const GROUPS=[
+ ['Wertung am Rundenende','Diese Plättchen bringen Punkte dafür, wie die Landschaft um sie herum gewachsen ist.',[
+  [9,'Wandermönch','PRRDDR','moench','','Am Pfadende steht eine große Jizo-Statue. Am Rundenende gibt es 2 Punkte für jeden Übergang, der über den Pfad mit dem Wandermönch verbunden ist. Übergänge sind Stellen, an denen der Pfad einen Fluss kreuzt oder unter einer Landschaft hindurchführt, wie beim Reisfeld-Steg oder beim Dorftor.',WEG],
+  [11,'Bonsai-Gärtnerin','ZZZZZZ','gaertnerin','','Am Rundenende 1 Punkt für jeden Bonsai, der mit ihr verbunden ist. Ein Bonsai ist verbunden, wenn sein Plättchen an ihres grenzt oder über andere Plättchen mit Bonsais an ihres angrenzt. Bonsais stehen zufällig auf manchen Zengärten.',WEG],
+  [13,'Aussichtshügel','ZZZZZZ','huegel','','Am Rundenende 2 Punkte für jedes Auftragsplättchen, das höchstens 2 Plättchen vom Hügel entfernt liegt, egal ob sein Auftrag erfüllt ist.',WEG],
+  [6,'Glücksdrache','SSRDDZ','drache','','Der Drache will weit hinaus: Am Rundenende 2 Punkte für jedes Feld Abstand zwischen ihm und dem ersten Plättchen der Runde.','Erfolg „Blühende Runde“: 200 oder mehr Punkte in einer Runde'],
+  [7,'Matsuri-Bühne','ZZDDZZ','matsuri','','Ist die Festbühne am Rundenende rundum von Plättchen umgeben, gibt es 10 Punkte.',WEG],
+  [0,'Schrein','SSRDDZ','shrine','','Ein Schrein kann auf gewöhnlichen Landschaftsplättchen stehen. Ist er rundum umbaut, gibt es 5 Punkte.','Zusammen mit dem Glücksdrachen über den Erfolg „Blühende Runde“'],
+  [23,'Pagode','SSSZZS','pagode','','Eine Pagode kann auf gewöhnlichen Landschaftsplättchen stehen. Ist sie rundum umbaut, gibt es 1 Punkt für jeden Nachbarn mit Kirschhain.','Erfolg „Pagoden“: ein Kirschhain-Gebiet mit Banner aus mindestens 8 Plättchen abschließen'],
+  [24,'Teehaus','DDDZZD','teehaus','','Ein Teehaus kann auf gewöhnlichen Landschaftsplättchen stehen. Ist es rundum umbaut, gibt es 1 Punkt für jeden Nachbarn mit Dorf.','Derzeit nicht auf dem Kampagnenweg; das Teehaus ist für eine spätere Erweiterung vorgesehen']]],
+ ['Doppelte Aufträge','Solange eines dieser Plättchen im Gebiet liegt, zählen dort erfüllte Aufträge der passenden Landschaft doppelt.',[
+  [18,'Hanami-Picknick','SSSSZZ','hanami','','Erfüllte Kirschhain-Aufträge in seinem Gebiet zählen doppelt.','Erfolg „Meister des Kirschhains“: 30 Punkte mit Kirschhain-Aufträgen in einer Runde'],
+  [19,'Reisernte-Fest','RRRRZZ','ernte','','Erfüllte Reisfeld-Aufträge in seinem Gebiet zählen doppelt.','Erfolg „Meister der Reisfelder“: 30 Punkte mit Reisfeld-Aufträgen in einer Runde'],
+  [20,'Burgturm','DDDDZZ','burg','','Erfüllte Dorf-Aufträge in seinem Gebiet zählen doppelt.','Erfolg „Meister der Dörfer“: 30 Punkte mit Dorf-Aufträgen in einer Runde'],
+  [21,'Pilgerzug','PZZPZZ','pilger','','Erfüllte Pfad-Aufträge auf seinem Pfad zählen doppelt.','Erfolg „Meister der Pfade“: 30 Punkte mit Pfad-Aufträgen in einer Runde'],
+  [22,'Fischerboot','WZZWZZ','boot','','Erfüllte Wasser-Aufträge in seinem Gewässer zählen doppelt.','Erfolg „Meister des Wassers“: 30 Punkte mit Wasser-Aufträgen in einer Runde']]],
+ ['Große Aufträge','Zusätzliche Auftragsplättchen mit dem Siebener-Marker. Nur eine Kante gehört zur Landschaft, die anderen fünf sind neutral.',[
+  [15,'Sika-Hirsch','SZZZZZ','hirsch','','Ein Kirschhain-Auftrag: Das Gebiet muss genau 7 Plättchen groß werden. Der Hain öffnet sich nur zu einer Seite.',WEG],
+  [16,'Burgstadt','DZZZZZ','burgstadt','','Ein Dorf-Auftrag: Das Dorf muss genau 7 Plättchen groß werden. Die ummauerte Stadt hat nur ein Tor.',WEG],
+  [17,'Minka-Hof','RZZZZZ','bauernhof','','Ein Reisfeld-Auftrag: Das Reisfeld muss genau 7 Plättchen groß werden.',WEG]]],
+ ['Durchgänge, Enden und Banner','Plättchen, die Wege und Gebiete auf besondere Weise verbinden oder abschließen.',[
+  [8,'Reisfeld-Steg','PRRPRR','steg','R','Der Pilgerpfad führt auf einem Steg durch das Reisfeld, ohne es zu teilen. Der Steg zählt als Übergang für den Wandermönch. Dazu trägt das Plättchen ein Reisfeld-Banner.',WEG],
+  [10,'Dorftor','PDDPDD','dorftor','D','Der Pfad führt durch das Torhaus mitten durch ein Dorf, ohne es zu teilen. Das Tor zählt als Übergang. Dazu trägt das Plättchen ein Dorf-Banner.',WEG],
+  [12,'Blütentunnel','WSSWSS','bluetentunnel','S','Ein Bach fließt unter einem Dach aus Kirschblüten hindurch. Der Kirschhain wird dabei nicht geteilt. Dazu trägt das Plättchen ein Kirschhain-Banner.',WEG],
+  [14,'Wolkeninsel','XXXXXX','wolke','','Der Joker: Die Wolkeninsel passt an jeder Kante zu allem, was angrenzt. Pfade und Flüsse dürfen in ihr enden oder sich an beliebig vielen Kanten verzweigen.','Am Ende des Kampagnenwegs, von allen drei Spuren aus erreichbar'],
+  [1,'Hokora am Pfadende','PSSSSS','hokora','','Hier endet ein Pfad im Kirschhain an einem kleinen Gebetshäuschen. Mit einem Ende lässt sich ein Pfad abschließen.','Zweite Truhe'],
+  [2,'Teich im Dorf','WDDDDD','','','Hier endet ein Fluss in einem Dorfteich. Mit einem Ende lässt sich ein Gewässer abschließen.','Zweite Truhe'],
+  [3,'Banner Kirschhain','SSSSRR','','S','Ein weiteres Banner: Wird das Kirschhain-Gebiet mit dem Banner abgeschlossen, gibt es 1 Punkt für jedes Plättchen des Gebiets.','Zweite Truhe'],
+  [4,'Banner Reisfeld','RRRRDD','','R','Ein weiteres Banner: Wird das Reisfeld mit dem Banner abgeschlossen, gibt es 1 Punkt für jedes Plättchen des Gebiets.','Zweite Truhe'],
+  [5,'Banner Dorf','DDDDSS','','D','Ein weiteres Banner: Wird das Dorf mit dem Banner abgeschlossen, gibt es 1 Punkt für jedes Plättchen des Gebiets.','Zweite Truhe']]]];
+const $=id=>document.getElementById(id),ALL=[],pad=n=>String(n).padStart(2,'0'),img=n=>'img/sonder/'+pad(n)+'.jpg';
+const main=$('main');
+for(const[title,sub,list]of GROUPS){const h=document.createElement('h2');h.textContent=title;const p=document.createElement('p');p.className='sub';p.textContent=sub;const g=document.createElement('div');g.className='grid';
+  for(const t of list){const i=ALL.length;ALL.push({n:t[0],name:t[1],e:t[2],feat:t[3],flag:t[4],rule:t[5],how:t[6],kind:title});
+    const b=document.createElement('button');b.className='tile';b.type='button';const im=new Image();im.src=img(t[0]);im.alt='';im.loading='lazy';im.width=460;im.height=400;
+    const nm=document.createElement('b');nm.textContent=t[1];const s=document.createElement('span');s.textContent=t[6]===WEG?'Kampagnenweg':t[6].split(':')[0].replace(/^Erfolg /,'');b.append(im,nm,s);b.onclick=()=>show(i);g.append(b)}
+  main.append(h,p,g)}
+let cur=0;const dlg=$('dlg');
+function show(i){cur=(i+ALL.length)%ALL.length;const t=ALL[cur];$('dKind').textContent=t.kind;$('dName').textContent=t.name;$('dRule').textContent=t.rule;$('dHow').textContent=t.how;
+  const im=new Image();im.src=img(t.n);im.alt=t.name+' in der Atmosphäre-Ansicht';$('dPic').replaceChildren(im);$('b3d').hidden=false;$('dHint').hidden=false;
+  const cnt={};for(const c of t.e)cnt[c]=(cnt[c]||0)+1;const ed=$('dEdges');ed.replaceChildren();
+  for(const c of Object.keys(cnt)){const el=document.createElement('i');el.style.background=LAND[c][1];el.textContent=c==='X'?'6 Kanten: '+LAND[c][0]:cnt[c]+' × '+LAND[c][0];ed.append(el)}
+  if(t.flag){const el=document.createElement('i');el.style.background=LAND[t.flag][1];el.textContent='⚑ Banner';ed.append(el)}
+  if(!dlg.open)dlg.showModal();history.replaceState(null,'','#'+(t.feat||'p'+t.n))}
+$('b3d').onclick=()=>{const t=ALL[cur],f=document.createElement('iframe');f.title=t.name+' in 3D';f.allow='fullscreen';
+  f.src='atmos.html?view=1&tile='+(t.feat==='wolke'?'ZZZZZZ':t.e)+'&id='+(40+t.n)+(t.feat?'&feat='+t.feat:'')+(t.flag?'&flag='+t.flag:'')+'&cam=0.6,0.75,36';
+  $('dPic').append(f);$('b3d').hidden=true;$('dHint').textContent='Ziehen dreht, Zwei-Finger-Geste oder Mausrad zoomt.'};
+$('bX').onclick=()=>dlg.close();$('bPrev').onclick=()=>show(cur-1);$('bNext').onclick=()=>show(cur+1);
+dlg.addEventListener('close',()=>{$('dPic').replaceChildren();$('dHint').textContent='Die 3D-Ansicht lädt die Landschaft live und braucht einen Moment.';history.replaceState(null,'',location.pathname)});
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+addEventListener('keydown',e=>{if(!dlg.open)return;if(e.key==='ArrowLeft')show(cur-1);if(e.key==='ArrowRight')show(cur+1)});
+{const h=location.hash.slice(1),i=ALL.findIndex(t=>(t.feat||'p'+t.n)===h);if(h&&i>=0)show(i)}
+</script>
+</body>
+</html>
