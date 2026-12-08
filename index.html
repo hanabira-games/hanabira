@@ -417,8 +417,8 @@ const taskType=id=>id===1030?'S':id===1031?'D':id===1032?'R':TT[id<1025?Math.flo
 const tileMemo=new Map();
 const isTaskId=id=>id>=1000&&id<2000;
 const FLAG1={11:'S',27:'R',43:'D'};
-// Grundspiel (mods.bend): je 4 Plättchen mit engem Knick (Fluss/Pfad über zwei direkt benachbarte Kanten), 2 Pfadenden, 1 Flussende
-const BEND={1:'W2',13:'W2',25:'W2',37:'W2',5:'P2',17:'P2',29:'P2',41:'P2',9:'P1',33:'P1',21:'W1'};
+// Grundspiel (mods.bend): je 4 Plättchen mit engem Knick (Fluss/Pfad über zwei direkt benachbarte Kanten) und 1 Pfadende; das zweite Pfadende und das Flussende kommen mit Truhe 2 (2000/2001)
+const BEND={1:'W2',13:'W2',25:'W2',37:'W2',5:'P2',17:'P2',29:'P2',41:'P2',9:'P1'};
 // Kreuzung: Pfad und Fluss laufen wirklich übereinander (ihre Kanten wechseln sich rund ums Plättchen ab); zwei Knicke in gegenüberliegenden Ecken kreuzen sich nicht
 const isCross=t=>{const e=t.e,P=[0,1,2,3,4,5].filter(i=>e[i]==='P'),W=[0,1,2,3,4,5].filter(i=>e[i]==='W');if(!P.length||!W.length)return false;if(P.length!==2||W.length!==2)return true;const a=W.filter(i=>i>P[0]&&i<P[1]).length;return a===1};
 function genTile(seed,id,mods){
