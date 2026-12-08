@@ -38,7 +38,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Zen Maru Goth
   .dock .acts{display:flex;flex-basis:100%;justify-content:center;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:8px 10px;box-shadow:0 8px 28px rgba(80,40,50,.18)}
   #bRotL,#bRotR{width:54px;height:54px;font-size:24px;border-radius:50%;box-shadow:0 4px 14px rgba(80,40,50,.2)}.dock>.cur,.dock>.cur canvas{width:112px!important;height:112px!important}#bRotL{margin-right:14px}#bRotR{margin-left:14px}#bPlace{min-width:120px}
   #bMenu{display:inline-flex;flex:none;align-items:center;justify-content:center;width:36px;min-width:36px;aspect-ratio:1;height:36px;min-height:36px;padding:0;font-size:19px;line-height:1;border-radius:50%;box-shadow:0 2px 8px rgba(80,40,50,.1)}.menu{display:none;position:absolute;top:calc(100% - 2px);right:8px;flex-direction:column;align-items:stretch;gap:6px;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:8px;box-shadow:0 8px 28px rgba(80,40,50,.2);min-width:200px}
-  .menu.open{display:flex}.top:has(.menu.open){z-index:6}.menu .btn,.menu .btn.ic{justify-content:flex-start;width:100%;font-size:16px;padding:0 14px;gap:6px}.menu .ml{display:inline}.menu .chip{box-shadow:none;justify-content:center}}
+  .menu.open{display:flex}.top:has(.menu.open){z-index:6}.menu .btn,.menu .btn.ic{display:inline-flex;align-items:center;justify-content:center;width:100%;font-size:16px;padding:0 14px;gap:6px}.menu .ml{display:inline}.menu .chip{box-shadow:none;justify-content:center}}
 .cur span{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);background:var(--pinkd);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px;white-space:nowrap}
 .nx{display:flex;flex-direction:column;gap:2px;opacity:.75}
 .nx canvas{width:40px;height:40px}
@@ -46,7 +46,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Zen Maru Goth
 .btn:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .btn.pri{background:var(--pink);color:#fff;border-color:var(--pinkd)}
 .btn.pri:disabled{opacity:.45;cursor:default}
-.btn.ic{padding:0;font-size:22px;width:44px}
+.btn.ic{padding:0;font-size:22px;width:44px;display:inline-flex;align-items:center;justify-content:center;line-height:1}.btn .i{width:1em;height:1em;display:block;flex:none}#bHerz{display:inline-flex;align-items:center;justify-content:center;gap:5px}#bHerz .i{width:18px;height:18px}
 .btn.ghost{background:none}
 .unl{text-align:center;max-width:560px}.unlk{margin:0;color:#b9506f;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:13px}
 #unlTiles{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:14px 0}#unlTiles canvas{width:104px;height:104px;animation:hbspin 1.3s cubic-bezier(.2,.8,.3,1.2) both}
@@ -145,9 +145,9 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
 .flag3{color:#fff;border:2px solid #fff;border-radius:9px;font:700 15px/1 system-ui,sans-serif;padding:3px 6px 4px;box-shadow:0 3px 8px rgba(80,40,50,.35);text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .mpl0{}#mpl{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
 .mpn{position:absolute;left:0;top:0;background:var(--paper);border:2px solid;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700;white-space:nowrap;box-shadow:0 3px 10px rgba(80,40,50,.22);display:flex;align-items:center;gap:6px;will-change:transform}
-.mpn canvas{width:40px;height:40px;margin:-6px -4px -6px -6px}.mpn.act{color:#fff}
+.cpy{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-left:6px;flex:none}.mpn.bub{pointer-events:auto;cursor:pointer}.mpn canvas{width:48px;height:48px;margin:-6px -4px -6px -6px}.mpn.act{color:#fff}
 .mpa{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;border:2px solid #fff;color:#fff;border-radius:999px;padding:5px 10px 5px 8px;font:700 12.5px/1 inherit;display:flex;align-items:center;gap:6px;box-shadow:0 4px 12px rgba(80,40,50,.3);white-space:nowrap;min-height:32px}
-.mpa i{font-style:normal;display:inline-block;font-size:14px}
+.mpa i{display:flex;width:15px;height:15px;flex:none}.mpa i svg{width:100%;height:100%;display:block}
 .feat3{display:flex;gap:3px;background:rgba(251,246,238,.92);border-radius:999px;padding:4px 6px;box-shadow:0 3px 8px rgba(80,40,50,.2)}
 .feat3 i{width:7px;height:7px;border-radius:50%;background:#fff;border:1px solid rgba(120,40,40,.5)}.feat3 i.on{background:#c8423a}
 #bCenter{position:fixed;right:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 124px);background:var(--paper);box-shadow:0 4px 14px rgba(80,40,50,.18);border-radius:50%}
@@ -169,17 +169,17 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
 
 <div class="top" id="top" hidden>
   <span class="brand">Hanabira</span>
-  <span class="chip" id="codeChip" hidden>Code <b id="codeTxt"></b><button id="bCopy" type="button">Link kopieren</button></span>
   <button class="chip bt" id="bCamp" type="button" aria-label="Kampagnenblatt öffnen"><span class="lg">Runde</span><span class="sh">Rd.</span> <b id="roundTxt">1</b> ›</button>
   <span class="chip"><span class="lg">Punkte</span><span class="sh">Pkt.</span> <b id="score">0</b></span>
   <span class="chip"><span class="lg">Aufträge</span><span class="sh">Auftr.</span> <b id="taskTxt">0/3</b></span>
   <span class="sp"></span>
-  <button class="btn ic" id="bCenter" type="button" hidden aria-label="Landschaft in die Mitte holen" title="Landschaft in die Mitte holen">⌖</button>
-  <button class="btn ic" id="bMenu" type="button" aria-label="Menü" aria-expanded="false" aria-controls="menu">☰</button>
+  <button class="btn ic" id="bCenter" type="button" hidden aria-label="Landschaft in die Mitte holen" title="Landschaft in die Mitte holen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></button>
+  <button class="btn ic" id="bMenu" type="button" aria-label="Menü" aria-expanded="false" aria-controls="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5h15M4.5 12h15M4.5 17.5h15"/></svg></button>
   <div class="menu" id="menu">
     <span class="chip" id="players"></span>
-    <button class="btn ic" id="bSet" type="button" aria-label="Einstellungen" title="Einstellungen">⚙<span class="ml"> Einstellungen</span></button>
-    <button class="btn ic" id="bHelp" type="button" aria-label="Spielregeln">?<span class="ml"> Spielregeln</span></button>
+    <button class="btn" id="codeChip" type="button" hidden title="Einladungslink kopieren" aria-label="Einladungslink kopieren">Code&nbsp;<b id="codeTxt"></b><svg class="cpy" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
+    <button class="btn ic" id="bSet" type="button" aria-label="Einstellungen" title="Einstellungen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" fill-rule="evenodd"><path d="M20.15 9.97 L22.10 10.58 L22.10 13.42 L20.15 14.03 L19.20 16.33 L20.15 18.14 L18.14 20.15 L16.33 19.20 L14.03 20.15 L13.42 22.10 L10.58 22.10 L9.97 20.15 L7.67 19.20 L5.86 20.15 L3.85 18.14 L4.80 16.33 L3.85 14.03 L1.90 13.42 L1.90 10.58 L3.85 9.97 L4.80 7.67 L3.85 5.86 L5.86 3.85 L7.67 4.80 L9.97 3.85 L10.58 1.90 L13.42 1.90 L14.03 3.85 L16.33 4.80 L18.14 3.85 L20.15 5.86 L19.20 7.67 Z M12 8 a4 4 0 1 0 0.01 0 Z"/></svg><span class="ml"> Einstellungen</span></button>
+    <button class="btn ic" id="bHelp" type="button" aria-label="Spielregeln"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.6"/><path d="M9.3 9.4a2.8 2.8 0 1 1 4 2.5c-.8.4-1.3 1-1.3 1.9v.3"/><circle cx="12" cy="17.1" r="1.2" fill="currentColor" stroke="none"/></svg><span class="ml"> Spielregeln</span></button>
     <button class="btn" id="bLeave" type="button" aria-label="Zur Lobby">Lobby</button>
   </div>
 </div>
@@ -187,13 +187,13 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
 <div id="mpl" aria-live="off"></div>
 <div id="taskCard" hidden><img id="taskIc" alt=""><div><b id="taskH"></b><span id="taskS"></span></div></div>
 <div class="dock" id="dock" hidden>
-  <button class="btn ic" id="bRotL" type="button" aria-label="Nach links drehen">⟲</button>
+  <button class="btn ic" id="bRotL" type="button" aria-label="Nach links drehen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5.59 8.30 A7.4 7.4 0 1 0 15.13 5.29"/><path d="M12.23 3.94 L17.25 2.64 L14.46 8.62 Z" fill="currentColor" stroke-width="1"/></svg></button>
   <div class="cur"><canvas id="curCv" width="184" height="184"></canvas><canvas id="cur3"></canvas><span id="left">noch 40</span><span id="leftT" title="Übrige Auftragsplättchen"></span></div>
-  <button class="btn ic" id="bRotR" type="button" aria-label="Nach rechts drehen">⟳</button>
+  <button class="btn ic" id="bRotR" type="button" aria-label="Nach rechts drehen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18.41 8.30 A7.4 7.4 0 1 1 8.87 5.29"/><path d="M11.77 3.94 L9.54 8.62 L6.75 2.64 Z" fill="currentColor" stroke-width="1"/></svg></button>
   <div class="acts">
   <button class="btn pri" id="bPlace" type="button" disabled>Setzen</button>
-  <button class="btn" id="bHerz" type="button" hidden title="Rotes Herz auf das zuletzt gelegte Plättchen legen">♥ <span id="herzN">1</span></button>
-  <button class="btn ic" id="bUndo" type="button" hidden aria-label="Letzten Zug zurücknehmen" title="Letzten Zug zurücknehmen">↶</button>
+  <button class="btn" id="bHerz" type="button" hidden title="Rotes Herz auf das zuletzt gelegte Plättchen legen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 20.6 4.3 13A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 7.7 6.4Z"/></svg><span id="herzN">1</span></button>
+  <button class="btn ic" id="bUndo" type="button" hidden aria-label="Letzten Zug zurücknehmen" title="Letzten Zug zurücknehmen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5.5 4.5 10 9 14.5"/><path d="M4.5 10h9.5a5 5 0 0 1 0 10H11"/></svg></button>
   <button class="btn" id="bDiscard" type="button" hidden>Ablegen</button>
   <button class="btn kura" id="bKura" type="button" hidden title="Kura-Speicher"><canvas id="kuraCv" width="72" height="72"></canvas><span id="kuraTxt">Speicher</span></button>
   <button class="btn pri" id="bEndOpen" type="button" hidden>Rundenende</button>
@@ -895,7 +895,7 @@ function importText(){const t=$('impTxt').value.trim();let S=null;
 
 $('bNew').onclick=createGame;$('bJoin').onclick=joinGame;$('bSolo').onclick=()=>solo();$('bLeave').onclick=leave;$('bImp').onclick=importText;
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')joinGame()});
-$('bCopy').onclick=async()=>{const link=location.origin+location.pathname+'#'+code;try{await navigator.clipboard.writeText(link);toast('Einladungslink kopiert')}catch(e){toast('Code: '+code)}};
+$('codeChip').onclick=async()=>{const link=location.origin+location.pathname+'#'+code;try{await navigator.clipboard.writeText(link);toast('Einladungslink kopiert')}catch(e){toast('Code: '+code)}};
 $('bHelp').onclick=()=>{$('help').hidden=false};$('bHelpX').onclick=()=>{$('help').hidden=true};
 $('bCamp').onclick=()=>{renderCamp();$('camp').hidden=false};$('bCampX').onclick=()=>{$('camp').hidden=true};
 $('bExp').onclick=async()=>{const t=exportText();$('expTxt').value=t;try{await navigator.clipboard.writeText(t);toast('Spielstand kopiert. Bewahre den Text gut auf.')}catch(e){$('expTxt').select();toast('Markiere den Text und kopiere ihn.')}};
@@ -959,17 +959,23 @@ const HB={
 setInterval(()=>{if(mode!=='online'||!net||!net.pv||!G)return;const p=G.done?null:sel||(isMyTurn()?hover:null),k=p?G.seed+':'+G.n+':'+p[0]+','+p[1]+':'+rot:'-'+G.seed+':'+G.n,now=Date.now();
   if(k===pvLast&&now-pvT<2500)return;pvLast=k;pvT=now;net.pv.send(p?{on:1,q:p[0],r:p[1],rot,n:G.n,seed:G.seed}:{on:0,n:G.n,seed:G.seed}).catch(()=>{})},120);
 const mpEls=new Map();
+function edgeStrips(cv,t,r){if(!t)return;const g=cv.getContext('2d'),R=cv.width*.4,rr=R*.9,sh=.12;g.setTransform(1,0,0,1,cv.width/2,cv.height/2);g.lineCap='round';g.lineWidth=R*.12;// farbige Kanten wie beim Ausrichten
+  for(let i=0;i<6;i++){const a0=(30-60*i)*Math.PI/180,a1=(-30-60*i)*Math.PI/180,p0=[Math.cos(a0)*rr,Math.sin(a0)*rr],p1=[Math.cos(a1)*rr,Math.sin(a1)*rr];g.strokeStyle=HBArt.edgeCol(t.e[(i+r)%6]);g.beginPath();g.moveTo(p0[0]+(p1[0]-p0[0])*sh,p0[1]+(p1[1]-p0[1])*sh);g.lineTo(p1[0]+(p0[0]-p1[0])*sh,p1[1]+(p0[1]-p1[1])*sh);g.stroke()}}
 function mpFrame(){requestAnimationFrame(mpFrame);const box=$('mpl'),gs=mode==='online'&&G&&activeView&&activeView._proj?HB.ghosts():[];const seen=new Set(),stk=new Map();
   if(gs.length){gs.sort((p,q)=>(p.kind==='active'?0:1)-(q.kind==='active'?0:1));const W=innerWidth,H=innerHeight,top=($('top').getBoundingClientRect().bottom||56)+8,dk=$('dock').getBoundingClientRect(),bot=($('dock').hidden?H:dk.top)-8,cur=curTile();
     for(const g of gs){const id=g.u;seen.add(id);let o=mpEls.get(id);const sig=g.kind+'|'+g.name+'|'+g.color+'|'+(g.kind==='bubble'?g.rot+':'+(cur&&cur.id):'');
       if(!o||o.sig!==sig){if(o){o.lab.remove();o.arr.remove()}const lab=el('div','mpn'+(g.kind==='active'?' act':''));lab.style.borderColor=g.color;if(g.kind==='active')lab.style.background=g.color;
-        if(g.kind==='bubble'){const c=document.createElement('canvas');c.width=c.height=80;miniTile(c,cur,g.rot);lab.append(c)}
+        if(g.kind==='bubble'){const c=document.createElement('canvas');c.width=c.height=80;miniTile(c,cur,g.rot);edgeStrips(c,cur,g.rot);lab.append(c);lab.classList.add('bub');lab.title='Antippen, um diese Drehung zu übernehmen'}
         lab.append(el('span','',g.kind==='active'?g.name+' ist am Zug':g.kind==='bubble'?g.name+': so gedreht':'Vorschlag '+g.name));
-        const arr=el('button','mpa');arr.type='button';arr.style.background=g.color;arr.append(el('i','','➤'),el('span','',g.kind==='active'?g.name:'Vorschlag '+g.name));arr.title='Dorthin springen';
+        const arr=el('button','mpa');arr.type='button';arr.style.background=g.color;{const ic=el('i');ic.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4.5 21 12 4 19.5 7.5 12Z"/></svg>';arr.append(ic)}arr.append(el('span','',g.kind==='active'?g.name:'Vorschlag '+g.name));arr.title='Dorthin springen';
         box.append(lab,arr);o={lab,arr,sig};mpEls.set(id,o)}
       o.arr.onclick=()=>{if(activeView&&activeView.focus)activeView.focus(g.q,g.r)};
+      if(g.kind==='bubble')o.lab.onclick=()=>{if(!G)return;sel=[g.q,g.r];armed='';rotate((g.rot-rot+6)%6);if(activeView&&activeView.invalidate)activeView.invalidate()};
       const[x,y]=activeView._proj(g.q,g.r);const inside=x>16&&x<W-16&&y>top+20&&y<bot;
-      if(inside){o.arr.style.display='none';o.lab.style.display='';const fk=g.q+','+g.r,base=stk.get(fk)??((sel&&sel[0]===g.q&&sel[1]===g.r)||(hover&&hover[0]===g.q&&hover[1]===g.r)?40:0),lift=44+base;stk.set(fk,base+(o.lab.offsetHeight||30)+6);o.lab.style.transform=`translate(${x.toFixed(1)}px,${(y-lift).toFixed(1)}px) translate(-50%,-100%)`}
+      if(inside&&g.kind==='active'){o.arr.style.display='none';o.lab.style.display='none'}// der Knopf unten sagt schon, wer am Zug ist
+      else if(inside&&g.kind==='bubble'){o.arr.style.display='none';o.lab.style.display='';const fk='b'+g.q+','+g.r,n=stk.get(fk)||0,[x1]=activeView._proj(g.q+1,g.r),hw=Math.max(24,Math.abs(x1-x)*.5),w=o.lab.offsetWidth||150,h=(o.lab.offsetHeight||40)+6,right=x+hw+8+w<W-8||x-hw-8-w<8;stk.set(fk,n+1);
+        const yy=y+(n%2?1:-1)*Math.ceil(n/2)*h;o.lab.style.transform=`translate(${(right?x+hw+8:x-hw-8).toFixed(1)}px,${yy.toFixed(1)}px) translate(${right?0:-100}%,-50%)`}
+      else if(inside){o.arr.style.display='none';o.lab.style.display='';const fk=g.q+','+g.r,base=stk.get(fk)??((sel&&sel[0]===g.q&&sel[1]===g.r)||(hover&&hover[0]===g.q&&hover[1]===g.r)?40:0),lift=44+base;stk.set(fk,base+(o.lab.offsetHeight||30)+6);o.lab.style.transform=`translate(${x.toFixed(1)}px,${(y-lift).toFixed(1)}px) translate(-50%,-100%)`}
       else{o.lab.style.display='none';o.arr.style.display='';const cx=W/2,cy=(top+bot)/2,dx=x-cx,dy=y-cy,sx=(W/2-70)/Math.abs(dx||1e-6),sy=((bot-top)/2-24)/Math.abs(dy||1e-6),f=Math.min(sx,sy),ax=cx+dx*f,ay=cy+dy*f,ang=Math.atan2(dy,dx)*180/Math.PI;
         o.arr.firstChild.style.transform=`rotate(${ang.toFixed(0)}deg)`;o.arr.style.transform=`translate(${ax.toFixed(1)}px,${ay.toFixed(1)}px) translate(-50%,-50%)`}}}
   for(const[id,o]of mpEls)if(!seen.has(id)){o.lab.remove();o.arr.remove();mpEls.delete(id)}}
