@@ -237,12 +237,12 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
     <h3>Ansicht</h3>
     <div class="opts" id="viewOpts">
       <button class="opt" type="button" data-view="atmos"><b>Atmosphäre</b><span>Die Landschaft im Stil des Titelbilds: Kirschblüten, Gras, spiegelndes Wasser, zum Hineinzoomen. Braucht ein flottes Gerät und lädt länger</span></button>
-      <button class="opt" type="button" data-view="3d" data-anim="1"><b>3D-Landschaft, animiert</b><span>Wie 3D, dazu Wind in Reis und Fahnen, Kois, Tiere und Dorfbewohner. Braucht ein flottes Gerät</span></button>
-      <button class="opt" type="button" data-view="3d" data-anim="0"><b>3D-Landschaft</b><span>Plättchen mit Tiefe, kleine Häuser, Bäume und Schreine, weiches Licht</span></button>
+      <button class="opt" type="button" data-view="3d"><b>3D-Landschaft</b><span>Plättchen mit Tiefe, kleine Häuser, Bäume und Schreine, weiches Licht</span></button>
       <button class="opt" type="button" data-view="2d"><b>Flach (2D)</b><span>Gemalte Plättchen von oben, schont ältere Geräte</span></button>
     </div>
     <p class="small" id="viewNote" hidden></p>
     <label class="chk"><input type="checkbox" id="setPetals"> Fallende Blütenblätter</label>
+    <label class="chk v3"><input type="checkbox" id="setAnim"> Animiert: Wind in Reis und Fahnen, Kois, Tiere und Dorfbewohner (3D)</label>
     <label class="chk atm"><input type="checkbox" id="setDof"> Tiefenschärfe (Atmosphäre)</label>
     <label class="chk atm"><input type="checkbox" id="setFog"> Dunst (Atmosphäre)</label>
     <label class="chk atm"><input type="checkbox" id="setVeg"> Sparsames Gras und Blüten (Atmosphäre)</label>
@@ -944,6 +944,7 @@ new MutationObserver(()=>{dark=isDark()}).observe(document.documentElement,{attr
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{dark=isDark()});
 const settings={view:'3d',petals:true};
 try{Object.assign(settings,JSON.parse(localStorage.getItem('hb_settings')||'{}'))}catch(e){}
+if(!settings.anim2){delete settings.anim;settings.anim2=1}// Animation ist jetzt ein Haken unter 3D und standardmäßig an (früher eigene Ansicht, meist aus)
 let mkKey='',mkList=[];
 const HB={
   SQ3,DIRS,key,settings,
@@ -1013,16 +1014,17 @@ function applyView(){
   if(!(settings.view==='3d'&&useView('3d'))&&!(settings.view==='atmos'&&useView('atmos')))useView('2d');renderSettings()}
 function saveSettings(){try{localStorage.setItem('hb_settings',JSON.stringify(settings))}catch(e){}}
 function renderSettings(){const cur=document.body.dataset.view||'2d';
-  for(const b of $('viewOpts').children){const on=b.dataset.view===cur&&(cur!=='3d'||(b.dataset.anim==='1')===(settings.anim===true));b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
+  for(const b of $('viewOpts').children){const on=b.dataset.view===cur;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
   const failed=views['3d']===null,loading=!(window.HBViews&&HBViews['3d']);$('viewNote').hidden=!(failed||(loading&&settings.view==='3d'));
   $('viewNote').textContent=failed?'3D wird von diesem Gerät oder Browser nicht unterstützt. Die flache Ansicht bleibt aktiv.':'Die 3D-Ansicht lädt noch …';
-  $('setPetals').checked=!!settings.petals;$('setDof').checked=settings.aDof!==false;$('setFog').checked=settings.aFog!==false;$('setVeg').checked=settings.aVeg!==false;$('setCap').checked=settings.aCap===undefined?matchMedia('(pointer:coarse)').matches:!!settings.aCap;for(const l of document.querySelectorAll('#settings .atm'))l.hidden=cur!=='atmos'}
-for(const b of $('viewOpts').children)b.onclick=()=>{settings.view=b.dataset.view;settings.anim=b.dataset.anim==='1';saveSettings();applyView();if(activeView&&activeView.invalidate)activeView.invalidate()};
+  $('setPetals').checked=!!settings.petals;$('setDof').checked=settings.aDof!==false;$('setFog').checked=settings.aFog!==false;$('setVeg').checked=settings.aVeg!==false;$('setCap').checked=settings.aCap===undefined?matchMedia('(pointer:coarse)').matches:!!settings.aCap;for(const l of document.querySelectorAll('#settings .atm'))l.hidden=cur!=='atmos';for(const l of document.querySelectorAll('#settings .v3'))l.hidden=cur!=='3d';$('setAnim').checked=settings.anim!==false}
+for(const b of $('viewOpts').children)b.onclick=()=>{settings.view=b.dataset.view;saveSettings();applyView();if(activeView&&activeView.invalidate)activeView.invalidate()};
 function netInfo(){const st=net&&net.room&&net.room.stats?net.room.stats():null;$('setNet').value=settings.net||'auto';
   $('netNote').textContent=!st?'Automatisch: direkt, und wer direkt nicht erreichbar ist, spielt über Firebase mit. Direkt ist im selben WLAN am schnellsten; Firebase hilft, wenn die direkte Verbindung nicht zustande kommt.':
     'Mitspielende gerade direkt verbunden: '+st.p2p+', über Firebase: '+st.fb+'.'+(st.mode!=='p2p'?(st.fbOk?' Firebase erreichbar.':' Firebase noch nicht erreichbar.'):'')}
 $('setNet').onchange=e=>{settings.net=e.target.value;saveSettings();if(net&&mode==='online'&&code){connect(code);setTimeout(()=>{if(net)net.hello.send({u:uid,nm:myName()}).catch(()=>{})},800)}netInfo()};
 $('setPetals').onchange=e=>{settings.petals=e.target.checked;saveSettings()};
+$('setAnim').onchange=e=>{settings.anim=e.target.checked;saveSettings();if(activeView&&activeView.invalidate)activeView.invalidate()};
 $('setDof').onchange=e=>{settings.aDof=e.target.checked;saveSettings()};$('setFog').onchange=e=>{settings.aFog=e.target.checked;saveSettings()};$('setVeg').onchange=e=>{settings.aVeg=e.target.checked;saveSettings()};$('setCap').onchange=e=>{settings.aCap=e.target.checked;saveSettings()};
 {const mn=$('menu'),mb=$('bMenu'),close=()=>{mn.classList.remove('open');mb.setAttribute('aria-expanded','false')};mb.onclick=e=>{e.stopPropagation();const o=mn.classList.toggle('open');mb.setAttribute('aria-expanded',String(o))};mn.addEventListener('click',e=>{if(e.target.closest('button'))close()});document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&e.target!==mb)close()})}
 $('bSet').onclick=()=>{renderSettings();netInfo();$('settings').hidden=false};$('bSetX').onclick=()=>{$('settings').hidden=true};
@@ -1045,10 +1047,10 @@ applyView();
 document.fonts&&document.fonts.ready.then(hero);hero();
 /* Lobby-Bild: mit ‹ › zwischen den Looks blättern; der gewählte Look ist gleich die Grafikeinstellung fürs Spiel.
    3D und Atmosphäre sind einmal fest gerenderte Bilder (img/hero/, Kanten wie HERO_TILES). */
-{const LOOKS=[{v:'2d',a:false,n:'Flach (2D)'},{v:'3d',a:false,n:'3D-Landschaft',img:'3d'},{v:'3d',a:true,n:'3D-Landschaft, animiert',img:'3d-anim'},{v:'atmos',a:false,n:'Atmosphäre',img:'atmos'}];
-  const cur=()=>{const i=LOOKS.findIndex(l=>l.v===settings.view&&(l.v!=='3d'||l.a===(settings.anim===true)));return i<0?0:i};
+{const LOOKS=[{v:'2d',n:'Flach (2D)'},{v:'3d',n:'3D-Landschaft',img:'3d-anim'},{v:'atmos',n:'Atmosphäre',img:'atmos'}];
+  const cur=()=>{const i=LOOKS.findIndex(l=>l.v===settings.view);return i<0?0:i};
   const show=i=>{const l=LOOKS[i];$('hero').hidden=!!l.img;const im=$('heroImg');im.hidden=!l.img;if(l.img){im.src='img/hero/'+l.img+'.webp?v=__BUILD__';im.classList.toggle('sky',l.v==='atmos')}$('heroCap').textContent='Look: '+l.n;if(!l.img)hero()};
-  const go=d=>{const i=(cur()+d+LOOKS.length)%LOOKS.length,l=LOOKS[i];settings.view=l.v;settings.anim=l.a;saveSettings();applyView();show(i)};
+  const go=d=>{const i=(cur()+d+LOOKS.length)%LOOKS.length,l=LOOKS[i];settings.view=l.v;saveSettings();applyView();show(i)};
   $('bHeroL').onclick=()=>go(-1);$('bHeroR').onclick=()=>go(1);show(cur());addEventListener('hb-view',()=>show(cur()))}
 }
 </script>
