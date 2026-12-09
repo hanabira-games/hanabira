@@ -11,6 +11,7 @@ import {Water} from 'three/addons/objects/Water.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const Q=new URLSearchParams(location.search), SHOT=Q.has('shot'), V3=THREE.Vector3;
+const TM=[performance.now()];// ?timing=1 zeigt, wie lange Laden, Aufbau und erstes Bild dauern
 const OLD=Q.has('oldopt');// ?oldopt: Stand vor den Sparmaßnahmen, zum Vergleichen
 const LOW=Q.get('q')==='low'||(Q.get('q')!=='high'&&matchMedia('(pointer:coarse)').matches);
 
@@ -421,7 +422,10 @@ function frame(now){if(CAP&&frames>3&&now-lastF<1000/30-3){requestAnimationFrame
   sv.copy(SUN).multiplyScalar(300).add(camera.position).project(camera);const front=sv.z<1;rays.uniforms.sun.value.set(sv.x*.5+.5,sv.y*.5+.5);rays.uniforms.amt.value=front?(+Q.get('rays')||.5):0;
   if(!OLD){if(frames<4)sun.shadow.needsUpdate=true;water.userData.skip=frames>3&&frames%2===1}
   renderer.setRenderTarget(sceneRT);renderer.render(scene,camera);renderer.setRenderTarget(null);composer.render();
-  if(++frames===2){document.getElementById('load').classList.add('done');window.__ready=true}
+  if(frames===0){renderer.getContext().finish();TM[2]=performance.now()}
+  if(++frames===2){document.getElementById('load').classList.add('done');window.__ready=true;
+    if(Q.has('timing')){const s=x=>(x/1000).toFixed(1).replace('.',',')+' s',d=document.createElement('div');d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:9;padding:8px 10px;border-radius:10px;background:rgba(30,20,35,.78);color:#fff;font:13px/1.5 system-ui,sans-serif';
+      d.textContent='Skripte laden und auswerten: '+s(TM[0])+' · Szene aufbauen: '+s(TM[1]-TM[0])+' · erstes Bild (Shader, Grafikspeicher): '+s(TM[2]-TM[1])+' · gesamt bis sichtbar: '+s(performance.now())+' · Qualität: '+(LOW?'Handy':'hoch');document.body.append(d)}}
   if(!(SHOT||Q.has('step'))||frames<3)requestAnimationFrame(frame)}
-requestAnimationFrame(frame);
+TM[1]=performance.now();requestAnimationFrame(frame);
 window.__cover={scene,camera,renderer,frame};
