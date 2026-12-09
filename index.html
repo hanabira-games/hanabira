@@ -1035,7 +1035,7 @@ $('bPlay').onclick=hideStart;$('bStart').onclick=showStart;
 /* Titelbild */
 function hero(){const c=$('hero'),w=c.clientWidth||400,h=190;c.width=w*2;c.height=h*2;const g=c.getContext('2d');g.scale(2,2);
   const save=G;G={seed:20260406};const R=34,pos=[[0,0],[1,0],[-1,0],[0,-1],[1,-1],[-1,1],[0,1],[2,-1],[-2,1]];
-  const tiles=[{id:-1,e:['S','S','R','D','D','Z'],feat:'shrine'},{id:91,e:['S','S','S','S','W','W']},{id:92,e:['D','D','S','S','S','D']},{id:93,e:['Z','Z','S','S','Z','Z']},{id:94,e:['R','R','R','W','W','R']},{id:95,e:['D','P','D','R','P','R']},{id:96,e:['S','S','Z','Z','S','S']},{id:97,e:['W','W','S','S','S','S']},{id:98,e:['S','D','D','D','S','S']}];
+  const tiles=[{id:-1,e:['S','S','R','D','D','Z'],feat:'shrine'},{id:91,e:['P','S','D','S','P','S']},{id:92,e:['D','W','Z','D','D','W']},{id:93,e:['W','R','R','Z','W','R']},{id:94,e:['D','W','S','W','S','D']},{id:95,e:['D','D','W','S','S','W']},{id:96,e:['D','P','Z','D','Z','P']},{id:97,e:['D','S','Z','D','S','D']},{id:98,e:['S','D','P','D','S','P']}];// Kanten passen überall zusammen, Fluss und Pfad laufen durch (Regeln wie im Spiel)
   const items=pos.map((p,i)=>({p,t:tiles[i]})).sort((a,b)=>a.p[1]-b.p[1]);
   for(const it of items){const[q,r]=it.p;g.save();g.translate(w/2+R*SQ3*(q+r/2),h/2+8+R*1.5*r);drawTile(g,it.t,0,R*.97);g.restore()}G=save}
 applyView();
