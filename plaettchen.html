@@ -29,6 +29,9 @@ dialog::backdrop{background:rgba(30,20,35,.55)}
 .pic{position:relative;background:#b9c3ee;min-height:260px}
 .pic img,.pic iframe{display:block;width:100%;height:100%;aspect-ratio:23/20;object-fit:cover;border:0}
 .pic iframe{position:absolute;inset:0;aspect-ratio:auto}
+.va{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;border-radius:12px;background:rgba(30,20,35,.38);color:#fff;font:700 30px/1 system-ui,sans-serif;cursor:pointer;z-index:2}
+.va.l{left:8px}.va.r{right:8px}.va:hover{background:rgba(30,20,35,.6)}.va:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.vt{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:2;padding:3px 12px;border-radius:999px;background:rgba(30,20,35,.5);color:#fff;font-size:13px;font-weight:700;pointer-events:none}
 .txt{padding:22px 24px 20px;overflow:auto}
 .txt h3{font:800 28px/1.15 "Shippori Mincho",serif;margin:0 0 4px;color:var(--pinkd);text-wrap:balance}
 .kind{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
@@ -56,7 +59,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 18px 60px}main{padding-bottom:26
 <header>
   <a id="back" href="./">‹ Zum Spiel</a>
   <h1>Die Sonderplättchen</h1>
-  <p>Im Lauf der Kampagne kommen besondere Plättchen in den Stapel. Hier seht ihr alle in der Atmosphäre-Ansicht und könnt nachlesen, was sie bewirken. Tippt eines an, um es einzeln zu betrachten. <span id="lockNote" hidden>Verdeckte Plättchen habt ihr noch nicht freigespielt; ganz unten könnt ihr sie trotzdem aufdecken.</span></p>
+  <p>Im Lauf der Kampagne kommen besondere Plättchen in den Stapel. Hier seht ihr alle in den drei Ansichten Atmosphäre, 2D und 3D und könnt nachlesen, was sie bewirken. Tippt eines an, um es einzeln zu betrachten. <span id="lockNote" hidden>Verdeckte Plättchen habt ihr noch nicht freigespielt; ganz unten könnt ihr sie trotzdem aufdecken.</span></p>
 </header>
 <main id="main"></main>
 <footer><label class="all"><input type="checkbox" id="showAll"> <span>Alle Plättchen zeigen, auch die noch nicht freigespielten</span></label><p class="sub" id="allNote"></p></footer>
@@ -71,10 +74,10 @@ footer{max-width:1180px;margin:0 auto;padding:0 18px 60px}main{padding-bottom:26
       <div class="edges" id="dEdges"></div>
       <div class="how"><b>So kommt es ins Spiel</b><span id="dHow"></span></div>
       <div class="row">
-        <button class="btn pri" id="b3d" type="button">In 3D drehen</button>
+        <button class="btn pri" id="b3d" type="button">Live drehen</button>
         <span class="nav"><button class="btn" id="bPrev" type="button" aria-label="Vorheriges Plättchen">‹</button><button class="btn" id="bNext" type="button" aria-label="Nächstes Plättchen">›</button><button class="btn" id="bX" type="button">Schließen</button></span>
       </div>
-      <div class="hint" id="dHint">Die 3D-Ansicht lädt die Landschaft live und braucht einen Moment.</div>
+      <div class="hint" id="dHint"></div>
     </div>
   </div>
 </dialog>
@@ -137,19 +140,25 @@ function render(){main.replaceChildren();let i=0,nl=0;
   $('allNote').textContent='Auf diesem Gerät freigespielt: '+got+' von '+tot+' Plättchen.'}
 render();
 $('showAll').onchange=e=>{all=e.target.checked;try{localStorage.setItem('hb_galAll',all?'1':'0')}catch(x){}render()};
-let cur=0;const dlg=$('dlg');
+let cur=0,vw=0;const VIEWS=[['Atmosphäre',''],['2D','2d/'],['3D','3d/']];
+function pic(){const t=ALL[cur],v=VIEWS[vw],im=new Image();im.src='img/sonder/'+v[1]+pad(t.n)+'.jpg';im.alt=t.name+' in der Ansicht '+v[0];
+  const mk=(c,d,l)=>{const b=document.createElement('button');b.type='button';b.className='va '+c;b.textContent=d<0?'‹':'›';b.setAttribute('aria-label',l);b.onclick=()=>{vw=(vw+d+VIEWS.length)%VIEWS.length;pic()};return b};
+  const tag=document.createElement('span');tag.className='vt';tag.textContent=v[0];tag.setAttribute('aria-live','polite');
+  $('dPic').replaceChildren(im,mk('l',-1,'Vorherige Ansicht'),mk('r',1,'Nächste Ansicht'),tag);$('b3d').hidden=vw!==0;$('dHint').hidden=false;
+  $('dHint').textContent=vw?'Mit den Pfeilen am Bild wechselt ihr zwischen Atmosphäre, 2D und 3D.':HINT0}
+const HINT0='Mit den Pfeilen am Bild wechselt ihr zwischen Atmosphäre, 2D und 3D. Die Live-Ansicht lädt die Landschaft und braucht einen Moment.';const dlg=$('dlg');
 function step(d){let i=cur;do i=(i+d+ALL.length)%ALL.length;while(i!==cur&&!isOpen(ALL[i]));show(i)}
 function show(i){cur=(i+ALL.length)%ALL.length;const t=ALL[cur];$('dKind').textContent=t.kind;$('dName').textContent=t.name;$('dRule').textContent=t.rule;$('dHow').textContent=t.how;
-  const im=new Image();im.src=img(t.n);im.alt=t.name+' in der Atmosphäre-Ansicht';$('dPic').replaceChildren(im);$('b3d').hidden=false;$('dHint').hidden=false;
+  vw=0;pic();
   const cnt={};for(const c of t.e)cnt[c]=(cnt[c]||0)+1;const ed=$('dEdges');ed.replaceChildren();
   for(const c of Object.keys(cnt)){const el=document.createElement('i');el.style.background=LAND[c][1];el.textContent=c==='X'?'6 Kanten: '+LAND[c][0]:cnt[c]+' × '+LAND[c][0];ed.append(el)}
   if(t.flag){const el=document.createElement('i');el.style.background=LAND[t.flag][1];el.textContent='⚑ Banner';ed.append(el)}
   if(!dlg.open)dlg.showModal();history.replaceState(null,'',location.pathname+location.search+'#'+key(t))}
 $('b3d').onclick=()=>{const t=ALL[cur],f=document.createElement('iframe');f.title=t.name+' in 3D';f.allow='fullscreen';
   f.src='atmos.html?view=1&tile='+(t.feat==='wolke'?'ZZZZZZ':t.e)+'&id='+(40+t.n)+(t.feat?'&feat='+t.feat:'')+(t.flag?'&flag='+t.flag:'')+'&cam=0.6,0.75,36';
-  $('dPic').append(f);$('b3d').hidden=true;$('dHint').textContent='Ziehen dreht, Zwei-Finger-Geste oder Mausrad zoomt.'};
+  $('dPic').querySelector('img').after(f);$('b3d').hidden=true;$('dHint').textContent='Ziehen dreht, Zwei-Finger-Geste oder Mausrad zoomt.'};
 $('bX').onclick=()=>dlg.close();$('bPrev').onclick=()=>step(-1);$('bNext').onclick=()=>step(1);
-dlg.addEventListener('close',()=>{$('dPic').replaceChildren();$('dHint').textContent='Die 3D-Ansicht lädt die Landschaft live und braucht einen Moment.';history.replaceState(null,'',location.pathname+location.search)});
+dlg.addEventListener('close',()=>{$('dPic').replaceChildren();history.replaceState(null,'',location.pathname+location.search)});
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 addEventListener('keydown',e=>{if(!dlg.open){if(IN&&e.key==='Escape')parent.postMessage('hb-close',location.origin);return}if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
 {const h=location.hash.slice(1),i=ALL.findIndex(t=>key(t)===h);if(h&&i>=0&&isOpen(ALL[i]))show(i)}
