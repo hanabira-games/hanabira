@@ -131,7 +131,7 @@ const GROUPS=[
 const $=id=>document.getElementById(id),ALL=[],pad=n=>String(n).padStart(2,'0'),img=n=>'img/sonder/'+pad(n)+'.jpg';
 const main=$('main'),QS=new URLSearchParams(location.search),IN=QS.has('in')&&parent!==window;
 // Zurück dorthin, wo man herkam: von den Spielregeln aus zurück zu ihnen, sonst zum Spiel.
-if(QS.get('from')==='regeln'){const a=$('back');a.href='regeln.html'+(IN?'?in=1':'');a.textContent='‹ Zurück zu den Spielregeln'}
+if(QS.get('from')==='regeln'){const a=$('back');a.href='regeln.html'+(IN?'?in=1':'');a.textContent='‹ Zurück zu den Spielregeln';if(IN)a.onclick=e=>{e.preventDefault();location.replace(a.href)}}
 else if(IN)$('back').onclick=e=>{e.preventDefault();parent.postMessage('hb-close',location.origin)};
 // Freigespielt ist, was in irgendeinem Spielstand auf diesem Gerät freigeschaltet wurde.
 const NEED={shrine:'drache',hokora:'truhe2',p2:'truhe2',p3:'truhe2',p4:'truhe2',p5:'truhe2'},GOT=new Set();
@@ -165,15 +165,17 @@ function show(i){cur=(i+ALL.length)%ALL.length;const t=ALL[cur];$('dKind').textC
   const cnt={};for(const c of t.e)cnt[c]=(cnt[c]||0)+1;const ed=$('dEdges');ed.replaceChildren();
   for(const c of Object.keys(cnt)){const el=document.createElement('i');el.style.background=LAND[c][1];el.textContent=c==='X'?'6 Kanten: '+LAND[c][0]:cnt[c]+' × '+LAND[c][0];ed.append(el)}
   if(t.flag){const el=document.createElement('i');el.style.background=LAND[t.flag][1];el.textContent='⚑ Banner';ed.append(el)}
-  if(!dlg.open)dlg.showModal();history.replaceState(null,'',location.pathname+location.search+'#'+key(t))}
+  if(!dlg.open)dlg.showModal();history.replaceState(null,'',location.pathname+location.search+'#'+key(t));route()}
+// Eingebettet: dem Spiel die aktuelle Unterseite melden, damit sie in dessen Adresse steht (Neuladen, Teilen)
+function route(){if(IN)parent.postMessage({hb:'route',r:'plaettchen'+(location.hash.length>1?'/'+location.hash.slice(1):'')},location.origin)}
 $('b3d').onclick=()=>{const t=ALL[cur],f=document.createElement('iframe');f.title=t.name+' in 3D';f.allow='fullscreen';
   f.src='atmos.html?view=1&tile='+(t.feat==='wolke'?'ZZZZZZ':t.e)+'&id='+(40+t.n)+(t.feat?'&feat='+t.feat:'')+(t.flag?'&flag='+t.flag:'')+'&cam=0.6,0.75,36';
   $('dPic').querySelector('img').after(f);$('b3d').hidden=true;$('dHint').textContent='Ziehen dreht, Zwei-Finger-Geste oder Mausrad zoomt.'};
 $('bX').onclick=()=>dlg.close();$('bPrev').onclick=()=>step(-1);$('bNext').onclick=()=>step(1);
-dlg.addEventListener('close',()=>{$('dPic').replaceChildren();history.replaceState(null,'',location.pathname+location.search)});
+dlg.addEventListener('close',()=>{$('dPic').replaceChildren();history.replaceState(null,'',location.pathname+location.search);route()});
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 addEventListener('keydown',e=>{if(!dlg.open){if(IN&&e.key==='Escape')parent.postMessage('hb-close',location.origin);return}if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
-{const h=location.hash.slice(1),i=ALL.findIndex(t=>key(t)===h);if(h&&i>=0&&isOpen(ALL[i]))show(i)}
+{const h=location.hash.slice(1),i=ALL.findIndex(t=>key(t)===h);if(h&&i>=0&&isOpen(ALL[i]))show(i);else{if(h)history.replaceState(null,'',location.pathname+location.search);route()}}
 </script>
 </body>
 </html>
