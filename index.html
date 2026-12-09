@@ -53,7 +53,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Zen Maru Goth
 @keyframes hbspin{0%{transform:scale(.2) rotate(-300deg);opacity:0}70%{transform:scale(1.08) rotate(12deg);opacity:1}100%{transform:scale(1) rotate(0)}}
 #unl{z-index:8}#confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9}
 @media(prefers-reduced-motion:reduce){#unlTiles canvas{animation:none}}
-#start{position:fixed;inset:0;z-index:30;background:linear-gradient(180deg,#f6c9b8 0%,#e9b7d2 45%,#9fb0e6 100%)}#start[hidden]{display:none}#bGal{position:absolute;left:50%;bottom:max(2.2vh,8px);transform:translateX(-50%);white-space:nowrap;color:#fff;font-weight:700;font-size:15px;text-decoration:none;text-shadow:0 1px 8px rgba(60,20,50,.75);padding:6px 12px;border-radius:999px}#bGal:focus-visible{outline:3px solid #fff}#start iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#start{position:fixed;inset:0;z-index:30;background:linear-gradient(180deg,#f6c9b8 0%,#e9b7d2 45%,#9fb0e6 100%)}#start[hidden]{display:none}#help{z-index:40;padding:0}#help iframe{width:100%;height:100%;border:0;background:var(--bg)}#bGal{border:0;background:none;font-family:inherit;cursor:pointer;position:absolute;left:50%;bottom:max(2.2vh,8px);transform:translateX(-50%);white-space:nowrap;color:#fff;font-weight:700;font-size:15px;text-decoration:none;text-shadow:0 1px 8px rgba(60,20,50,.75);padding:6px 12px;border-radius:999px}#bGal:focus-visible{outline:3px solid #fff}#start iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 #bPlay{white-space:nowrap;position:absolute;left:50%;bottom:max(7vh,28px);transform:translateX(-50%);min-height:56px;padding:0 44px;font-size:20px;letter-spacing:.06em;border-radius:999px;box-shadow:0 8px 30px rgba(70,30,60,.35)}
 #bStart{display:block;margin:0 0 10px;min-height:34px;font-size:13.5px;padding:0 12px}
 .ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:light-dark(rgba(243,234,219,.86),rgba(31,27,39,.88));z-index:5;overflow:auto}
@@ -204,7 +204,7 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
 
 <div id="start" hidden>
   <button class="btn pri" id="bPlay" type="button">Spiel starten</button>
-  <a id="bGal" href="plaettchen.html">Sonderplättchen ansehen ›</a>
+  <button id="bGal" type="button">Spielregeln ›</button>
 </div>
 <div class="ov" id="lobby">
   <div class="card">
@@ -262,33 +262,7 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
   </div>
 </div>
 <canvas id="confetti" hidden></canvas>
-<div class="ov" id="help" hidden>
-  <div class="card rules">
-    <h2>So wird gespielt</h2>
-    <p>Ihr legt gemeinsam Plättchen aus einem geteilten Stapel an die Landschaft an. Jeder darf das nächste Plättchen setzen.</p>
-    <div class="leg">
-      <span class="sw" style="background:#cbdba4"></span><span>Kirschhain</span>
-      <span class="sw" style="background:#b6cf78"></span><span>Reisfeld</span>
-      <span class="sw" style="background:#e6d2ab"></span><span>Dorf</span>
-      <span class="sw" style="background:#7fb6cf"></span><span>Wasser: muss immer an Wasser grenzen</span>
-      <span class="sw" style="background:#eee3ca"></span><span>Zengarten</span>
-      <span class="sw" style="background:#a9bf86"></span><span>Pilgerpfad mit Trittsteinen: muss immer an einen Pfad grenzen</span>
-    </div>
-    <p><b>Start:</b> Das Brett ist leer. Die ersten drei Plättchen sind Auftragsplättchen, die ihr selbst legt: das erste in die Mitte, die nächsten daneben.</p>
-    <p><b>Aufträge:</b> Sind weniger als 3 Aufträge offen, zieht ihr ein Auftragsplättchen. Seine Zahl (4 bis 6) sagt, wie groß das Gebiet dieser Landschaft genau werden muss. Genau getroffen: so viele Punkte. Wird das Gebiet größer oder ist es rundum geschlossen und zu klein, scheitert der Auftrag.</p>
-    <p><b>Banner</b> stehen auf manchen Kirschhain-, Reisfeld- und Dorf-Flächen. Ist ihr Gebiet am Ende rundum geschlossen, gibt es 1 Punkt pro Plättchen.</p>
-    <p><b>Längster Pfad und längstes Wasser:</b> je 1 Punkt pro Plättchen. Zengärten sind ruhige Flächen ohne Wertung.</p>
-    <p><b>Ende:</b> Ist der Landschaftsstapel leer, endet die Runde. Euer Ergebnis ergibt einen Rang und Blütenblätter. Damit geht ihr auf dem Kampagnenweg weiter.</p>
-    <p><b>Stapel:</b> 48 Landschaften, von denen vor jeder Runde 3 zufällig aussortiert werden, und 25 Aufträge (je 5 pro Landschaft mit den Zahlen 4, 5, 5, 6, 6).</p>
-    <p><b>Kampagnenweg:</b> Die Erste Truhe bringt 5 weitere Aufträge, fünf Vierer und euer erstes rotes Herz. Die Zweite Truhe bringt 5 besondere Landschaften und den Erfolg „Blühende Runde“ (200 Punkte), der den Glücksdrachen und die Schreine freischaltet. Danach geht es auf drei Spuren mit Querwegen weiter. Links: Kura-Speicher (ein Landschaftsplättchen zurücklegen und später spielen), Reisfeld-Steg (Reisfeld mit durchgehendem Pfad und Banner) und Dorftor (Pfad durch ein Dorf-Torhaus, mit Banner). Mitte: Wandermönch (Pfad-Ende, 2 Punkte je verbundenem Übergang) und Bonsai-Gärtnerin (1 Punkt je verbundenem Bonsai). Rechts: Matsuri-Bühne (10 Punkte, wenn rundum umbaut), Sika-Hirsch, Burgstadt und Minka-Hof (je ein Auftrag mit dem Siebener-Marker). Ganz oben: Blütentunnel (Bach unter Kirschblüten, teilt den Hain nicht), Aussichtshügel (2 Punkte je Auftragsplättchen im Umkreis von 2) und als Krönung die Wolkeninsel, ein Joker, der an jeder Kante passt. Pagoden und Mondschein liegen als Seitenwege daneben. Auf den drei langen Wegstücken liegt je ein rotes Herz. Weitere Wegpunkte öffnen Erfolge: Erreicht ihr ihn am Ende einer Runde, gehört der Zusatz euch.</p>
-    <p><b>Herzensrunde:</b> Holt ihr in einer Runde 6 Punkte mit roten Herzen, öffnen sich fünf Meister-Erfolge. Für 30 Auftragspunkte in einer Landschaft bekommt ihr ein Sonderplättchen (Hanami-Picknick, Reisernte-Fest, Burgturm, Pilgerzug, Fischerboot). Wird ein Auftrag dieser Landschaft erfüllt, während das Sonderplättchen zu seinem Gebiet gehört, zählt er doppelt. Sonderplättchen werden nie aussortiert.</p>
-    <p><b>Rote Herzen:</b> Nach dem Legen eines normalen Landschaftsplättchens (kein Auftrag, kein Banner, kein Sonderplättchen) dürft ihr mit ♥ ein Herz darauf legen. Es bringt 1 Punkt für jede Kante, die zum Nachbarn passt. Das erste Herz kommt mit der Ersten Truhe, bis zu drei weitere liegen auf den Wegen. <b>Glücksdrache:</b> 2 Punkte pro Feld Abstand zur Mitte (erstes Plättchen) (höchstens 24).</p>
-    <p><b>Zurücknehmen:</b> Mit ↶ nehmt ihr euren letzten Zug zurück, solange noch niemand danach gezogen hat. Im Mehrspieler bestätigt ihr jeden Zug mit „Zug beenden“.</p>
-    <p>Drehen mit den Pfeilen, der Taste R oder Rechtsklick. Am Handy: Feld antippen, nochmal tippen oder „Setzen“. Ziehen verschiebt, Mausrad oder zwei Finger zoomen. In der 3D-Ansicht drehst du die Kamera mit zwei Fingern, mit gedrückter rechter Maustaste oder mit Q und W; C holt die Landschaft zurück in die Mitte. Unter ⚙ Einstellungen wechselst du zwischen 3D und 2D.</p>
-    <p><a href="plaettchen.html" target="_blank" rel="noopener" style="color:var(--pinkd);font-weight:700">Alle Sonderplättchen ansehen ›</a> (öffnet eine eigene Seite)</p>
-    <button class="btn pri" id="bHelpX" type="button">Weiter spielen</button>
-  </div>
-</div>
+<div class="ov" id="help" hidden></div>
 
 <div class="ov" id="end" hidden>
   <div class="card wide">
@@ -938,7 +912,9 @@ if(window.HBCloud){const C=HBCloud,ago=t=>{const m=Math.round((Date.now()-t)/600
 $('bNew').onclick=createGame;$('bJoin').onclick=joinGame;$('bSolo').onclick=()=>solo();$('bLeave').onclick=leave;$('bImp').onclick=importText;
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')joinGame()});
 $('codeChip').onclick=async()=>{const link=location.origin+location.pathname+'#'+code;try{await navigator.clipboard.writeText(link);toast('Einladungslink kopiert')}catch(e){toast('Code: '+code)}};
-$('bHelp').onclick=()=>{$('help').hidden=false};$('bHelpX').onclick=()=>{$('help').hidden=true};
+function showHelp(){const h=$('help');if(!h.firstChild){const f=el('iframe');f.title='Spielregeln';f.src='regeln.html?in=1&v=__BUILD__';h.append(f)}h.hidden=false}
+function hideHelp(){const h=$('help');h.hidden=true;h.replaceChildren()}
+$('bHelp').onclick=showHelp;$('bGal').onclick=showHelp;addEventListener('message',e=>{if(e.origin===location.origin&&e.data==='hb-close')hideHelp()});
 $('bCamp').onclick=()=>{renderCamp();$('camp').hidden=false};$('bCampX').onclick=()=>{$('camp').hidden=true};
 $('bExp').onclick=async()=>{const t=exportText();$('expTxt').value=t;try{await navigator.clipboard.writeText(t);toast('Spielstand kopiert. Bewahre den Text gut auf.')}catch(e){$('expTxt').select();toast('Markiere den Text und kopiere ihn.')}};
 $('bReset').onclick=()=>{const b=$('bReset');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich? Alles von vorn. Nochmal tippen';setTimeout(()=>{b.dataset.sure='';b.textContent='Neue Kampagne beginnen'},4000);return}
@@ -1050,7 +1026,7 @@ $('bSet').onclick=()=>{renderSettings();netInfo();$('settings').hidden=false};$(
 addEventListener('hb-view',applyView);
 $('bCenter').onclick=()=>{if(activeView)activeView.reset()};
 if(window.ResizeObserver){new ResizeObserver(()=>document.documentElement.style.setProperty('--toph',$('top').offsetHeight+'px')).observe($('top'));new ResizeObserver(()=>{const h=$('taskCard').offsetHeight;if(h)document.documentElement.style.setProperty('--tch',h+8+'px')}).observe($('taskCard'))}
-addEventListener('keydown',e=>{if(e.key==='Escape')for(const id of['settings','help','camp'])$(id).hidden=true});
+addEventListener('keydown',e=>{if(e.key==='Escape')for(const id of['settings','camp'])$(id).hidden=true;hideHelp()});
 /* Startbildschirm: die Titelbild-Szene (cover.html) läuft in einem eigenen Rahmen und wird beim Start wieder entfernt */
 function showStart(){const s=$('start');if(!s.querySelector('iframe')){const f=document.createElement('iframe');f.src='cover.html?title=1&v=__BUILD__'+(/[?&]shot\b/.test(location.search)?'&shot=1':'');f.title='Titelbild';f.setAttribute('aria-hidden','true');f.tabIndex=-1;s.prepend(f)}s.hidden=false;$('bPlay').focus()}
 function hideStart(){const s=$('start'),f=s.querySelector('iframe');if(f)f.remove();s.hidden=true;try{sessionStorage.setItem('hb_started','1')}catch(e){}}

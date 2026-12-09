@@ -17,7 +17,7 @@ header p{margin:0;max-width:62ch;color:var(--muted)}
 h2{font:800 22px/1.2 "Shippori Mincho",serif;margin:30px 0 4px}
 main{max-width:1180px;margin:0 auto;padding:0 18px 60px}
 .sub{margin:0 0 12px;color:var(--muted);max-width:70ch}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px;align-items:start}
 .tile{display:block;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--paper);color:inherit;font:inherit;text-align:left;cursor:pointer;overflow:hidden;transition:transform .15s,box-shadow .15s}
 .tile:hover,.tile:focus-visible{transform:translateY(-2px);box-shadow:0 8px 22px rgba(80,40,50,.18);outline:none;border-color:var(--pink)}
 .tile img{display:block;width:100%;height:auto;aspect-ratio:23/20;object-fit:cover;background:#b9c3ee}
@@ -42,6 +42,11 @@ dialog::backdrop{background:rgba(30,20,35,.55)}
 .btn.pri{background:var(--pink);border-color:#b9506f;color:#fff}
 .btn:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .nav{margin-left:auto;display:flex;gap:8px}
+.tile.lock{cursor:default}.tile.lock:hover,.tile.lock:focus-visible{transform:none;box-shadow:none;border-color:var(--line)}
+.cover{display:grid;place-items:center;aspect-ratio:23/20;color:var(--muted);background:repeating-linear-gradient(135deg,light-dark(#eadccb,#352f40) 0 14px,light-dark(#e3d3bf,#3b3447) 14px 28px)}
+.cover svg{width:44px;height:44px}
+footer{max-width:1180px;margin:0 auto;padding:0 18px 60px}main{padding-bottom:26px!important}
+.all{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700;cursor:pointer}.all input{width:22px;height:22px;accent-color:var(--pink)}
 .hint{font-size:13px;color:var(--muted);margin-top:8px}
 @media(max-width:760px){.det{grid-template-columns:1fr}.pic{min-height:0;height:min(29dvh,80vw)}.txt p{margin-top:8px}.how{margin-top:12px}.row{margin-top:12px}.pic img{height:100%;aspect-ratio:auto}.txt{padding:16px 18px 18px}.txt h3{font-size:24px}}
 @media(prefers-reduced-motion:reduce){.tile{transition:none}}
@@ -49,11 +54,12 @@ dialog::backdrop{background:rgba(30,20,35,.55)}
 </head>
 <body>
 <header>
-  <a href="./">‹ Zum Spiel</a>
+  <a id="back" href="./">‹ Zum Spiel</a>
   <h1>Die Sonderplättchen</h1>
-  <p>Im Lauf der Kampagne kommen besondere Plättchen in den Stapel. Hier seht ihr alle in der Atmosphäre-Ansicht und könnt nachlesen, was sie bewirken. Tippt eines an, um es einzeln zu betrachten.</p>
+  <p>Im Lauf der Kampagne kommen besondere Plättchen in den Stapel. Hier seht ihr alle in der Atmosphäre-Ansicht und könnt nachlesen, was sie bewirken. Tippt eines an, um es einzeln zu betrachten. <span id="lockNote" hidden>Verdeckte Plättchen habt ihr noch nicht freigespielt; ganz unten könnt ihr sie trotzdem aufdecken.</span></p>
 </header>
 <main id="main"></main>
+<footer><label class="all"><input type="checkbox" id="showAll"> <span>Alle Plättchen zeigen, auch die noch nicht freigespielten</span></label><p class="sub" id="allNote"></p></footer>
 
 <dialog id="dlg" aria-labelledby="dName">
   <div class="det">
@@ -108,27 +114,45 @@ const GROUPS=[
   [4,'Banner Reisfeld','RRRRDD','','R','Ein weiteres Banner: Wird das Reisfeld mit dem Banner abgeschlossen, gibt es 1 Punkt für jedes Plättchen des Gebiets.','Zweite Truhe'],
   [5,'Banner Dorf','DDDDSS','','D','Ein weiteres Banner: Wird das Dorf mit dem Banner abgeschlossen, gibt es 1 Punkt für jedes Plättchen des Gebiets.','Zweite Truhe']]]];
 const $=id=>document.getElementById(id),ALL=[],pad=n=>String(n).padStart(2,'0'),img=n=>'img/sonder/'+pad(n)+'.jpg';
-const main=$('main');
-for(const[title,sub,list]of GROUPS){const h=document.createElement('h2');h.textContent=title;const p=document.createElement('p');p.className='sub';p.textContent=sub;const g=document.createElement('div');g.className='grid';
-  for(const t of list){const i=ALL.length;ALL.push({n:t[0],name:t[1],e:t[2],feat:t[3],flag:t[4],rule:t[5],how:t[6],kind:title});
-    const b=document.createElement('button');b.className='tile';b.type='button';const im=new Image();im.src=img(t[0]);im.alt='';im.loading='lazy';im.width=460;im.height=400;
-    const nm=document.createElement('b');nm.textContent=t[1];const s=document.createElement('span');s.textContent=t[6]===WEG?'Kampagnenweg':t[6].split(':')[0].replace(/^Erfolg /,'');b.append(im,nm,s);b.onclick=()=>show(i);g.append(b)}
-  main.append(h,p,g)}
+const main=$('main'),QS=new URLSearchParams(location.search),IN=QS.has('in')&&parent!==window;
+// Zurück dorthin, wo man herkam: von den Spielregeln aus zurück zu ihnen, sonst zum Spiel.
+if(QS.get('from')==='regeln'){const a=$('back');a.href='regeln.html'+(IN?'?in=1':'');a.textContent='‹ Zurück zu den Spielregeln'}
+else if(IN)$('back').onclick=e=>{e.preventDefault();parent.postMessage('hb-close',location.origin)};
+// Freigespielt ist, was in irgendeinem Spielstand auf diesem Gerät freigeschaltet wurde.
+const NEED={shrine:'drache',hokora:'truhe2',p2:'truhe2',p3:'truhe2',p4:'truhe2',p5:'truhe2'},GOT=new Set();
+try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k!=='hb_solo'&&!k.startsWith('hb_g_'))continue;
+  try{const S=JSON.parse(localStorage.getItem(k));for(const u of(S&&S.camp&&S.camp.unlocked)||[])if(u&&u.id)GOT.add(String(u.id))}catch(e){}}}catch(e){}
+let all=false;try{all=localStorage.getItem('hb_galAll')==='1'}catch(e){}
+const key=t=>t.feat||'p'+t.n,isOpen=t=>all||GOT.has(NEED[key(t)]||key(t));
+const LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+for(const[title,sub,list]of GROUPS)for(const t of list)ALL.push({n:t[0],name:t[1],e:t[2],feat:t[3],flag:t[4],rule:t[5],how:t[6],kind:title});
+function render(){main.replaceChildren();let i=0,nl=0;
+  for(const[title,sub,list]of GROUPS){const h=document.createElement('h2');h.textContent=title;const p=document.createElement('p');p.className='sub';p.textContent=sub;const g=document.createElement('div');g.className='grid';
+    for(const t of list){const j=i++,T=ALL[j],ok=isOpen(T),b=document.createElement('button');b.className='tile'+(ok?'':' lock');b.type='button';let top;
+      if(ok){top=new Image();top.src=img(t[0]);top.alt='';top.loading='lazy';top.width=460;top.height=400;b.onclick=()=>show(j)}
+      else{nl++;top=document.createElement('div');top.className='cover';top.innerHTML=LOCK;b.setAttribute('aria-disabled','true');b.setAttribute('aria-label',t[1]+', noch nicht freigespielt')}
+      const nm=document.createElement('b');nm.textContent=t[1];const s=document.createElement('span');s.textContent=t[6]===WEG?'Kampagnenweg':t[6].split(':')[0].replace(/^Erfolg /,'');b.append(top,nm,s);g.append(b)}
+    main.append(h,p,g)}
+  const tot=ALL.length,got=ALL.filter(t=>GOT.has(NEED[key(t)]||key(t))).length;$('lockNote').hidden=!nl;$('showAll').checked=all;
+  $('allNote').textContent='Auf diesem Gerät freigespielt: '+got+' von '+tot+' Plättchen.'}
+render();
+$('showAll').onchange=e=>{all=e.target.checked;try{localStorage.setItem('hb_galAll',all?'1':'0')}catch(x){}render()};
 let cur=0;const dlg=$('dlg');
+function step(d){let i=cur;do i=(i+d+ALL.length)%ALL.length;while(i!==cur&&!isOpen(ALL[i]));show(i)}
 function show(i){cur=(i+ALL.length)%ALL.length;const t=ALL[cur];$('dKind').textContent=t.kind;$('dName').textContent=t.name;$('dRule').textContent=t.rule;$('dHow').textContent=t.how;
   const im=new Image();im.src=img(t.n);im.alt=t.name+' in der Atmosphäre-Ansicht';$('dPic').replaceChildren(im);$('b3d').hidden=false;$('dHint').hidden=false;
   const cnt={};for(const c of t.e)cnt[c]=(cnt[c]||0)+1;const ed=$('dEdges');ed.replaceChildren();
   for(const c of Object.keys(cnt)){const el=document.createElement('i');el.style.background=LAND[c][1];el.textContent=c==='X'?'6 Kanten: '+LAND[c][0]:cnt[c]+' × '+LAND[c][0];ed.append(el)}
   if(t.flag){const el=document.createElement('i');el.style.background=LAND[t.flag][1];el.textContent='⚑ Banner';ed.append(el)}
-  if(!dlg.open)dlg.showModal();history.replaceState(null,'','#'+(t.feat||'p'+t.n))}
+  if(!dlg.open)dlg.showModal();history.replaceState(null,'',location.pathname+location.search+'#'+key(t))}
 $('b3d').onclick=()=>{const t=ALL[cur],f=document.createElement('iframe');f.title=t.name+' in 3D';f.allow='fullscreen';
   f.src='atmos.html?view=1&tile='+(t.feat==='wolke'?'ZZZZZZ':t.e)+'&id='+(40+t.n)+(t.feat?'&feat='+t.feat:'')+(t.flag?'&flag='+t.flag:'')+'&cam=0.6,0.75,36';
   $('dPic').append(f);$('b3d').hidden=true;$('dHint').textContent='Ziehen dreht, Zwei-Finger-Geste oder Mausrad zoomt.'};
-$('bX').onclick=()=>dlg.close();$('bPrev').onclick=()=>show(cur-1);$('bNext').onclick=()=>show(cur+1);
-dlg.addEventListener('close',()=>{$('dPic').replaceChildren();$('dHint').textContent='Die 3D-Ansicht lädt die Landschaft live und braucht einen Moment.';history.replaceState(null,'',location.pathname)});
+$('bX').onclick=()=>dlg.close();$('bPrev').onclick=()=>step(-1);$('bNext').onclick=()=>step(1);
+dlg.addEventListener('close',()=>{$('dPic').replaceChildren();$('dHint').textContent='Die 3D-Ansicht lädt die Landschaft live und braucht einen Moment.';history.replaceState(null,'',location.pathname+location.search)});
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
-addEventListener('keydown',e=>{if(!dlg.open)return;if(e.key==='ArrowLeft')show(cur-1);if(e.key==='ArrowRight')show(cur+1)});
-{const h=location.hash.slice(1),i=ALL.findIndex(t=>(t.feat||'p'+t.n)===h);if(h&&i>=0)show(i)}
+addEventListener('keydown',e=>{if(!dlg.open){if(IN&&e.key==='Escape')parent.postMessage('hb-close',location.origin);return}if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
+{const h=location.hash.slice(1),i=ALL.findIndex(t=>key(t)===h);if(h&&i>=0&&isOpen(ALL[i]))show(i)}
 </script>
 </body>
 </html>
