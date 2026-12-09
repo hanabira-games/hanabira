@@ -72,7 +72,7 @@ function addTile(q,r,e,id){const x=2*A*(q+r*.5),z=2*A*r*.8660254,rr=rng(id*977+1
     if(t.houses.some(h=>Math.hypot(h.lx-lx,h.lz-lz)<6.2))continue;const k=rr(),v=k<.34?0:k<.72?1:2;t.houses.push({lx,lz,v,ry:Math.atan2(-lx,-lz)+(rr()-.5)*.9+(rad<2?rr()*6:0),seed:Math.floor(rr()*1e6)})}
   TILES.set(key(q,r),t);return t}
 function polyD(list,lx,lz){let m=1e9;for(const p of list)for(let i=0;i<p.length-1;i++){const ax=p[i][0],az=p[i][1],dx=p[i+1][0]-ax,dz=p[i+1][1]-az,s=clamp(((lx-ax)*dx+(lz-az)*dz)/(dx*dx+dz*dz),0,1),d=Math.hypot(lx-ax-dx*s,lz-az-dz*s);if(d<m)m=d}return m}
-function pads(t){for(const h of t.houses){const x=t.x+h.lx,z=t.z+h.lz;h.x=x;h.z=z;t.pads.push({x,z,r:h.v===2?1.9:2.8,y:baseH(x,z)*.4+.47})}}
+function pads(t){for(const h of t.houses){const x=t.x+h.lx,z=t.z+h.lz;h.x=x;h.z=z;t.pads.push({x,z,r:h.v>=2?1.9:2.8,y:baseH(x,z)*.4+.47})}}
 function riverD(t,lx,lz){let m=1e9;for(const p of t.riv)for(let i=0;i<p.length-1;i++){const ax=p[i][0],az=p[i][1],dx=p[i+1][0]-ax,dz=p[i+1][1]-az,s=clamp(((lx-ax)*dx+(lz-az)*dz)/(dx*dx+dz*dz),0,1),d=Math.hypot(lx-ax-dx*s,lz-az-dz*s);if(d<m)m=d}
   if(t.pond)m=Math.min(m,Math.hypot(lx-t.pond.x,lz-t.pond.z)-(t.pond.r-1.2));if(t.bay)for(const b of t.bay){const ux=lx-b.x,uz=lz-b.z;m=Math.min(m,Math.hypot(ux,uz)-(b.r-1.2+.3*Math.sin(3*Math.atan2(uz,ux)+b.p)))}return m}
 let lastT=null;
@@ -199,7 +199,7 @@ function roof(kind,w,d,y0,ovx,ovz,rh){const hz=d/2+ovz,L=w+2*ovx,m=14,th=kind===
 function shoji(x,y,z,w,h,ry,lit){const c=Math.cos(ry),s=Math.sin(ry),o=(dx,dz)=>[x+dx*c+dz*s,z-dx*s+dz*c];let p=o(0,0);box(lit?'paper':'paperD',w,h,.03,p[0],y,p[1],ry);
   const nx=Math.max(2,Math.round(w/.2)),ny=Math.max(2,Math.round(h/.26));for(let i=0;i<=nx;i++){p=o(-w/2+w*i/nx,.022);box('woodD',i%Math.ceil(nx/2)?.016:.04,h,.02,p[0],y,p[1],ry)}
   for(let j=0;j<=ny;j++){p=o(0,.022);box('woodD',w,(j===0||j===ny)?.04:.016,.02,p[0],y-h/2+h*j/ny,p[1],ry)}}
-function lantern(x,y,z,s=1){cyl('woodD',.008,.008,.25*s,x,y+.24*s,z,5);sph('lamp',.13*s,x,y,z,1,1.25,1);cyl('woodD',.07*s,.07*s,.035*s,x,y+.16*s,z,10);cyl('woodD',.06*s,.06*s,.035*s,x,y-.16*s,z,10);
+function lantern(x,y,z,s=1,lk='lamp'){cyl('woodD',.008,.008,.25*s,x,y+.24*s,z,5);sph(lk,.13*s,x,y,z,1,1.25,1);cyl('woodD',.07*s,.07*s,.035*s,x,y+.16*s,z,10);cyl('woodD',.06*s,.06*s,.035*s,x,y-.16*s,z,10);
   for(let i=0;i<8;i++){const a=i*.785;box('woodD',.008,.3*s,.008,x+Math.cos(a)*.125*s,y,z+Math.sin(a)*.125*s)}}
 function house(o){const{w,d,h,x,z,ry=0,kind='tile'}=o,y=height(x,z)-.05;MXsave();MX=new THREE.Matrix4().makeRotationY(ry).setPosition(x,y,z);const r=rng(o.seed||1);
   const f=.34,top=f+h;
@@ -268,7 +268,7 @@ const bladeG4=(()=>{const g=new THREE.PlaneGeometry(.055,1,1,2);g.translate(0,.5
 const riceG=(()=>{const gs=[];for(let i=0;i<5;i++){const g=bladeG.clone();g.scale(1.5,1,1);g.rotateX((i?.62:0));g.rotateY(i*1.256);gs.push(g)}return mergeGeometries(gs)})();
 const quadG=new THREE.PlaneGeometry(1,1),petalG=(()=>{const g=new THREE.PlaneGeometry(.085,.085);g.rotateX(-Math.PI/2);return g})();
 const rockG=[0,1,2].map(k=>{const g=new THREE.IcosahedronGeometry(1,LOW?2:3),p=g.attributes.position,o=k*31.7;for(let i=0;i<p.count;i++){const vx=p.getX(i),vy=p.getY(i),vz=p.getZ(i),s=.72+.5*fbm(vx*1.3+o,vy*1.3+vz*1.3,3)+.12*fbm(vx*5+o,vz*5+vy*3,2);p.setXYZ(i,vx*s,vy*s*.7,vz*s)}g.computeVertexNormals();return g});
-const HOUSES=[{w:4.4,d:3,h:2.05,kind:'thatch',engawa:true,front:['W','d','d','W'],side:'wpW',rh:2.1},{w:3.5,d:2.7,h:2.0,kind:'tile',front:['W','d','w'],side:'Wpw',noren:-.02,chim:.9},{w:2.3,d:2,h:1.75,kind:'tile',front:['d','W'],side:'pWp',rh:1,lx:.15}];
+const HOUSES=[{w:4.4,d:3,h:2.05,kind:'thatch',engawa:true,front:['W','d','d','W'],side:'wpW',rh:2.1},{w:3.5,d:2.7,h:2.0,kind:'tile',front:['W','d','w'],side:'Wpw',noren:-.02,chim:.9},{w:2.3,d:2,h:1.75,kind:'tile',front:['d','W'],side:'pWp',rh:1,lx:.15},{w:2,d:1.7,h:1.5,kind:'thatch',front:['d','W'],side:'pWp',rh:1.15}];
 const tileObjs=[],M4=new THREE.Matrix4(),QT=new THREE.Quaternion(),EU=new THREE.Euler(),SC=new V3(),PS=new V3(),CL=new THREE.Color(),UP=new V3(0,1,0);
 const stat={grass:0,bloss:0,ms:0},GA=new THREE.Color(.5,.52,.2),GB=new THREE.Color(.5,.54,.22);
 /* Raster je Plättchen: Höhe und Anteile von Wald und Zen einmal berechnen, danach nur noch nachschlagen */
@@ -290,7 +290,7 @@ function compact(){const by=new Map();for(const m of BATCH){const l=by.get(m.mat
 function dropTile(o){scene.remove(o.g);o.g.traverse(m=>{if(!m.isMesh)return;if(m.geometry!==bladeG&&m.geometry!==bladeG4&&m.geometry!==flowerG8&&m.geometry!==riceG&&m.geometry!==carpetG&&m.geometry!==cloudG&&m.geometry!==flowerG)m.geometry.dispose();if(m.isInstancedMesh){if(m.material!==flowerM&&m.material!==cloudM)m.material.dispose();m.dispose()}});
   stat.grass-=o.grassN||0;stat.bloss-=o.blN||0;tileObjs.splice(tileObjs.indexOf(o),1);if(TILES.get(key(o.t.q,o.t.r))===o.t)TILES.delete(key(o.t.q,o.t.r));lastT=null}
 /* kleine Szenen: Banner, Torii am Waldpfad, Steg mit Gestalt oder Boot am Teich, Brunnen im Dorf, Schrein, Pagode, Teehaus */
-MAT.banS=std({color:0xe86a9a,roughness:.9,side:THREE.DoubleSide});MAT.banR=std({color:0xe3a948,roughness:.9,side:THREE.DoubleSide});MAT.banD=std({color:0xc8423a,roughness:.9,side:THREE.DoubleSide});
+MAT.orange=std({color:0xe86a1c,roughness:.6});MAT.amber=std({color:0xf0a02c,roughness:.6});MAT.lampR=std({color:0xff6a55,emissive:0xe8281a,emissiveIntensity:1.5,roughness:.6});MAT.lampP=std({color:0xffa6c4,emissive:0xff4f8e,emissiveIntensity:1.3,roughness:.6});MAT.lampB=std({color:0x9fd0ff,emissive:0x3a8cf0,emissiveIntensity:1.3,roughness:.6});MAT.banS=std({color:0xe86a9a,roughness:.9,side:THREE.DoubleSide});MAT.banR=std({color:0xe3a948,roughness:.9,side:THREE.DoubleSide});MAT.banD=std({color:0xc8423a,roughness:.9,side:THREE.DoubleSide});
 MAT.deer=std({color:0x9a6a45,roughness:.9});MAT.gold=std({color:0xe2b040,roughness:.45,metalness:.3,emissive:0x6a4a10,emissiveIntensity:.5});MAT.robe=std({color:0x3c3a44,roughness:.9});MAT.blanket=std({color:0xc8322c,roughness:.95});
 const HERO={shrine:1,hokora:1,pagode:2,teehaus:3,matsuri:4,bauernhof:5,burgstadt:6,hirsch:7,gaertnerin:8,moench:9,burg:10,hanami:11,ernte:12,huegel:13,wolke:14};
 function plan(t){if(t.feat==='bluetentunnel'&&t.riv.length&&!t.bridge){const p=t.riv[0],i=p.length>>1,dx=p[i+1][0]-p[i-1][0],dz=p[i+1][1]-p[i-1][1],l=Math.hypot(dx,dz);t.bridge={lx:p[i][0],lz:p[i][1],dx:-dz/l,dz:dx/l,len:6.4};t.tun=1}
@@ -303,8 +303,10 @@ function plan(t){if(t.feat==='bluetentunnel'&&t.riv.length&&!t.bridge){const p=t
   t.hero={k,lx:best[0],lz:best[1],dir:Math.max(0,t.e.findIndex(c=>c!=='Z'))*Math.PI/3};t.houses=t.houses.filter(h=>Math.hypot(h.lx-best[0],h.lz-best[1])>(k===6?99:5));
   if(k===5){t.houses.push({lx:best[0],lz:best[1],v:0,ry:.3,seed:t.id*31+3});return}if(k===14)return;
   if(k===6)for(const da of[2.2,-2.2]){const a=t.hero.dir+da;t.houses.push({lx:Math.cos(a)*3.5,lz:Math.sin(a)*3.5,v:2,ry:Math.atan2(Math.cos(a),Math.sin(a)),seed:t.id*17+Math.round(da*10)})}
+  if(k===10)for(const hh of t.houses)if(hh.v===0)hh.v=2;
+  if(k===8)t.houses.push({lx:best[0]+1,lz:best[1]-5,v:3,ry:.12,seed:t.id*13+5});
   if(k===8)for(const[dx,dz,rr]of[[-3.7,-2.5,2.5],[3.5,-3.1,1],[-2.6,3.7,1.3]]){const px=t.x+best[0]+dx,pz=t.z+best[1]+dz;t.pads.push({x:px,z:pz,r:rr,y:baseH(px,pz)*.4+.5})}
-  const x=t.x+best[0],z=t.z+best[1];t.pads.push({x,z,r:{1:1.9,6:8,7:2.2,8:2.4,9:3,10:2.2,12:3.7,13:2}[k]||2.6,y:k===13?5.15:baseH(x,z)*.4+.5})}
+  const x=t.x+best[0],z=t.z+best[1];t.pads.push({x,z,r:{1:1.9,6:8,7:2.2,8:2.4,9:3,10:3.1,12:3.7,13:2}[k]||2.6,y:k===13?5.15:baseH(x,z)*.4+.5})}
 function toriiAt(s=1){for(const sx of[-1,1])cyl('red',.085*s,.11*s,2.3*s,sx*1.12*s,1.15*s,0,10);box('red',2.6*s,.13*s,.1*s,0,1.72*s,0);box('red',2.8*s,.13*s,.19*s,0,2.24*s,0);box('woodD',3.15*s,.13*s,.27*s,0,2.37*s,0);box('woodD',.2*s,.36*s,.07*s,0,1.98*s,0)}
 function figure(){const pr=[[.0,0],[.17,0],[.16,.1],[.12,.45],[.1,.62],[.13,.78],[.11,.92],[.05,.98],[0,.98]].map(p=>new THREE.Vector2(p[0],p[1]));add('kimono',new THREE.LatheGeometry(pr,16));
   box('obi',.25,.1,.2,0,.6,0);sph('skin',.075,0,1.06,0);sph('hair',.082,0,1.085,-.012,1,.95,1);sph('hair',.04,0,1.16,-.03);
@@ -314,10 +316,10 @@ function person(o={}){const s=o.s||1,pr=[[.0,0],[.17,0],[.16,.1],[.12,.45],[.1,.
   if(o.staff)cyl('wood',.014*s,.014*s,1.35*s,.2*s,.67*s,.08*s,6)}
 function deer(s=1){sph('deer',.3*s,0,.66*s,0,1.5,.85,.75);cyl('deer',.07*s,.1*s,.46*s,.44*s,.93*s,0,8,0,-.55);sph('deer',.11*s,.6*s,1.14*s,0,1.45,.9,.8);for(const sx of[-.3,.3])for(const sz of[-.11,.11])cyl('deer',.033*s,.04*s,.62*s,sx*s,.31*s,sz*s,6);
   sph('kimono',.06*s,-.46*s,.76*s,0);for(const sz of[-1,1]){cyl('woodL',.012*s,.017*s,.34*s,.55*s,1.36*s,sz*.07*s,5,sz*.45,.15);cyl('woodL',.009*s,.012*s,.18*s,.6*s,1.46*s,sz*.16*s,5,sz*1.1,-.4)}}
-function garden(x,z){const T=(dx,dz,ry=0)=>{MX=new THREE.Matrix4().makeRotationY(ry).setPosition(x+dx,height(x+dx,z+dz),z+dz)},rad=a=>1.75*(1+.2*Math.sin(2*a+1)+.1*Math.sin(3*a+.5));
+function garden(x,z,live){const T=(dx,dz,ry=0)=>{MX=new THREE.Matrix4().makeRotationY(ry).setPosition(x+dx,height(x+dx,z+dz),z+dz)},rad=a=>1.75*(1+.2*Math.sin(2*a+1)+.1*Math.sin(3*a+.5));
   T(-3.7,-2.5);{const sh=new THREE.Shape(),N=40;for(let i=0;i<=N;i++){const a=i/N*6.2832,r=rad(a);i?sh.lineTo(Math.cos(a)*r*1.2,Math.sin(a)*r):sh.moveTo(r*1.2,0)}const g=new THREE.ShapeGeometry(sh,1);g.rotateX(-Math.PI/2);g.translate(0,.05,0);add('pondW',g);
     for(let i=0;i<26;i++){const a=i/26*6.2832,r=rad(a)+.08,w=.16+.07*Math.sin(i*2.3);sph('stone',w,Math.cos(a)*r*1.2,.06,-Math.sin(a)*r,1.3,.6,1)}
-    for(const[kx,kz,ka,c]of[[.3,.2,.6,'koiO'],[-.7,-.4,2.4,'plaster'],[.9,-.5,4,'koiO'],[-.2,.8,5.2,'red']]){const g=new THREE.SphereGeometry(.09,8,6);g.scale(2.4,.25,.8);g.rotateY(ka);g.translate(kx,.065,kz);add(c,g)}
+    if(!live)for(const[kx,kz,ka,c]of[[.3,.2,.6,'koiO'],[-.7,-.4,2.4,'plaster'],[.9,-.5,4,'koiO'],[-.2,.8,5.2,'red']]){const g=new THREE.SphereGeometry(.09,8,6);g.scale(2.4,.25,.8);g.rotateY(ka);g.translate(kx,.065,kz);add(c,g)}
     for(const[ix,iz]of[[-2.2,.9],[1.6,1.7],[2.4,-.9]])for(let k=0;k<7;k++){const ox=ix+Math.cos(k*2.4)*.22,oz=iz+Math.sin(k*2.4)*.22,h=.5+.12*(k%3);cyl('moss',.008,.03,h,ox,h/2,oz,4,(k%3-1)*.12,(k%2-.5)*.2);if(k%2===0)sph('iris',.065,ox,h+.03,oz,1,.8,1)}
     sph('stone',.34,-1.5,.1,-1.6,1.2,.9,1);sph('moss',.36,-1.5,.03,-1.6,1.5,.4,1.4)}
   T(3.5,-3.1);cyl('stone',.42,.5,.14,0,.07,0,6);cyl('stone',.13,.17,.75,0,.5,0,8);cyl('stone',.34,.2,.12,0,.93,0,6);box('lamp',.3,.3,.3,0,1.14,0);for(const sx of[-1,1])for(const sz of[-1,1])box('stone',.06,.32,.06,sx*.15,1.14,sz*.15);{const c=new THREE.ConeGeometry(.62,.32,6);c.translate(0,1.46,0);add('stone',c)}sph('stone',.1,0,1.68,0,1,1.3,1);sph('moss',.75,0,-.02,0,1.2,.16,1.2);
@@ -331,6 +333,7 @@ function bonsai(){box('stone',.5,.45,.5,0,.22,0);box('woodD',.38,.12,.28,0,.51,0
 function hasa(){for(const sx of[-1.1,1.1]){cyl('wood',.035,.04,1.5,sx,.7,.18,6,.24,0);cyl('wood',.035,.04,1.5,sx,.7,-.18,6,-.24,0)}cyl('wood',.03,.03,2.5,0,1.36,0,6,0,Math.PI/2);for(let i=0;i<9;i++){const x=-1+i*.25;box('thatch',.2,.75,.05,x,1.0,.1,0,.22,0);box('thatch',.2,.75,.05,x,1.0,-.1,0,-.22,0)}}
 function boatDeck(){const d=new THREE.CircleGeometry(1,24);d.rotateX(-Math.PI/2);d.scale(1.25*.95,1,.36*.95);d.translate(0,-.085,0);add('woodL',d)}
 function boat(){const hull=new THREE.SphereGeometry(1,20,12,0,6.2832,Math.PI/2,Math.PI/2);hull.scale(1.25,.3,.36);add('wood',hull);boatDeck();const rim=new THREE.TorusGeometry(1,.03,6,32);rim.rotateX(Math.PI/2);rim.scale(1.25,1,.36);add('woodD',rim);box('woodL',.1,.03,.6,.3,-.06,0);box('woodL',.1,.03,.5,-.5,-.06,0)}
+function pyr2(k,w,hh,y,x,z){const g=new THREE.ConeGeometry(w*.7071,hh,4,1);g.rotateY(Math.PI/4);g.translate(x,y+hh/2,z);add(k,g)}
 function pyr(k,w,hh,y){const g=new THREE.ConeGeometry(w*.7071,hh,4,1);g.rotateY(Math.PI/4);g.translate(0,y+hh/2,0);add(k,g)}
 function tower(n,s){const g=new THREE.CylinderGeometry(1.45*s,1.95*s,1.3*s,4);g.rotateY(Math.PI/4);g.translate(0,.6*s,0);add('stone',g);let y=1.25*s;for(let i=0;i<n;i++){const w=2.3*s*(1-.2*i);box('plaster',w,.8*s,w,0,y+.4*s,0);box('woodD',w+.04,.08*s,w+.04,0,y+.12*s,0);box('paperD',w*.3,.3*s,w+.03,0,y+.5*s,0);pyr('tile',w*1.55,.55*s,y+.8*s);y+=1.08*s}
   for(const sx of[-1,1])sph('gold',.08*s,sx*.3*s,y+.34*s,0,1,1.6,.6)}
@@ -349,33 +352,48 @@ function details(t,r){const ok=(lx,lz,dr=2.6,dp=1.6)=>hexDl(lx,lz)>1.2&&(!t.riv.
     cyl('stone',.42,.47,.5,0,.25,0,12);cyl('woodD',.36,.36,.02,0,.47,0,12);for(const sx of[-.52,.52])cyl('wood',.05,.05,1.5,sx,.75,0,6);box('wood',1.3,.06,.06,0,1.42,0);box('woodD',1.45,.05,.62,0,1.6,.24,0,.5,0);box('woodD',1.45,.05,.62,0,1.6,-.24,0,-.5,0);cyl('rope',.012,.012,.75,0,1.03,0,5);cyl('woodL',.09,.08,.14,0,.62,0,8);break}
   /* Sonderplättchen ohne festen Platz: Steg über das Reisfeld, Dorftor, Pilgerzug, Fischerboot, Glücksdrache, Hof, Bonsai */
   if(t.feat==='steg'&&t.path.length)for(const p of t.path){let acc=0;for(let i=1;i<p.length;i++){const ax=p[i-1][0],az=p[i-1][1],dx=p[i][0]-ax,dz=p[i][1]-az,l=Math.hypot(dx,dz),ry=Math.atan2(dx,dz);for(let u=acc;u<l;u+=.3){const lx=ax+dx*u/l,lz=az+dz*u/l;if(hexDl(lx,lz)<.6)continue;at(t.x+lx,t.z+lz,ry,height(t.x+lx,t.z+lz)+.16);box('woodL',1.5,.06,.24,0,0,0);if(Math.round(u/.3)%5===0&&i%2)for(const sx of[-.72,.72]){cyl('woodD',.045,.05,.8,sx,.2,0,6);}}acc=(.3-(l-acc)%.3)%.3}}
-  if(t.feat==='dorftor'&&t.path.length){const p=t.path[0],i=p.length>>1;at(t.x+p[i][0],t.z+p[i][1],Math.atan2(p[i+1][0]-p[i-1][0],p[i+1][1]-p[i-1][1]));for(const sx of[-1,1]){cyl('woodD',.15,.17,2.7,sx*1.35,1.35,0,10);box('stone',1.9,.4,.5,sx*2.5,.15,0);box('plaster',1.9,1.5,.34,sx*2.5,1.05,0);box('tile',2,.12,.7,sx*2.5,1.86,0);box('woodL',1.25,2,.08,sx*1.9,1.05,.62,sx*1.1)}
-    box('woodD',3.2,.2,.3,0,2.55,0);box('plaster',2.6,.6,.2,0,2.95,0);box('tile',4,.1,1.3,0,3.45,.5,0,.5,0);box('tile',4,.1,1.3,0,3.45,-.5,0,-.5,0);box('woodD',4.1,.12,.14,0,3.78,0);for(const sx of[-1,1])lantern(sx*.9,2.15,.3,.8)}
+  if(t.feat==='dorftor'&&t.path.length){const p=t.path[0],i=p.length>>1,gx=t.x+p[i][0],gz=t.z+p[i][1],S=1.32;MX=new THREE.Matrix4().makeRotationY(Math.atan2(p[i+1][0]-p[i-1][0],p[i+1][1]-p[i-1][1])).scale(new THREE.Vector3(S,S,S)).setPosition(gx,height(gx,gz)-.03,gz);
+    for(const sx of[-1,1]){for(const sz of[-.55,.55]){cyl('red',.15,.17,2.9,sx*1.3,1.45,sz,10);cyl('stone',.24,.28,.22,sx*1.3,.1,sz,8);cyl('gold',.165,.165,.1,sx*1.3,2.5,sz,10)}
+      box('stone',1.5,.5,.8,sx*2.25,.2,0);box('plaster',1.4,1.5,.4,sx*2.25,1.15,0);box('woodD',1.44,.1,.44,sx*2.25,1.45,0);box('tile',1.7,.1,.75,sx*2.25,2.02,.3,0,.5,0);box('tile',1.7,.1,.75,sx*2.25,2.02,-.3,0,-.5,0);box('woodD',1.75,.1,.12,sx*2.25,2.22,0);
+      box('woodL',1.25,2.2,.08,sx*1.85,1.15,1.1,sx*1.15);for(const dy of[.5,1.7])box('woodD',1.27,.1,.1,sx*1.85,dy,1.1,sx*1.15)}
+    for(const sz of[-.55,.55])box('woodD',3.3,.24,.26,0,2.82,sz);box('woodD',.26,.2,1.5,-1.3,2.98,0);box('woodD',.26,.2,1.5,1.3,2.98,0);
+    box('tile',4.7,.1,1.6,0,3.22,.64,0,.42,0);box('tile',4.7,.1,1.6,0,3.22,-.64,0,-.42,0);for(const sx of[-1,1])box('tileEnd',.1,.12,2.9,sx*2.36,3.2,0);
+    box('plaster',2.5,.95,1.15,0,3.95,0);box('woodD',2.56,.08,1.2,0,3.5,0);box('paperD',1.7,.4,1.18,0,4,0);for(const sx of[-1,0,1])box('woodD',.07,.95,1.2,sx*1.2,3.95,0);
+    for(const sz of[-.78,.78]){box('red',3,.06,.06,0,3.82,sz);for(let j=-3;j<=3;j++)box('red',.05,.34,.05,j*.48,3.66,sz)}
+    box('tile',3.8,.1,1.35,0,4.72,.52,0,.5,0);box('tile',3.8,.1,1.35,0,4.72,-.52,0,-.5,0);box('woodD',3.9,.13,.16,0,5.08,0);for(const sx of[-1,1]){sph('gold',.13,sx*1.85,5.26,0,.7,1.5,.6);box('plaster',.06,.5,.9,sx*1.86,4.6,0)}
+    box('banD',1.3,.55,.04,0,2.42,.7);sph('gold',.12,0,2.42,.73,1,1,.3);for(const sx of[-1,1]){lantern(sx*.95,2.25,.75,.85);lantern(sx*.95,2.25,-.75,.85)}}
   if(t.feat==='pilger'&&t.path.length){const p=t.path[0],cl=[0];for(let i=1;i<p.length;i++)cl.push(cl[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));const L=cl[cl.length-1],N=9;
-    for(let k=0;k<N;k++){const d=L/2+(k-(N-1)/2)*.62+(r()-.5)*.2;let i=1;while(i<p.length-1&&cl[i]<d)i++;const f=(d-cl[i-1])/(cl[i]-cl[i-1]||1),dx=p[i][0]-p[i-1][0],dz=p[i][1]-p[i-1][1],l=Math.hypot(dx,dz)||1,sd=(k%2?1:-1)*(.22+.18*r()),lx=p[i-1][0]+dx*f-dz/l*sd,lz=p[i-1][1]+dz*f+dx/l*sd,sc=k===2?.66:.86+.14*r();
-      at(t.x+lx,t.z+lz,Math.atan2(dx,dz)+(r()-.5)*.3);person({mat:k%3===1?'rope':'plaster',obi:'woodL',hat:1,staff:k%4!==3,s:sc});if(k%3===0)box('rope',.3*sc,.34*sc,.14*sc,0,.72*sc,-.17*sc)}}
+    for(let k=0;k<N;k++){if(k===4)continue;const car=k===3||k===5,d=car?L/2+(k-4)*1.02:L/2+(k-(N-1)/2)*.68+(r()-.5)*.2;let i=1;while(i<p.length-1&&cl[i]<d)i++;const f=(d-cl[i-1])/(cl[i]-cl[i-1]||1),dx=p[i][0]-p[i-1][0],dz=p[i][1]-p[i-1][1],l=Math.hypot(dx,dz)||1,sd=car?0:(k%2?1:-1)*(.22+.18*r()),lx=p[i-1][0]+dx*f-dz/l*sd,lz=p[i-1][1]+dz*f+dx/l*sd,sc=car?.92:k===2?.66:.86+.14*r();
+      at(t.x+lx,t.z+lz,Math.atan2(dx,dz)+(car?0:(r()-.5)*.3));person({mat:car?'plaster':k%3===1?'rope':'plaster',obi:car?'banD':'woodL',hat:1,staff:!car&&k%4!==3,s:sc});if(k%3===0&&!car)box('rope',.3*sc,.34*sc,.14*sc,0,.72*sc,-.17*sc);
+      if(k===5){/* Sänfte mit Schrein-Truhe zwischen den beiden Trägern */MX.multiply(new THREE.Matrix4().makeTranslation(0,0,-1.02));for(const sx of[-.24,.24])cyl('woodD',.03,.03,2.5,sx,.82,0,6,Math.PI/2,0);box('woodD',.72,.05,.95,0,.86,0);
+        box('red',.56,.4,.76,0,1.09,0);for(const dz2 of[-.26,.26])box('gold',.58,.42,.05,0,1.09,dz2);box('gold',.12,.12,.02,0,1.12,.39);box('woodD',.62,.06,.82,0,1.31,0);for(const sx of[-1,1])for(const sz of[-1,1])cyl('red',.022,.022,.5,sx*.32,1.13,sz*.43,6);
+        {const g=new THREE.ConeGeometry(.62,.3,4);g.rotateY(Math.PI/4);g.scale(1,1,1.25);g.translate(0,1.52,0);add('tile',g)}sph('gold',.06,0,1.7,0);for(const sx of[-1,1])box('banD',.02,.22,.3,sx*.37,1.2,0)}}}
   if(t.bayN){const[nx,nz,bx,bz]=t.bayN;let f=2;while(f<8&&height(t.x+bx+nx*f,t.z+bz+nz*f)<WL+.05)f+=.15;const jx=t.x+bx+nx*(f-.8),jz=t.z+bz+nz*(f-.8);MX=new THREE.Matrix4().makeRotationY(Math.atan2(-nz,nx)).setPosition(jx,WL+.3,jz);box('woodL',2.3,.06,.7,0,0,0);for(let k=0;k<6;k++)box('woodD',.03,.07,.72,-1.05+k*.42,0,0);for(const sx of[-1,-.2])for(const sz of[-.32,.32])cyl('woodD',.05,.05,.9,sx,-.25,sz,6);cyl('woodD',.06,.06,.5,-1.05,.2,.32,6);cyl('rope',.075,.075,.08,-1.05,.3,.32,8)}
   if(t.feat==='boot'&&t.riv.length){const p=t.riv[0],i=p.length>>1;MX=new THREE.Matrix4().makeRotationY(Math.atan2(-(p[i+1][1]-p[i-1][1]),p[i+1][0]-p[i-1][0])).setPosition(t.x+p[i][0],WL+.26,t.z+p[i][1]);const B=MX.clone();MX=B.clone().scale(new THREE.Vector3(1.65,1.6,1.6));boat();MX=B.clone();const dy=-.13;
     for(const px of[-1.25,-.35])for(const pz of[-.36,.36])cyl('woodD',.03,.03,.78,px,dy+.39,pz,6);for(const sd of[-1,1])box('thatch',1.2,.05,.52,-.8,dy+.9,sd*.22,0,sd*.5,0);box('woodD',1.24,.04,.06,-.8,dy+1.02,0);box('blanket',.7,.04,.5,-.8,dy+.03,0);
     cyl('thatch',.17,.14,.24,.25,dy+.12,.14,10);cyl('thatch',.14,.12,.2,.55,dy+.1,-.16,10);for(let k=0;k<4;k++)sph('#b9c4cc',.05,.25+(k%2)*.08-.04,dy+.25,.1+(k>1?.09:0),1.8,.6,.8);cyl('woodD',.022,.022,1.2,-1.72,dy+.6,0,6);box('lamp',.16,.18,.16,-1.72,dy+1.25,0);box('woodD',.22,.03,.22,-1.72,dy+1.36,0);
     cyl('woodL',.016,.012,2.6,1.75,dy+.95,-.2,5,0,-1.15);cyl('#d8d8d0',.004,.004,.75,2.92,dy+1.1,-.2,4);MX=B.clone().multiply(new THREE.Matrix4().makeTranslation(1.05,dy,-.05));person({mat:'cloth',hat:1,s:.9});MX=B.clone().multiply(new THREE.Matrix4().makeTranslation(-.75,dy+.02,.05));person({mat:'kimono',sit:1,s:.85})}
   if(t.tun){const p=t.riv[0],i=5;MX=new THREE.Matrix4().makeRotationY(Math.atan2(-(p[i+1][1]-p[i-1][1]),p[i+1][0]-p[i-1][0])).setPosition(t.x+p[i][0],WL+.17,t.z+p[i][1]);boat();lantern(.9,.75,0,.8);MX.multiply(new THREE.Matrix4().makeTranslation(-.3,-.1,0));person({sit:1})}
-  if(t.feat==='drache'){MX=new THREE.Matrix4().makeRotationY(.6).setPosition(t.x,baseH(t.x,t.z)+9.5,t.z);const N=26,P=u=>[(u-.5)*10,Math.sin(u*9)*.9,Math.sin(u*5.5)*1.8];for(let i=0;i<N;i++){const u=i/(N-1),[px,py,pz]=P(u),rr=.2+.26*Math.sin(Math.min(1,u*1.6+.15)*Math.PI*.55);sph('red',rr,px,py,pz,1.25,1,1);sph('gold',rr*.8,px,py-rr*.45,pz,1.2,.8,.85);if(i%2)box('gold',.06,rr*1.1,.02,px,py+rr*1.1,pz)}
-    const[hx,hy,hz]=P(1);sph('red',.5,hx+.5,hy+.05,hz,1.4,.95,.95);sph('gold',.22,hx+1.05,hy-.08,hz,1.3,.8,1.1);for(const sz of[-1,1]){sph('kimono',.09,hx+.75,hy+.3,hz+sz*.3);sph('hair',.045,hx+.82,hy+.31,hz+sz*.33);cyl('gold',.02,.05,.7,hx+.2,hy+.6,hz+sz*.25,6,sz*.3,.6);cyl('gold',.012,.012,1.3,hx+1.2,hy-.2,hz+sz*.5,5,sz*1.1,.5)}}
+  if(t.feat==='drache'){MX=new THREE.Matrix4().makeRotationY(.6).setPosition(t.x,baseH(t.x,t.z)+9.5,t.z);const N=26,P=u=>[(u-.5)*10,Math.sin(u*9)*.9,Math.sin(u*5.5)*1.8];for(let i=0;i<N;i++){const u=i/(N-1),[px,py,pz]=P(u),rr=.2+.26*Math.sin(Math.min(1,u*1.6+.15)*Math.PI*.55);sph(['red','orange','amber'][i%3],rr,px,py,pz,1.25,1,1);sph('gold',rr*.8,px,py-rr*.45,pz,1.2,.8,.85);if(i%2)box('orange',.06,rr*1.1,.02,px,py+rr*1.1,pz)}
+    const[hx,hy,hz]=P(1);sph('red',.5,hx+.5,hy+.05,hz,1.4,.95,.95);for(let j=0;j<5;j++)box('orange',.3,.34-.04*j,.04,hx+.25-j*.12,hy+.5-.03*j,hz,0,0,.5);sph('gold',.22,hx+1.05,hy-.08,hz,1.3,.8,1.1);for(const sz of[-1,1]){sph('kimono',.09,hx+.75,hy+.3,hz+sz*.3);sph('hair',.045,hx+.82,hy+.31,hz+sz*.33);cyl('gold',.02,.05,.7,hx+.2,hy+.6,hz+sz*.25,6,sz*.3,.6);cyl('gold',.012,.012,1.3,hx+1.2,hy-.2,hz+sz*.5,5,sz*1.1,.5)}}
   if(t.feat==='bauernhof'&&t.hero){const h=t.hero;at(t.x+h.lx+3.6,t.z+h.lz+2.2,.9);hasa();at(t.x+h.lx-3.4,t.z+h.lz+2.6,-.5);hasa()}
   if(t.bonsai)for(let k=0;k<60;k++){const lx=(r()-.5)*2*A,lz=(r()-.5)*2*R;if(!ok(lx,lz)||hexDl(lx,lz)<2||weights(t,lx,lz,t.x+lx,t.z+lz)[3]<.8)continue;at(t.x+lx,t.z+lz,r()*6);bonsai();break}
-  if(t.hero&&t.hero.k!==5){const h=t.hero,x=t.x+h.lx,z=t.z+h.lz,ry=(r()-.5)*.8;at(x,z,ry);
+  if(t.hero&&t.hero.k!==5){const h=t.hero,x=t.x+h.lx,z=t.z+h.lz,ry=(r()-.5)*.8;h.ry=ry;at(x,z,ry);
     if(h.k===2){box('stone',3,.3,3,0,.1,0);let y=.25;for(let i=0;i<3;i++){const s=1-.2*i;box('plaster',1.5*s,.85,1.5*s,0,y+.42,0);for(const sx of[-1,1])for(const sz of[-1,1])cyl('red',.07,.07,.85,sx*.78*s,y+.42,sz*.78*s,8);box('red',1.7*s,.1,1.7*s,0,y+.86,0);pyr('tile',3.1*s,.6,y+.88);y+=1.25}cyl('woodD',.03,.06,1.4,0,y+.5,0,8);for(let i=0;i<4;i++)cyl('lamp',.11-.015*i,.11-.015*i,.03,0,y+.3+i*.2,0,10)}
-    else if(h.k===4){box('wood',3.6,.5,2.6,0,.25,0);for(const sx of[-1,1])for(const sz of[-1,1])cyl('red',.08,.08,2,sx*1.6,1.5,sz*1.1,8);box('banD',3.2,1.7,.04,0,1.45,-1.1);box('kimono',3.2,.35,.05,0,2.35,-1.08);box('woodD',3.9,.1,3,0,2.55,0);pyr('tile',4.3,.9,2.6);
-      cyl('red',.42,.42,.5,0,1.05,-.2,16,Math.PI/2,0);cyl('kimono',.4,.4,.52,0,1.05,-.2,16,Math.PI/2,0);box('wood',.7,.5,.5,0,.72,-.2);for(let i=0;i<7;i++)lantern(-1.5+i*.5,2.3-.12*Math.sin(i/6*Math.PI),1.2,.7);
-      MX=new THREE.Matrix4().makeRotationY(ry+.4).setPosition(x+1.2,height(x+1.2,z+2.4),z+2.4);person({mat:'cloth'});MX=new THREE.Matrix4().makeRotationY(ry-.5).setPosition(x-.9,height(x-.9,z+2.7),z+2.7);person({s:.8})}
+    else if(h.k===4){const B=MX.clone(),LC=['lampR','lamp','lampP','lamp','lampB','lamp'];box('wood',3.6,.5,2.6,0,.25,0);for(let i=0;i<9;i++)box(i%2?'banD':'kimono',.4,.4,.03,-1.6+i*.4,.26,1.31);for(const sx of[-1,1])for(const sz of[-1,1])cyl('red',.08,.08,2,sx*1.6,1.5,sz*1.1,8);box('banD',3.2,1.7,.04,0,1.45,-1.1);box('kimono',3.2,.35,.05,0,2.35,-1.08);box('woodD',3.9,.1,3,0,2.55,0);pyr('tile',4.3,.9,2.6);sph('gold',.09,0,3.55,0);
+      cyl('red',.32,.32,.4,-1.1,1.0,-.6,16,Math.PI/2,0);cyl('kimono',.3,.3,.42,-1.1,1.0,-.6,16,Math.PI/2,0);box('wood',.56,.5,.4,-1.1,.72,-.6);
+      for(let i=0;i<7;i++)lantern(-1.5+i*.5,2.3-.12*Math.sin(i/6*Math.PI),1.2,.7,LC[i%6]);for(const sx of[-1,1]){for(let i=0;i<3;i++)lantern(sx*1.78,2.25,-.7+i*.7,.6,LC[(i*2+(sx>0?0:2))%6]);
+        cyl('woodD',.045,.055,3.4,sx*2.5,1.1,3,6);for(let i=1;i<6;i++){const f=i/6;lantern(mix(sx*1.75,sx*2.5,f),mix(2.5,2.7,f)-.42*Math.sin(f*Math.PI),mix(1.35,3,f),.62,LC[(i+(sx>0?1:4))%6])}}
+      for(let i=1;i<8;i++){const f=i/8;lantern(mix(-2.5,2.5,f),2.7-.55*Math.sin(f*Math.PI),3,.62,LC[(i+2)%6])}
+      if(t.lite)for(const[dx,dz,m,a]of DANCE){MX=B.clone().multiply(new THREE.Matrix4().makeRotationY(a).setPosition(dx,.5,dz));dancer(m)}
+      MX=new THREE.Matrix4().makeRotationY(ry+.4+Math.PI).setPosition(x+1.5,height(x+1.5,z+3.6),z+3.6);person({mat:'cloth'});MX=new THREE.Matrix4().makeRotationY(ry-.5+Math.PI).setPosition(x-.9,height(x-.9,z+3.9),z+3.9);person({s:.8});MX=new THREE.Matrix4().makeRotationY(ry+Math.PI).setPosition(x+.3,height(x+.3,z+4.3),z+4.3);person({mat:'banR',s:.62})}
     else if(h.k===6){const RW=5.5,gi=Math.round(h.dir/(Math.PI/3));MX=new THREE.Matrix4().setPosition(x,height(x,z)-.03,z);tower(3,1);
       for(let i=0;i<6;i++){const a=i*Math.PI/3,cx=Math.cos(a)*RW,cz=Math.sin(a)*RW,L=RW*1.155,ph=-(a+Math.PI/2);if(i===gi){for(const sd of[-1,1]){const ox=-Math.sin(a)*sd,oz=Math.cos(a)*sd;box('stone',L*.32,.5,.5,cx+ox*L*.34,.1,cz+oz*L*.34,ph);box('plaster',L*.32,1.15,.32,cx+ox*L*.34,.9,cz+oz*L*.34,ph);box('tile',L*.32+.1,.12,.6,cx+ox*L*.34,1.52,cz+oz*L*.34,ph);cyl('woodD',.13,.13,2.3,cx+ox*1.0,1.1,cz+oz*1.0,8)}box('woodD',2.5,.16,.3,cx,2.2,cz,ph);box('tile',3,.1,1,cx,2.45,cz,ph);continue}
         box('stone',L,.5,.5,cx,.1,cz,ph);box('plaster',L,1.15,.32,cx,.9,cz,ph);box('tile',L+.1,.12,.6,cx,1.52,cz,ph)}
       {const a=gi*Math.PI/3,ca=Math.cos(a),sa=Math.sin(a);for(const sd of[-1,1]){const gx=x+ca*(RW+.75)-sa*sd*1.75,gz=z+sa*(RW+.75)+ca*sd*1.75;MX=new THREE.Matrix4().makeRotationY(Math.PI/2-a-sd*.25).setPosition(gx,height(gx,gz)-.02,gz);person({mat:'banD',hat:1,staff:1,obi:'woodD'});cyl('stone',.002,.03,.16,.2,1.42,.08,5)}MX=new THREE.Matrix4().setPosition(x,height(x,z)-.03,z)}
       for(let i=0;i<6;i++){if(i===gi||(i+5)%6===gi)continue;const a=Math.PI/6+i*Math.PI/3,cx=Math.cos(a)*RW*1.155,cz=Math.sin(a)*RW*1.155;box('plaster',.8,1.5,.8,cx,1.05,cz,-a);const g=new THREE.ConeGeometry(.85,.5,4);g.rotateY(Math.PI/4-a);g.translate(cx,2.05,cz);add('tile',g)}}
     else if(h.k===7){if(t.lite)for(const[dx,dz,a,sc]of[[0,0,.25-h.dir,1],[1.3,.7,-.6-h.dir,.82],[-.9,1.1,.5-h.dir,.6]]){MX=new THREE.Matrix4().makeRotationY(a).setPosition(x+dx,height(x+dx,z+dz)-.02,z+dz);deer(sc)}}
-    else if(h.k===8){person({mat:'cloth',hat:1});for(const[dx,dz]of[[-1,.8],[.3,-1.2]]){MX=new THREE.Matrix4().makeRotationY(dx*3).setPosition(x+dx,height(x+dx,z+dz)-.03,z+dz);bonsai()}MX=new THREE.Matrix4().makeRotationY(ry+.5).setPosition(x+1.7,height(x+1.7,z+.5)-.03,z+.5);bonsaiBig();garden(x,z)}
+    else if(h.k===8){person({mat:'cloth',hat:1});for(const[dx,dz]of[[-1,.8],[.3,-1.2]]){MX=new THREE.Matrix4().makeRotationY(dx*3).setPosition(x+dx,height(x+dx,z+dz)-.03,z+dz);bonsai()}MX=new THREE.Matrix4().makeRotationY(ry+.5).setPosition(x+1.7,height(x+1.7,z+.5)-.03,z+.5);bonsaiBig();garden(x,z,!t.lite)}
     else if(h.k===9){const pp=t.path.length?t.path[0]:null,n=pp?pp.length:0;let fx=0,fz=1;if(n>1){fx=pp[n-1][0]-pp[n-2][0];fz=pp[n-1][1]-pp[n-2][1];const l=Math.hypot(fx,fz)||1;fx/=l;fz/=l}
       const sx=x+fx*1.6,sz=z+fz*1.6,mx=x-fx*1.1,mz=z-fz*1.1;MX=new THREE.Matrix4().makeRotationY(Math.atan2(-fx,-fz)).scale(new THREE.Vector3(1.4,1.4,1.4)).setPosition(sx,height(sx,sz)-.05,sz);
       box('stone',2.1,.24,1.9,0,.12,0);box('stone',1.5,.22,1.4,0,.35,0);cyl('stone',.56,.46,.2,0,.56,0,12);cyl('stone',.44,.3,1.15,0,1.23,0,12);sph('stone',.36,0,1.78,0,1,.7,.85);sph('stone',.27,0,2.14,0);for(const e of[-1,1])sph('stone',.06,e*.27,2.1,0,.5,1.5,.8);
@@ -383,7 +401,7 @@ function details(t,r){const ok=(lx,lz,dr=2.6,dp=1.6)=>hexDl(lx,lz)>1.2&&(!t.riv.
       for(const e of[-1,1]){cyl('stone',.09,.13,.75,e*1.35,.4,.55,8);box('stone',.4,.07,.4,e*1.35,.8,.55);box('lamp',.26,.26,.26,e*1.35,.96,.55);box('stone',.5,.09,.5,e*1.35,1.13,.55);sph('stone',.07,e*1.35,1.22,.55)}
       for(let i=0;i<5;i++)sph(i%2?'red':'gold',.06,-.36+i*.18,.52,.6);cyl('stone',.14,.11,.14,0,.53,.86,8);
       MX=new THREE.Matrix4().makeRotationY(Math.atan2(fx,fz)).setPosition(mx,height(mx,mz)-.02,mz);person({mat:'robe',hat:1,staff:1,obi:'woodD'})}
-    else if(h.k===10){tower(2,.8)}
+    else if(h.k===10){box('stone',4.7,.3,4.7,0,.02,0);box('stone',1.3,.14,.9,0,.05,2.7);box('stone',1.1,.14,.5,0,.19,2.5);tower(3,1.05);for(const sx of[-1,1]){cyl('woodD',.04,.05,3.3,sx*2.05,1.7,2.05,6);box('banD',.55,1.6,.03,sx*2.05+.31,2.45,2.05);sph('gold',.07,sx*2.05,3.4,2.05);cyl('stone',.2,.24,.5,sx*.95,.4,2.6,6);box('lamp',.24,.22,.24,sx*.95,.76,2.6);pyr2('stone',.5,.2,.87,sx*.95,2.6)}}
     else if(h.k===13){box('stone',2.7,.24,2.7,0,.1,0);for(const sx of[-1,1])for(const sz of[-1,1])cyl('red',.085,.085,1.75,sx*1.05,1.08,sz*1.05,8);box('woodD',2.5,.1,2.5,0,1.98,0);box('red',2.3,.08,.08,0,.75,-1.05);box('red',.08,.08,2.3,-1.05,.75,0);pyr('tile',3.5,.95,2.02);sph('gold',.1,0,3.02,0);box('wood',1.3,.1,.42,0,.5,-.5);
       MX=new THREE.Matrix4().makeRotationY(ry+.6).setPosition(x+.5,height(x,z)+.2,z+.6);person({mat:'cloth'});
       for(const[a,rad]of[[1.9,3.1],[5,3.6]]){const px=x+Math.cos(a)*rad,pz=z+Math.sin(a)*rad;MX=new THREE.Matrix4().setPosition(px,height(px,pz)-.03,pz);cyl('stone',.22,.26,.14,0,.07,0,8);cyl('stone',.1,.13,.6,0,.44,0,10);box('stone',.42,.08,.42,0,.78,0);box('lamp',.24,.22,.24,0,.93,0);pyr('stone',.6,.24,1.04)}
@@ -402,8 +420,15 @@ function details(t,r){const ok=(lx,lz,dr=2.6,dp=1.6)=>hexDl(lx,lz)>1.2&&(!t.riv.
       const DC=['kimono','cloth','banR','banS','plaster','banD','robe','rope'];for(let k=0;k<8;k++){const a=k*Math.PI/4+.3;L(Math.cos(a)*2.15,Math.sin(a)*2.15,-a+(k%2?.25:-.2));person({mat:DC[k],hat:k%3===0,s:.82+.12*((k*7)%3)/2})}
       MX=new THREE.Matrix4().makeRotationY(ry+1.2).setPosition(x+4.2,height(x+4.2,z+2.4)-.03,z+2.4);hasa();MX=new THREE.Matrix4().makeRotationY(ry-.4).setPosition(x-4.3,height(x-4.3,z-1.6)-.03,z-1.6);hasa()}
     else if(h.k===3){box('wood',3.4,.35,2.6,0,.2,0);for(const sx of[-1,1])for(const sz of[-1,1])cyl('woodD',.08,.08,1.7,sx*1.5,1.2,sz*1.1,8);box('plaster',3,1.5,.08,0,1.15,-1.1);box('paper',1.1,1.1,.05,0,1.05,-1.04);pyr('thatch',4.4,1.3,2.05);box('woodL',1,.12,.5,0,.1,1.55);for(const sx of[-1.5,0,1.5])lantern(sx,1.72,1.18,.9)}
-    else{box('stone',1.9,.3,1.7,0,.12,0);box('stone',1,.12,.5,0,.06,1.05);box('wood',1.1,.9,.9,0,.72,0);box('paper',.5,.55,.03,0,.7,.46);pyr('tile',2,.62,1.17);sph('lamp',.07,0,1.85,0);MX=new THREE.Matrix4().makeRotationY(ry).setPosition(x+Math.sin(ry)*2.5,height(x+Math.sin(ry)*2.5,z+Math.cos(ry)*2.5)-.03,z+Math.cos(ry)*2.5);toriiAt(.72);
-      toro(x+Math.cos(ry)*1.5+Math.sin(ry)*1.3,z-Math.sin(ry)*1.5+Math.cos(ry)*1.3,.8)}}
+    else{const hk=t.feat==='hokora',S=hk?.9:1.22,TD=hk?2.5:3.3;MX.scale(new THREE.Vector3(S,S,S));
+      box('stone',2.3,.22,2.1,0,.08,0);box('stone',1.9,.2,1.7,0,.28,0);box('stone',1,.12,.45,0,.05,1.25);box('stone',.9,.12,.4,0,.2,1.02);
+      for(const sx of[-1,1])for(const sz of[-1,1])cyl('red',.06,.065,1,sx*.66,.88,sz*.56,8);box('wood',1.1,.9,.9,0,.83,0);box('paper',.56,.6,.03,0,.8,.46);box('woodD',.03,.6,.04,0,.8,.47);for(const sx of[-1,1])box('gold',.05,.05,.02,sx*.07,.8,.49);
+      box('red',1.5,.09,1.3,0,1.32,0);pyr('tile',2.15,.42,1.36);box('red',.72,.24,.62,0,1.76,0);box('paper',.4,.14,.64,0,1.76,0);pyr('tile',1.45,.62,1.88);cyl('gold',.02,.03,.3,0,2.62,0,6);sph('gold',.07,0,2.8,0);
+      for(const[cx,cz]of[[-1,-1],[1,-1],[-1,1],[1,1]])sph('gold',.05,cx*1.05,1.4,cz*1.05);
+      cyl('rope',.05,.05,1.25,0,1.2,.6,8,0,Math.PI/2);for(const sx of[-.4,0,.4])box('kimono',.1,.22,.02,sx,1.05,.61);cyl('banD',.022,.022,.5,0,.95,.63,5);sph('gold',.05,0,1.2,.66);
+      box('woodD',.52,.3,.3,0,.53,.72);for(let j=-2;j<=2;j++)box('wood',.03,.02,.28,j*.1,.69,.72);for(const sx of[-1,1])lantern(sx*.92,1.1,.8,.55);
+      {const tx=x+Math.sin(ry)*TD,tz=z+Math.cos(ry)*TD;MX=new THREE.Matrix4().makeRotationY(ry).setPosition(tx,height(tx,tz)-.03,tz);toriiAt(hk?.72:1.08);if(!hk){box('woodD',.5,.34,.06,0,2.02,.03);box('gold',.4,.24,.07,0,2.02,.035);for(const sx of[-1,1])cyl('woodD',.14,.15,.3,sx*1.21,.15,0,10)}}
+      for(const sd of hk?[1]:[-1,1])toro(x+Math.cos(ry)*1.5*sd+Math.sin(ry)*(TD-1.2),z-Math.sin(ry)*1.5*sd+Math.cos(ry)*(TD-1.2),.8)}}
   MX=new THREE.Matrix4()}
 /* rote Bogenbrücke, wo der Pfad den Fluss kreuzt */
 
@@ -454,6 +479,17 @@ function deerLife(t,o){const h=t.hero,x=t.x+h.lx,z=t.z+h.lz,q=rng(t.id*77+5),G=n
       :i===1?tt=>{const gr=sstep(-.2,.35,Math.sin(tt*.09+ph));d.neck.rotation.z=-1.25*gr+.05*gr*Math.sin(tt*5);d.neck.position.y=.82-.1*gr;d.tail.rotation.z=.5*Math.pow(Math.max(0,Math.sin(tt*1.1+ph)),8)}
       :tt=>{const c=tt/11+ph,k=Math.floor(c),f=c-k,mv=Math.min(1,f/.2),an=(k+mv*mv*(3-2*mv))*.8,rr=.75,fx=px+Math.cos(an)*rr,fz=pz+Math.sin(an)*rr;d.g.position.set(fx,height(fx,fz)-.02+(mv<1?.1*Math.abs(Math.sin(mv*Math.PI*4)):0),fz);d.g.rotation.y=-(an+Math.PI/2);d.neck.rotation.y=mv<1?0:.6*Math.sin(tt*.4+ph);d.tail.rotation.z=.6*Math.pow(Math.max(0,Math.sin(tt*1.7+ph)),4)})}
   G.visible=false;o.g.add(G);o.fx.push({kind:'deer',G,acts})}
+/* Matsuri-Bühne: Tänzerinnen im Kimono; Bonsai-Garten: Kois ziehen langsam durch den Teich */
+const DANCE=[[-.55,.45,'banS',.3],[.35,.55,'kimono',-.2],[1.2,.3,'banR',-.5],[-.1,-.35,'cloth',.1],[.85,-.4,'banS',-.3]];
+function dancer(m){person({mat:m,obi:m==='banS'?'kimono':'obi',s:.86});cyl(m,.04,.07,.4,.22,.72,.02,6,0,-1.15);cyl(m,.04,.07,.4,-.2,.6,.04,6,0,.7);cyl('gold',.14,.14,.012,.44,.86,.03,10,Math.PI/2,0);box('banD',.2,.14,.1,0,.5,-.13)}
+function stageLife(t,o){const h=t.hero,x=t.x+h.lx,z=t.z+h.lz,ry=h.ry||0,c=Math.cos(ry),sn=Math.sin(ry),y=height(x,z)-.03+.5,G=new THREE.Group(),acts=[];
+  DANCE.forEach(([dx,dz,mt,a],i)=>{const m=actor(()=>dancer(mt)),ph=i*1.3;G.add(m);acts.push(tt=>{const u=dx+.16*Math.sin(tt*.55+ph),w=dz+.07*Math.sin(tt*1.1+ph);m.position.set(x+u*c+w*sn,y+.035*Math.abs(Math.sin(tt*1.1+ph)),z-u*sn+w*c);m.rotation.y=ry+a+.55*Math.sin(tt*.55+ph);m.rotation.z=.07*Math.sin(tt*1.1+ph)})});
+  G.visible=false;o.g.add(G);o.fx.push({kind:'dance',G,acts})}
+function koiLife(t,o){const h=t.hero,px=t.x+h.lx-3.7,pz=t.z+h.lz-2.5,y=height(px,pz)+.062,G=new THREE.Group(),acts=[];
+  [['#f0642a','#fff6ea',.95,1,0,.085],['#f4ede2','#f0642a',.55,-1,2.1,.11],['#e23b22','#fff6ea',1.2,-1,4,.07],['#f0a02a','#f4ede2',.8,1,5.3,.095]].forEach(([col,c2,rad,dir,ph,sp])=>{
+    const m=actor(()=>{sph(col,.1,0,0,0,.6,.2,1.9);sph(c2,.07,0,.012,.05,.55,.2,.9);const g=new THREE.ConeGeometry(.08,.17,4);g.rotateX(Math.PI/2);g.scale(1,.2,1);g.translate(0,0,-.25);add(col,g)});m.receiveShadow=false;G.add(m);
+    acts.push(tt=>{const a=ph+tt*sp*dir,rr=rad*(1+.15*Math.sin(tt*.07+ph));m.position.set(px+Math.cos(a)*rr*1.15+.1,y,pz+Math.sin(a)*rr*.8);m.rotation.y=Math.atan2(-Math.sin(a)*dir*1.15,Math.cos(a)*.8*dir)+.22*Math.sin(tt*2.2+ph)})});
+  G.visible=false;o.g.add(G);o.fx.push({kind:'gkoi',G,acts})}
 /* ---------- Leben, das mit den Gebieten wächst: je größer ein Reisfeld, Dorf, Wald, Fluss oder Pfad, desto mehr ist los ---------- */
 const MK={
   farm(t,o,q){const{spot,paddy}=spotter(t,o,q),p=spot(paddy,140);if(!p)return null;const G=new THREE.Group(),acts=[],n=2+(q()<.5?1:0);let k=0;
@@ -590,8 +626,8 @@ function buildTile(t){const T0=performance.now(),g=new THREE.Group(),r=rng(t.id*
   for(const p of t.path){let acc=0;for(let i=1;i<p.length;i++){acc+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);if(acc<.7)continue;acc=0;const lx=p[i][0]+(r()-.5)*.3,lz=p[i][1]+(r()-.5)*.3;if(hexDl(lx,lz)<.3||(t.riv.length&&riverD(t,lx,lz)<2.3))continue;
       const x=t.x+lx,z=t.z+lz;EU.set(0,r()*6,0);QT.setFromEuler(EU);SC.set(.36+.14*r(),.08,.3+.1*r());PS.set(x,height(x,z)-.01,z);M4.compose(PS,QT,SC);MX=M4.clone();add('stone',rockG[i%3].clone())}}MX=new THREE.Matrix4();
   if(t.bridge)bridge(t);
-  details(t,rng(t.id*131+7));if(!t.lite&&t.hero&&t.hero.k===7)deerLife(t,o);if(!t.lite&&!t.hero&&!t.cloud&&!t.hill&&!t.tun&&!Q.has('nofun'))fun(t,o);
-  if(t.houses.length){const h=t.houses[0];toro(h.x+Math.sin(h.ry)*3.1+1,h.z+Math.cos(h.ry)*3.1,.95)}
+  details(t,rng(t.id*131+7));if(!t.lite&&t.hero){const hk=t.hero.k;if(hk===7)deerLife(t,o);else if(hk===4)stageLife(t,o);else if(hk===8)koiLife(t,o)}if(!t.lite&&!t.hero&&!t.cloud&&!t.hill&&!t.tun&&!Q.has('nofun'))fun(t,o);
+  if(t.houses.length&&!(t.hero&&t.hero.k===8)){const h=t.houses[0];toro(h.x+Math.sin(h.ry)*3.1+1,h.z+Math.cos(h.ry)*3.1,.95)}
   /* Felsen: Flussufer, Zengarten, Wald */
   {const rk=[];const put=(x,z,s)=>{if(tileAt(x,z)!==t||(t.path.length&&polyD(t.path,x-t.x,z-t.z)<1.3))return;rk.push([x,height(x,z)-.05*s,z,s,r()*6,Math.floor(r()*3)])};
     for(const p of t.riv)for(let i=0;i<(LOW?10:22);i++){const q=p[Math.floor(r()*(p.length-1))],nx=p[1][1]-p[0][1],sd=r()<.5?-1:1,a=r()*6.28,dd=1.25+(r()-.3)*.9;put(t.x+q[0]+Math.cos(a)*dd,t.z+q[1]+Math.sin(a)*dd,.14+.3*r()*r())}
@@ -599,7 +635,7 @@ function buildTile(t){const T0=performance.now(),g=new THREE.Group(),r=rng(t.id*
     for(const o of t.zr)put(t.x+o[0],t.z+o[1],o[2]);
     for(const q of rk){EU.set(0,q[4],0);QT.setFromEuler(EU);SC.setScalar(q[3]);PS.set(q[0],q[1],q[2]);M4.compose(PS,QT,SC);MX=M4.clone();add('rock',rockG[q[5]].clone());MX=new THREE.Matrix4()}
     for(const q of rk)if(q[3]>.55&&TILES.get(key(t.q,t.r)).e.includes('Z')&&r()<.5){toro(q[0]+1.2,q[2]+.6,.9);break}}
-  for(const k in BK){keep(o,'b_'+k,BK[k].length>1?mergeGeometries(BK[k]):BK[k][0],MAT[k],k!=='paper'&&k!=='lamp');delete BK[k]}
+  for(const k in BK){keep(o,'b_'+k,BK[k].length>1?mergeGeometries(BK[k]):BK[k][0],MAT[k],k!=='paper'&&k.slice(0,4)!=='lamp');delete BK[k]}
   /* Sakura */
   {const pl=[];let tries=0;const hk=t.hero?t.hero.k:0,thin=hk===1||hk===2||hk===11,maxT=Math.round((LOW?8:14)*(hk===1?.4:thin?.5:t.tun?.55:hk===7?1.5:1)),padM=thin?3.2:hk===7?2:1.5,gd=hk===7?[Math.cos(t.hero.dir),Math.sin(t.hero.dir)]:null;while(pl.length<maxT&&tries++<500){const lx=(r()-.5)*2*A,lz=(r()-.5)*2*R;if(hexDl(lx,lz)<1.5)continue;const x=t.x+lx,z=t.z+lz;if(weights(t,lx,lz,x,z)[0]<.62)continue;if(t.riv.length&&riverD(t,lx,lz)<(t.tun?3.7:2.5))continue;if(t.tun&&Math.hypot(lx-t.bridge.lx,lz-t.bridge.lz)<4.6)continue;if(t.path.length&&polyD(t.path,lx,lz)<1.8)continue;
       if(gd){const ux=lx-t.hero.lx,uz=lz-t.hero.lz,f=ux*gd[0]+uz*gd[1];if(f>0&&Math.abs(uz*gd[0]-ux*gd[1])<2.9+f*.1)continue}if(pl.some(p=>Math.hypot(p[0]-x,p[1]-z)<(hk===7?2:2.7))||t.pads.some(p=>Math.hypot(p.x-x,p.z-z)<p.r+padM)||(t.keep&&t.keep.some(p=>Math.hypot(p[0]-x,p[1]-z)<p[2])))continue;pl.push([x,z,hk===7?2.7+1.3*r():3.6+2.4*r()])}

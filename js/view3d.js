@@ -108,7 +108,7 @@ function init3d(T,HB,Art){
       parts.push([G3.pyr,PINK[2],mat(-.5,y+.06,0,.07,.1,.03,0,0,1.2)])}
     else if(o.t==='stone'){parts.push([G3.disc,cl.gravel,mat(x,y-.004,z,.1,.006,.1)]);parts.push([G3.stone,cl.stone,mat(x,y+.025,z,.055,.04,.045,r()*3,.2)]);
       parts.push([G3.stone,cl.stoneD,mat(x+.05,y+.012,z+.03,.028,.022,.025,r()*3)]);parts.push([G3.blob,cl.moss,mat(x-.04,y+.004,z+.04,.035,.012,.03)])}
-    else if(o.t==='bonsai'){parts.push([G3.disc,cl.gravel,mat(x,y-.004,z,.2,.006,.2)]);parts.push([G3.box,C('#8a5a3c'),mat(x,y,z,.11,.045,.08)]);parts.push([G3.trunk,cl.trunk,mat(x,y+.045,z,.026,.1,.026,0,.5,.35)]);
+    else if(o.t==='bonsai'){if(!o.nd)parts.push([G3.disc,cl.gravel,mat(x,y-.004,z,.2,.006,.2)]);parts.push([G3.box,C('#8a5a3c'),mat(x,y,z,.11,.045,.08)]);parts.push([G3.trunk,cl.trunk,mat(x,y+.045,z,.026,.1,.026,0,.5,.35)]);
       for(const[dx,dy,dz,rr]of[[-.045,.12,0,.055],[.045,.16,.02,.05],[0,.19,-.02,.04]])parts.push([G3.blob,cl.pine,mat(x+dx,y+dy,z+dz,rr,rr*.5,rr,r()*3)])}
     else if(o.t==='lantern'){parts.push([G3.box,cl.stone,mat(x,y,z,.055,.018,.055)]);parts.push([G3.cyl,cl.stone,mat(x,y+.018,z,.022,.06,.022)]);
       parts.push([G3.box,cl.light,mat(x,y+.078,z,.042,.035,.042)]);parts.push([G3.pyr,cl.stoneD,mat(x,y+.113,z,.075,.035,.075)])}
@@ -120,7 +120,10 @@ function init3d(T,HB,Art){
         for(const sx of[-.14,.14]){B(G3.cyl,cl.red,sx,0,.06,.03,.32,.03);B(G3.box,cl.black,sx,0,.06,.045,.02,.045)}
         B(G3.box,cl.red,0,.235,.06,.36,.024,.024);B(G3.box,cl.red,0,.29,.06,.38,.026,.032);B(G3.box,cl.black,0,.316,.06,.46,.024,.05);B(G3.box,cl.black,-.22,.322,.06,.06,.024,.05,0,0,.35);B(G3.box,cl.black,.22,.322,.06,.06,.024,.05,0,0,-.35);
         B(G3.box,cl.white,0,.2,.06,.3,.012,.012);for(const sx of[-.08,0,.08])B(G3.box,cl.white,sx,.165,.06,.022,.035,.004);
-        B(G3.box,cl.stone,0,0,-.17,.18,.03,.15);B(G3.box,cl.wall,0,.03,-.17,.12,.08,.1);B(G3.box,cl.red,0,.03,-.118,.05,.06,.004);B(G3.box,cl.dark,0,.11,-.17,.2,.012,.18);B(G3.gable,cl.dark,0,.12,-.17,.17,.06,.19,Math.PI/2);B(G3.ball,cl.gold,0,.185,-.17,.012,.012,.012);
+        B(G3.box,cl.stoneD,0,0,-.22,.3,.02,.24);B(G3.box,cl.stone,0,.02,-.22,.25,.02,.2);B(G3.box,cl.stone,0,0,-.085,.12,.02,.05);B(G3.box,cl.wall,0,.04,-.22,.16,.11,.13);for(const sx of[-.09,.09])for(const sz of[-.295,-.145])B(G3.cyl,cl.red,sx,.04,sz,.016,.11,.016);
+        B(G3.box,cl.wood,0,.04,-.153,.07,.085,.004);B(G3.box,cl.gold,0,.04,-.15,.006,.085,.004);B(G3.box,cl.white,0,.135,-.14,.17,.01,.01);for(const sx of[-.05,0,.05])B(G3.box,cl.white,sx,.108,-.139,.016,.028,.003);
+        B(G3.box,cl.red,0,.15,-.22,.2,.012,.17);B(G3.pyr,cl.dark,0,.162,-.22,.3,.055,.27);B(G3.box,cl.red,0,.21,-.22,.09,.03,.08);B(G3.pyr,cl.dark,0,.24,-.22,.19,.075,.17);B(G3.ball,cl.gold,0,.318,-.22,.013,.018,.013);
+        B(G3.box,cl.wood,0,.04,-.12,.07,.035,.035);for(const sx of[-.17,.17]){B(G3.box,cl.stone,sx,0,-.09,.05,.016,.05);B(G3.cyl,cl.stone,sx,.016,-.09,.02,.05,.02);B(G3.box,cl.light,sx,.066,-.09,.036,.03,.036);B(G3.pyr,cl.stoneD,sx,.096,-.09,.066,.03,.066)}
         for(const sx of[-.24,.24])props(parts,{t:'lantern',x:P2(sx,.16)[0],y:P2(sx,.16)[1],dy:o.dy,s:'sl'+sx})}
       else if(o.t==='huegel'){B(G3.ball,cl.bush[1],0,-.07,0,.47,.22,.43);B(G3.ball,cl.bush[0],.02,.0,-.01,.3,.17,.27);
         for(const sx of[-.08,.08])for(const sz of[-.07,.07])B(G3.cyl,cl.red,sx,.15,sz,.014,.13,.014);B(G3.box,cl.wood,0,.19,0,.14,.014,.06);B(G3.pyr,cl.dark,0,.28,0,.26,.08,.24);B(G3.ball,cl.gold,0,.36,0,.014,.014,.014);
@@ -148,7 +151,9 @@ function init3d(T,HB,Art){
         B(G3.box,cl.wood,0,.06,-.06,.09,.05,.06);B(G3.cyl,cl.tea,0,.16,-.06,.11,.09,.11,0,Math.PI/2);B(G3.disc,cl.white,0,.16,-.014,.05,.004,.05,0,Math.PI/2);
         person(-.12,0,cl.blue);person(.13,.02,cl.red);
         for(const sx of[-.34,.34]){B(G3.cyl,cl.wood,sx,0,.2,.01,.2,.01);B(G3.ball,cl.lamp,sx,.17,.2,.022,.03,.022)}}
-      else if(o.t==='steg'||o.t==='bridge'){const A=.09,H=i=>Math.cos(i/4*1.45)*A,deck=C('#8a4a36');for(let i=-4;i<=4;i++)B(G3.box,deck,i*.062,.02+H(i),0,.064,.016,.17,0,0,Math.atan(-Math.sin(i/4*1.45)*A*1.45/.248));
+      else if(o.t==='steg'){const deck=C('#b08a5c');for(let i=-11;i<=11;i++){B(G3.box,deck,i*.052,.026,0,.046,.012,.15+(i%3?0:.012));if(i%4===0)for(const sz of[-.078,.078])B(G3.cyl,cl.wood,i*.052,-.02,sz,.016,.07,.016)}
+        for(const sz of[-.06,.06])B(G3.box,cl.wood,0,.014,sz,1.17,.012,.014)}
+      else if(o.t==='bridge'){const A=.09,H=i=>Math.cos(i/4*1.45)*A,deck=C('#8a4a36');for(let i=-4;i<=4;i++)B(G3.box,deck,i*.062,.02+H(i),0,.064,.016,.17,0,0,Math.atan(-Math.sin(i/4*1.45)*A*1.45/.248));
         for(const sz of[-.08,.08]){for(const i of[-4,-2,0,2,4])B(G3.cyl,cl.red,i*.062,.02+H(i),sz,.014,.06,.014);for(let i=-4;i<4;i++){const y0=H(i),y1=H(i+1);B(G3.box,cl.red,(i+.5)*.062,.075+(y0+y1)/2,sz,.066,.012,.012,0,0,Math.atan2(y1-y0,.062))}
           for(const i of[-4,4])B(G3.ball,cl.gold,i*.062,.09+H(i),sz,.013,.015,.013)}
         for(const sx of[-.25,.25])for(const sz of[-.08,.08])B(G3.cyl,cl.red,sx,-.04,sz,.016,.07,.016)}
@@ -158,11 +163,14 @@ function init3d(T,HB,Art){
         B(G3.cyl,cl.wood,-.2,0,.1,.01,.24,.01);B(G3.pyr,cl.red,-.2,.225,.1,.26,.04,.26);B(G3.ball,cl.gold,-.2,.265,.1,.008,.008,.008);
         for(const sx of[-.3,.32])B(G3.cyl,cl.wood,sx,0,-.22,.01,.24,.01);for(let i=0;i<7;i++)B(G3.ball,i%2?cl.white:PINK[1],-.3+i*.103,.22-Math.sin(i/6*Math.PI)*.045,-.22,.02,.026,.02);
         for(const[sx,sz]of[[.1,.14],[.16,.2],[.05,.22]])B(G3.ball,i3(sx)?PINK[0]:PINK[2],sx,.02,sz,.012,.016,.012);sign(C('#e2789a'))}
-      else if(o.t==='ernte'){for(const sz of[-.12,.06]){for(const sx of[-.22,.22]){B(G3.cyl,cl.wood,sx-.03,0,sz,.012,.19,.012,0,0,-.28);B(G3.cyl,cl.wood,sx+.03,0,sz,.012,.19,.012,0,0,.28)}B(G3.box,cl.wood,0,.165,sz,.52,.012,.012);
-          for(let i=0;i<9;i++){B(G3.box,i%2?cl.grain:cl.straw,-.2+i*.05,.075,sz,.042,.095,.03);B(G3.box,cl.straw,-.2+i*.05,.16,sz,.03,.02,.04)}}
-        for(const[sx,sz]of[[-.26,.2],[-.17,.24],[-.21,.15]]){B(G3.pyr,cl.grain,sx,0,sz,.07,.13,.07);B(G3.box,cl.wood,sx,.075,sz,.03,.008,.03)}
-        B(G3.box,cl.wood,.2,.035,.2,.16,.012,.1);for(const sz of[.145,.255])B(G3.disc,cl.tea,.2,.035,sz,.035,.012,.035,0,Math.PI/2);B(G3.box,cl.grain,.2,.047,.2,.13,.045,.08);B(G3.box,cl.wood,.31,.04,.2,.1,.008,.008);
-        B(G3.cyl,cl.wood,.05,0,.22,.01,.17,.01);B(G3.box,cl.wood,.05,.11,.22,.14,.01,.01);B(G3.box,cl.blue,.05,.07,.22,.05,.05,.02);B(G3.ball,cl.skin,.05,.15,.22,.02,.02,.02);B(G3.pyr,cl.straw,.05,.162,.22,.075,.028,.075);sign(C('#e3ad3c'))}
+      else if(o.t==='ernte'){B(G3.disc,C('#e2d0a0'),0,-.004,.02,.36,.006,.3);
+        {const sz=-.3;for(const sx of[-.2,.02]){B(G3.cyl,cl.wood,sx-.03,0,sz,.012,.17,.012,0,0,-.28);B(G3.cyl,cl.wood,sx+.03,0,sz,.012,.17,.012,0,0,.28)}B(G3.box,cl.wood,-.09,.15,sz,.3,.012,.012);for(let i=0;i<5;i++){B(G3.box,i%2?cl.grain:cl.straw,-.19+i*.05,.065,sz,.042,.09,.03);B(G3.box,cl.straw,-.19+i*.05,.145,sz,.03,.02,.04)}}
+        B(G3.box,cl.tea,0,0,0,.15,.035,.13);for(const[sx,sz]of[[-.065,-.055],[.065,-.055],[-.065,.055],[.065,.055]])B(G3.cyl,cl.red,sx,0,sz,.012,.04,.012);B(G3.box,cl.wood,0,.035,0,.07,.03,.05);B(G3.cyl,cl.red,0,.11,-.035,.09,.07,.09,0,Math.PI/2);for(const sz of[-.036,.036])B(G3.disc,cl.white,0,.11,sz,.038,.003,.038,0,Math.PI/2);
+        B(G3.cyl,cl.wood,0,.035,-.055,.012,.3,.012);B(G3.ball,cl.gold,0,.34,-.055,.014,.014,.014);person(.07,.0,cl.red);
+        for(const[px,pz]of[[-.29,-.16],[.29,-.16],[-.29,.2],[.29,.2]]){B(G3.cyl,cl.wood,px,0,pz,.01,.2,.01);for(let i=1;i<5;i++){const f=i/5;B(G3.ball,[cl.lamp,cl.white,C('#f2a03c')][i%3],px*f,.33-.13*f-.05*Math.sin(f*Math.PI),-.055+(pz+.055)*f,.017,.023,.017)}}
+        [cl.blue,cl.pinkc,cl.white,cl.red,cl.gold,C('#5d7f9b'),cl.pinkc,cl.blue].forEach((c,i)=>{const a=i*Math.PI/4+.3;person(Math.cos(a)*.2,.02+Math.sin(a)*.17,c,i%3===0)});
+        for(const[bx,by]of[[-.045,0],[0,0],[.045,0],[-.022,.036],[.022,.036],[0,.072]]){B(G3.cyl,cl.straw,.25+bx,.021+by,-.02,.042,.07,.042,0,Math.PI/2);B(G3.cyl,cl.tea,.25+bx,.021+by,.006,.044,.008,.044,0,Math.PI/2)}
+        sign(C('#e3ad3c'))}
       else if(o.t==='hirsch'){// Sika-Hirsch, schaut zur Waldkante (lokal +z)
         const fur=C('#a8673f'),sp=cl.white,ant=C('#d8c7a8');for(const[lx,lz]of[[-.035,-.06],[.035,-.06],[-.035,.06],[.035,.06]])B(G3.cyl,cl.wood,lx,0,lz,.016,.1,.016);
         B(G3.blob,fur,0,.12,0,.09,.065,.17);for(const[lx,lz]of[[-.04,-.03],[.04,0],[-.035,.04],[.04,.06],[0,-.06]])B(G3.ball,sp,lx,.15,lz,.012,.012,.012);B(G3.ball,sp,0,.13,-.085,.025,.03,.012);
@@ -173,7 +181,9 @@ function init3d(T,HB,Art){
         B(G3.box,cl.wood,0,.13,0,.2,.016,.38);B(G3.box,cl.dark,0,.146,0,.3,.01,.46);B(G3.pyr,cl.dark,0,.152,0,.29,.04,.45);
         B(G3.box,cl.wall,0,.17,0,.15,.07,.26);for(const sz of[-.07,0,.07])B(G3.box,cl.black,.076,.19,sz,.004,.022,.03);B(G3.box,cl.dark,0,.24,0,.24,.01,.36);B(G3.pyr,cl.dark,0,.246,0,.23,.07,.35);for(const sz of[-.15,.15])B(G3.ball,cl.gold,0,.255,sz,.012,.018,.012)}
       else if(o.t==='gaertnerin'){B(G3.box,cl.stone,-.14,0,-.1,.2,.02,.16);B(G3.box,cl.wall,-.14,.02,-.1,.17,.1,.13);B(G3.box,cl.wood,-.14,.02,-.033,.05,.07,.006);B(G3.pyr,cl.thatch,-.14,.12,-.1,.25,.09,.2);
-        B(G3.box,cl.wood,.13,.06,.06,.2,.014,.09);for(const sx of[.05,.21])B(G3.box,cl.wood,sx,0,.06,.012,.06,.07);props(parts,{t:'bonsai',x:P2(.13,.06)[0],y:P2(.13,.06)[1],dy:(o.dy||0)+.074,s:'gb'});
+        B(G3.box,cl.wood,.13,.06,.06,.2,.014,.09);for(const sx of[.05,.21])B(G3.box,cl.wood,sx,0,.06,.012,.06,.07);props(parts,{t:'bonsai',x:P2(.13,.06)[0],y:P2(.13,.06)[1],dy:(o.dy||0)+.074,s:'gb',nd:1});
+        B(G3.disc,cl.stone,.16,-.003,-.19,.15,.008,.11);B(G3.disc,C('#3f7f86'),.16,-.001,-.19,.13,.008,.092);for(let i=0;i<10;i++){const a=i*.63;B(G3.stone,i%2?cl.stone:cl.stoneD,.16+Math.cos(a)*.14,.004,-.19+Math.sin(a)*.1,.02,.012,.017,a)}B(G3.disc,cl.lily,.22,.007,-.22,.02,.002,.02);
+        for(const[kx,kz,ka,c]of[[.12,-.17,.4,cl.koi],[.19,-.21,2.6,cl.white]]){B(G3.blob,c,kx,.009,kz,.03,.004,.012,ka)}
         person(-.02,.14,cl.blue,true)}
       else if(o.t==='bauernhof'){B(G3.box,cl.stone,0,0,0,.38,.022,.24);B(G3.box,cl.wall,0,.022,0,.34,.09,.2);for(const sx of[-.17,-.06,.06,.17])B(G3.box,cl.wood,sx,.022,.101,.012,.09,.004);B(G3.box,cl.light,0,.04,.102,.07,.05,.004);
         B(G3.box,cl.thatch,0,.112,0,.42,.02,.28);B(G3.pyr,cl.thatch,0,.12,0,.44,.2,.3);B(G3.box,cl.tea,0,.3,0,.16,.02,.05);
@@ -195,7 +205,9 @@ function init3d(T,HB,Art){
           B(G3.box,cl.dark,0,yy+.075,0,w*1.5,.01,w*1.5);if(i<2){B(G3.pyr,cl.dark,0,yy+.083,0,w*1.45,.045,w*1.45);B(G3.gable,cl.dark,0,yy+.083,w*.5,w*.3,.045,w*.5,0)}else{B(G3.gable,cl.dark,0,yy+.083,0,w*1.3,.075,w*1.4,Math.PI/2);for(const sx of[-.09,.09])B(G3.ball,cl.gold,sx,yy+.168,0,.014,.02,.008)}yy+=.115}
         B(G3.box,cl.wood,0,.14,.131,.05,.05,.004);B(G3.box,cl.stone,0,0,.25,.1,.03,.12);B(G3.box,cl.stone,0,.03,.22,.1,.03,.07);
         for(const sx of[-.24,.24]){B(G3.cyl,cl.wood,sx,0,.27,.01,.26,.01);B(G3.box,cl.red,sx+.03,.14,.27,.05,.11,.006)}sign(C('#c8423a'))}
-      else if(o.t==='moench'){B(G3.disc,cl.gravel,-.12,-.004,-.08,.2,.006,.18);B(G3.box,cl.wall,-.14,0,-.1,.16,.1,.13);B(G3.pyr,cl.thatch,-.14,.1,-.1,.24,.1,.2);B(G3.box,cl.wood,-.14,0,-.034,.04,.06,.004);
+      else if(o.t==='moench'){{const K=1.35,J=(g,c,lx,ly,lz,sx,sy,sz)=>B(g,c,-.13+lx*K,.025+ly*K,-.1+lz*K,sx*K,sy*K,sz*K);B(G3.box,cl.stoneD,-.13,-.04,-.1,.34,.065,.3);
+          J(G3.box,cl.stone,0,0,0,.2,.022,.17);J(G3.box,cl.stoneD,0,.022,0,.15,.02,.12);J(G3.cyl,cl.stone,0,.042,0,.085,.02,.085);J(G3.cyl,cl.stone,0,.062,0,.066,.1,.066);J(G3.ball,cl.stone,0,.195,0,.036,.036,.036);J(G3.pyr,cl.straw,0,.217,0,.11,.03,.11);J(G3.box,cl.red,0,.105,.035,.045,.04,.006);
+          for(const sx of[-.095,.095]){J(G3.box,cl.stone,sx,0,.075,.04,.014,.04);J(G3.cyl,cl.stone,sx,.014,.075,.016,.04,.016);J(G3.box,cl.light,sx,.054,.075,.03,.026,.03);J(G3.pyr,cl.stoneD,sx,.08,.075,.056,.026,.056)}for(let i=0;i<3;i++)J(G3.ball,i%2?cl.gold:cl.lamp,-.03+i*.03,.006,.1,.009,.009,.009)}
         B(G3.cyl,C('#b5523b'),.12,0,.06,.04,.09,.04);B(G3.ball,cl.skin,.12,.105,.06,.02,.02,.02);B(G3.pyr,cl.straw,.12,.118,.06,.08,.028,.08);B(G3.cyl,cl.wood,.17,0,.07,.006,.17,.006);B(G3.ball,cl.light,.17,.175,.07,.012,.012,.012)}
       else if(o.t==='pilger'){const cs=[cl.white,cl.white,cl.white,cl.white,cl.white];[-.3,-.2,.2,.3,.39].forEach((lx,i)=>{const lz=(i%2?.02:-.02);person(lx,lz,cs[i],true);B(G3.cyl,cl.wood,lx+.03,0,lz+.03,.006,.11,.006)});
         B(G3.box,cl.red,-.3,.11,.035,.006,.07,.045);B(G3.cyl,cl.wood,-.3,0,.035,.006,.19,.006);
