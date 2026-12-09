@@ -342,7 +342,7 @@ function details(t,r){const ok=(lx,lz,dr=2.6,dp=1.6)=>hexDl(lx,lz)>1.2&&(!t.riv.
   if(t.pend&&!t.feat)toro(t.x+t.pend[0]*1.25,t.z+t.pend[1]*1.25,1.5);// Pfadende: der Weg endet an einer Steinlaterne
   if(t.flag&&MAT['ban'+t.flag])for(let k=0;k<150;k++){const sp=k<45?5:9;let lx=(r()-.5)*sp,lz=(r()-.5)*sp;
     if(t.fj&&t.fj.length&&k<110){const fj=t.fj,j=k<50?fj[fj.length>>1]:fj[k%fj.length],a=j*Math.PI/3+(r()-.5)*(k<50?.5:.9),d=3.4+r()*3.2;lx=Math.cos(a)*d;lz=Math.sin(a)*d;if(weights(t,lx,lz,t.x+lx,t.z+lz)['SRDZ'.indexOf(t.flag)]<.6)continue}
-    if(!ok(lx,lz))continue;t.flagP=[t.x+lx,t.z+lz];at(t.x+lx,t.z+lz,.5);cyl('woodD',.07,.09,6.2,0,3.1,0,8);box('woodD',1.5,.08,.08,.68,5.9,0);box('ban'+t.flag,1.25,4,.03,.72,3.85,0);box('kimono',1.25,.3,.035,.72,5.3,0);sph('gold',.13,0,6.25,0);break}
+    if(!ok(lx,lz))continue;if(t.feat==='dorftor'&&t.path.length){const gp=t.path[0],gc=gp[gp.length>>1];if(Math.hypot(lx-gc[0],lz-gc[1])<5.6)continue}t.flagP=[t.x+lx,t.z+lz];at(t.x+lx,t.z+lz,.5);cyl('woodD',.07,.09,6.2,0,3.1,0,8);box('woodD',1.5,.08,.08,.68,5.9,0);box('ban'+t.flag,1.25,4,.03,.72,3.85,0);box('kimono',1.25,.3,.035,.72,5.3,0);sph('gold',.13,0,6.25,0);break}
   if(t.path.length&&t.ty.filter(v=>v===0).length>=2){const p=t.path[0];for(const f of[.3,.7,.5]){const i=Math.max(1,Math.floor(f*(p.length-1))),lx=p[i][0],lz=p[i][1];if(hexDl(lx,lz)<2.6||(t.riv.length&&riverD(t,lx,lz)<3.6))continue;at(t.x+lx,t.z+lz,Math.atan2(p[i+1][0]-p[i-1][0],p[i+1][1]-p[i-1][1]));toriiAt(1);break}}
   if(t.pond){const pd=t.pond,a=t.e.indexOf('W')*Math.PI/3+Math.PI+(r()-.5)*.9,ca=Math.cos(a),sa=Math.sin(a),L=pd.r+.4,bx=t.x+pd.x+ca*(pd.r+.7),bz=t.z+pd.z+sa*(pd.r+.7),ry=Math.atan2(-ca,-sa),jy=WL+.34;at(bx,bz,ry,0);
     for(let z=-.3;z<=L;z+=.17)box('woodL',.95+.04*Math.sin(z*40),.045,.15,0,jy+.01*Math.sin(z*90),z,.02*Math.sin(z*70));for(const sx of[-.42,.42]){for(let z=.2;z<=L;z+=1.05){cyl('wood',.055,.06,1.5,sx,jy-.45,z,8);cyl('rope',.062,.062,.06,sx,jy+.2,z,8)}box('wood',.07,.07,L+.3,sx,jy-.06,L/2-.15)}
@@ -355,7 +355,7 @@ function details(t,r){const ok=(lx,lz,dr=2.6,dp=1.6)=>hexDl(lx,lz)>1.2&&(!t.riv.
   if(t.feat==='dorftor'&&t.path.length){const p=t.path[0],i=p.length>>1,gx=t.x+p[i][0],gz=t.z+p[i][1],S=1.32;MX=new THREE.Matrix4().makeRotationY(Math.atan2(p[i+1][0]-p[i-1][0],p[i+1][1]-p[i-1][1])).scale(new THREE.Vector3(S,S,S)).setPosition(gx,height(gx,gz)-.03,gz);
     for(const sx of[-1,1]){for(const sz of[-.55,.55]){cyl('red',.15,.17,2.9,sx*1.3,1.45,sz,10);cyl('stone',.24,.28,.22,sx*1.3,.1,sz,8);cyl('gold',.165,.165,.1,sx*1.3,2.5,sz,10)}
       box('stone',1.5,.5,.8,sx*2.25,.2,0);box('plaster',1.4,1.5,.4,sx*2.25,1.15,0);box('woodD',1.44,.1,.44,sx*2.25,1.45,0);box('tile',1.7,.1,.75,sx*2.25,2.02,.3,0,.5,0);box('tile',1.7,.1,.75,sx*2.25,2.02,-.3,0,-.5,0);box('woodD',1.75,.1,.12,sx*2.25,2.22,0);
-      box('woodL',1.25,2.2,.08,sx*1.85,1.15,1.1,sx*1.15);for(const dy of[.5,1.7])box('woodD',1.27,.1,.1,sx*1.85,dy,1.1,sx*1.15)}
+}
     for(const sz of[-.55,.55])box('woodD',3.3,.24,.26,0,2.82,sz);box('woodD',.26,.2,1.5,-1.3,2.98,0);box('woodD',.26,.2,1.5,1.3,2.98,0);
     box('tile',4.7,.1,1.6,0,3.22,.64,0,.42,0);box('tile',4.7,.1,1.6,0,3.22,-.64,0,-.42,0);for(const sx of[-1,1])box('tileEnd',.1,.12,2.9,sx*2.36,3.2,0);
     box('plaster',2.5,.95,1.15,0,3.95,0);box('woodD',2.56,.08,1.2,0,3.5,0);box('paperD',1.7,.4,1.18,0,4,0);for(const sx of[-1,0,1])box('woodD',.07,.95,1.2,sx*1.2,3.95,0);
@@ -481,7 +481,14 @@ function deerLife(t,o){const h=t.hero,x=t.x+h.lx,z=t.z+h.lz,q=rng(t.id*77+5),G=n
   G.visible=false;o.g.add(G);o.fx.push({kind:'deer',G,acts})}
 /* Matsuri-Bühne: Tänzerinnen im Kimono; Bonsai-Garten: Kois ziehen langsam durch den Teich */
 const DANCE=[[-.55,.45,'banS',.3],[.35,.55,'kimono',-.2],[1.2,.3,'banR',-.5],[-.1,-.35,'cloth',.1],[.85,-.4,'banS',-.3]];
-function dancer(m){person({mat:m,obi:m==='banS'?'kimono':'obi',s:.86});cyl(m,.04,.07,.4,.22,.72,.02,6,0,-1.15);cyl(m,.04,.07,.4,-.2,.6,.04,6,0,.7);cyl('gold',.14,.14,.012,.44,.86,.03,10,Math.PI/2,0);box('banD',.2,.14,.1,0,.5,-.13)}
+function dancer(m){const S=.86,tr=m==='banS'||m==='banR'?'kimono':'banD';person({mat:m,obi:m==='banS'?'kimono':'obi',s:S});box('banD',.2*S,.14*S,.1*S,0,.6*S,-.13*S);
+  /* Arme setzen an den Schultern an, daran hängen die langen Furisode-Ärmel */
+  const poly=(k,P,d)=>{const sh=new THREE.Shape();P.forEach((p,i)=>i?sh.lineTo(p[0],p[1]):sh.moveTo(p[0],p[1]));const g=new THREE.ExtrudeGeometry(sh,{depth:d,bevelEnabled:false});g.translate(0,0,-d/2);g.scale(S,S,1);add(k,g)};
+  for(const[sd,lift]of[[1,.13],[-1,-.05]]){const sx=sd*.115,sy=.83,hx=sd*.45,hy=.83+lift,dx=hx-sx,dy=hy-sy,L=Math.hypot(dx,dy);
+    cyl(m,.036*S,.055*S,L*S,(sx+hx)/2*S,(sy+hy)/2*S,0,6,0,Math.atan2(-dx,dy));sph('skin',.03*S,(hx+sd*.025)*S,(hy+dy/L*.025)*S,0);sph(m,.062*S,sx*S,sy*S,0);
+    const A=[sx+sd*.03,sy+.035],B=[hx-sd*.01,hy+.04],C=[hx-sd*.02,hy-.52],D=[sx+sd*.09,sy-.47];poly(m,[A,B,C,[C[0]-sd*.05,C[1]-.03],D],.05);
+    poly(tr,[[C[0]+sd*.002,C[1]+.12],[C[0]+sd*.002,C[1]-.002],[C[0]-sd*.05,C[1]-.034],[D[0]-sd*.002,D[1]-.002],[D[0]-sd*.002,D[1]+.11]],.056)}
+  cyl('gold',.085*S,.085*S,.012,.5*S,1.04*S,.02,10,Math.PI/2,0)}
 function stageLife(t,o){const h=t.hero,x=t.x+h.lx,z=t.z+h.lz,ry=h.ry||0,c=Math.cos(ry),sn=Math.sin(ry),y=height(x,z)-.03+.5,G=new THREE.Group(),acts=[];
   DANCE.forEach(([dx,dz,mt,a],i)=>{const m=actor(()=>dancer(mt)),ph=i*1.3;G.add(m);acts.push(tt=>{const u=dx+.16*Math.sin(tt*.55+ph),w=dz+.07*Math.sin(tt*1.1+ph);m.position.set(x+u*c+w*sn,y+.035*Math.abs(Math.sin(tt*1.1+ph)),z-u*sn+w*c);m.rotation.y=ry+a+.55*Math.sin(tt*.55+ph);m.rotation.z=.07*Math.sin(tt*1.1+ph)})});
   G.visible=false;o.g.add(G);o.fx.push({kind:'dance',G,acts})}
