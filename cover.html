@@ -7,7 +7,10 @@
 <style>
   html,body{margin:0;height:100%;background:#1b1622;overflow:hidden}
   canvas{display:block;width:100vw;height:100vh}
-  #load{position:fixed;inset:0;display:grid;place-items:center;color:#f6dfe6;font:16px/1.4 Georgia,serif;letter-spacing:.08em;transition:opacity 1.2s}
+  /* Standbild der Szene: sofort sichtbar, bis die 3D-Landschaft aufgebaut ist, dann weich ausgeblendet */
+  #load{position:fixed;inset:0;font-size:0;transition:opacity 1.2s;background:#c9b6dc url(img/cover-l.jpg?v=__BUILD__) center/cover no-repeat}
+  @media(orientation:portrait){#load{background-image:url(img/cover-p.jpg?v=__BUILD__)}}
+  #title{z-index:1}
   #load.done{opacity:0;pointer-events:none}
   #title{position:fixed;left:6vw;top:9vh;color:#fff;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",Georgia,serif;
     text-shadow:0 2px 24px rgba(60,20,50,.55),0 0 2px rgba(60,20,50,.4);pointer-events:none}
@@ -19,6 +22,22 @@
   #title i{display:block;font-style:normal;font-size:min(3.4vw,5vh);letter-spacing:.3em;margin-bottom:1vh;opacity:.9}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+<!-- alle Module sofort parallel laden statt erst nacheinander beim Auflösen der Importe -->
+<link rel="modulepreload" href="./vendor/three/three.module.js">
+<link rel="modulepreload" href="./vendor/three/three.core.js">
+<link rel="modulepreload" href="./vendor/three/addons/postprocessing/EffectComposer.js">
+<link rel="modulepreload" href="./vendor/three/addons/postprocessing/TexturePass.js">
+<link rel="modulepreload" href="./vendor/three/addons/postprocessing/ShaderPass.js">
+<link rel="modulepreload" href="./vendor/three/addons/postprocessing/UnrealBloomPass.js">
+<link rel="modulepreload" href="./vendor/three/addons/postprocessing/OutputPass.js">
+<link rel="modulepreload" href="./vendor/three/addons/postprocessing/Pass.js">
+<link rel="modulepreload" href="./vendor/three/addons/postprocessing/MaskPass.js">
+<link rel="modulepreload" href="./vendor/three/addons/shaders/CopyShader.js">
+<link rel="modulepreload" href="./vendor/three/addons/shaders/LuminosityHighPassShader.js">
+<link rel="modulepreload" href="./vendor/three/addons/shaders/OutputShader.js">
+<link rel="modulepreload" href="./vendor/three/addons/objects/Water.js">
+<link rel="modulepreload" href="./vendor/three/addons/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="./js/cover.js?v=__BUILD__">
 </head>
 <body>
 <canvas id="c"></canvas>
