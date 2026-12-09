@@ -8,8 +8,10 @@
   html,body{margin:0;height:100%;background:#1b1622;overflow:hidden}
   canvas{display:block;width:100vw;height:100vh}
   /* Standbild der Szene: sofort sichtbar, bis die 3D-Landschaft aufgebaut ist, dann weich ausgeblendet */
-  #load{position:fixed;inset:0;font-size:0;transition:opacity 1.2s;background:#c9b6dc url(img/cover-l.jpg?v=__BUILD__) center/cover no-repeat}
-  @media(orientation:portrait){#load{background-image:url(img/cover-p.jpg?v=__BUILD__)}}
+  #load{position:fixed;inset:0;font-size:0;transition:opacity 1.2s;background:#c9b6dc url(img/cover-l.jpg?v=__BUILD__) center/auto 100% no-repeat}
+  /* Die Kamera hat je Bildformat einen festen senkrechten Blickwinkel (hoch 52°, mittel 38°, breit 32°): Das Standbild füllt deshalb immer die Höhe und wird seitlich beschnitten, dann stimmt der Ausschnitt mit der 3D-Szene überein. */
+  @media(max-aspect-ratio:1499/1000){#load{background-image:url(img/cover-m.jpg?v=__BUILD__)}}
+  @media(max-aspect-ratio:999/1000){#load{background-image:url(img/cover-p.jpg?v=__BUILD__)}}
   #title{z-index:1}
   #load.done{opacity:0;pointer-events:none}
   #title{position:fixed;left:6vw;top:9vh;color:#fff;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",Georgia,serif;
@@ -42,6 +44,7 @@
 <body>
 <canvas id="c"></canvas>
 <div id="title" hidden><i>花びら</i><b>Hanabira</b><span>EIN SAKURA-LEGESPIEL</span></div>
+<script>if(/[?&]title\b/.test(location.search))document.getElementById("title").hidden=false</script>
 <div id="hint">Ziehen dreht die Ansicht · Mausrad oder zwei Finger zoomen</div>
 <div id="load">Die Landschaft erblüht …</div>
 <script type="module" src="./js/cover.js?v=__BUILD__"></script>
