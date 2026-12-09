@@ -11,6 +11,7 @@ import {Water} from 'three/addons/objects/Water.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const Q=new URLSearchParams(location.search), SHOT=Q.has('shot'), V3=THREE.Vector3;
+const OLD=Q.has('oldopt');// ?oldopt: Stand vor den Sparmaßnahmen, zum Vergleichen
 const LOW=Q.get('q')==='low'||(Q.get('q')!=='high'&&matchMedia('(pointer:coarse)').matches);
 
 /* ---------- Zufall und Rauschen ---------- */
@@ -82,7 +83,7 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(400,48,24),skyMat);scene.add(s
 scene.fog=new THREE.FogExp2(0xf0c4d2,.0078);
 
 const sun=new THREE.DirectionalLight(0xffd9a8,4.6);sun.position.copy(SUN).multiplyScalar(40);sun.castShadow=true;
-sun.shadow.mapSize.set(LOW?2048:4096,LOW?2048:4096);Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:5,far:80});sun.shadow.bias=-.0004;sun.shadow.normalBias=.035;sun.shadow.radius=2.5;scene.add(sun);
+sun.shadow.mapSize.set(LOW?2048:4096,LOW?2048:4096);Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:5,far:80});sun.shadow.bias=-.0004;sun.shadow.normalBias=.035;sun.shadow.radius=2.5;scene.add(sun);if(!OLD)sun.shadow.autoUpdate=false;// Licht und Schattenwerfer stehen still: die Schattenkarte wird nur in den ersten Bildern gerechnet
 scene.add(new THREE.HemisphereLight(0xc4d0ff,0xf3b6a0,.8));
 const fill=new THREE.DirectionalLight(0xc9d0ff,.5);fill.position.set(14,9,-10);scene.add(fill);
 
@@ -93,7 +94,7 @@ function box(k,w,h,d,x,y,z,ry=0,rx=0,rz=0){const g=new THREE.BoxGeometry(w,h,d),
   for(let f=0;f<6;f++)for(let i=0;i<4;i++){const j=f*4+i;uv.setXY(j,uv.getX(j)*S[f][0]*.5,uv.getY(j)*S[f][1]*.5)}
   if(rx||ry||rz)g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx,ry,rz)));g.translate(x,y,z);add(k,g)}
 function cyl(k,r0,r1,h,x,y,z,seg=14,rx=0,rz=0){const g=new THREE.CylinderGeometry(r0,r1,h,seg);if(rx||rz)g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx,0,rz)));g.translate(x,y,z);add(k,g)}
-function sph(k,r,x,y,z,sx=1,sy=1,sz=1){const g=new THREE.SphereGeometry(r,18,12);g.scale(sx,sy,sz);g.translate(x,y,z);add(k,g)}
+function sph(k,r,x,y,z,sx=1,sy=1,sz=1){const R=r*Math.max(sx,sy,sz),g=OLD||R>=.35?new THREE.SphereGeometry(r,18,12):R<.08?new THREE.SphereGeometry(r,8,6):R<.16?new THREE.SphereGeometry(r,10,7):new THREE.SphereGeometry(r,14,9);g.scale(sx,sy,sz);g.translate(x,y,z);add(k,g)}
 function tube(pts,rr,seg,vs=1){const n=pts.length,pos=[],nor=[],uv=[],idx=[],N=new V3(),B=new V3();let pt=null,len=0;
   for(let i=0;i<n;i++){const t=new V3().subVectors(pts[Math.min(i+1,n-1)],pts[Math.max(i-1,0)]).normalize();
     if(!pt){N.set(1,0,0);if(Math.abs(t.x)>.9)N.set(0,0,1);N.crossVectors(t,N).normalize()}else{const ax=new V3().crossVectors(pt,t),s=ax.length();if(s>1e-5){ax.normalize();N.applyAxisAngle(ax,Math.asin(Math.min(1,s)))}}
@@ -136,7 +137,7 @@ const terrainMat=std({vertexColors:true,map:rep(tGrit,1,1),bumpMap:tGrit,bumpSca
 let water;{const sh=new THREE.Shape(),L=[],Rr=[],n=80;for(let i=0;i<=n;i++){const x=mix(-A,A,i/n),w=rw(x)+1.5;L.push([x,zc(x)-w]);Rr.push([x,zc(x)+w])}
   sh.moveTo(L[0][0],-L[0][1]);for(const p of L)sh.lineTo(p[0],-p[1]);for(const p of Rr.reverse())sh.lineTo(p[0],-p[1]);
   water=new Water(new THREE.ShapeGeometry(sh),{textureWidth:LOW?512:1024,textureHeight:LOW?512:1024,waterNormals:tWaterN,sunDirection:SUN.clone(),sunColor:0xffe2c0,waterColor:0x1f5a5c,distortionScale:.9,fog:true,alpha:.9});
-  water.material.transparent=true;water.material.uniforms.size.value=14;water.rotation.x=-Math.PI/2;water.position.y=WL;scene.add(water);
+  water.material.transparent=true;water.material.uniforms.size.value=14;water.rotation.x=-Math.PI/2;water.position.y=WL;scene.add(water);{const ob=water.onBeforeRender;water.onBeforeRender=function(...x){if(this.userData.skip)return;ob.apply(this,x)}}// Spiegelung nur jedes zweite Bild
   /* Wasserfälle an beiden Flussenden */
   const fm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{t:uTime,map:{value:tStreak}},
     vertexShader:`varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -286,7 +287,7 @@ function patchLeaf(mat,{sway=0,back=1.2,glow=0}){mat.onBeforeCompile=sh=>{sh.uni
   im.castShadow=true;im.receiveShadow=false;im.frustumCulled=false;scene.add(im)}
 
 /* ---------- Gras, Blumen, Blütenteppich ---------- */
-{const N=LOW?60000:260000,g=new THREE.PlaneGeometry(.055,1,1,3);g.translate(0,.5,0);const p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i);p.setX(i,p.getX(i)*(1-y*.92));p.setZ(i,y*y*.28)}
+{const N=LOW?60000:260000,g=new THREE.PlaneGeometry(.055,1,1,OLD?3:2);g.translate(0,.5,0);const p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i);p.setX(i,p.getX(i)*(1-y*.92));p.setZ(i,y*y*.28)}
   const aN=new Float32Array(N*3),mat=std({side:THREE.DoubleSide,roughness:.8,color:0xffffff});
   mat.onBeforeCompile=sh=>{sh.uniforms.uTime=uTime;sh.vertexShader='attribute vec3 aN;uniform float uTime;varying float vH;\n'+sh.vertexShader.replace('#include <defaultnormal_vertex>','#include <defaultnormal_vertex>\ntransformedNormal=normalize(normalMatrix*aN);')
       .replace('#include <begin_vertex>',`#include <begin_vertex>\nvH=position.y;vec3 ip=instanceMatrix[3].xyz;float wv=sin(uTime*1.3+ip.x*.55+ip.z*.4)+.5*sin(uTime*2.9+ip.x*1.7-ip.z*1.1);transformed.z+=wv*.16*vH*vH;transformed.x+=wv*.05*vH*vH;`);
@@ -333,6 +334,7 @@ const birds=[];{const r=rng(61),rockM=std({color:0x8a7f86,map:tNoise,bumpMap:tNo
     const nt=4+Math.floor(r()*4);for(let i=0;i<nt;i++){const a=r()*6.28,d=r()*6.5,tx=Math.cos(a)*d,tz=Math.sin(a)*d,h=3+r()*2;const t=new THREE.Mesh(new THREE.CylinderGeometry(.12,.22,h*.6,6),trM);t.position.set(tx,h*.3,tz);g.add(t);
       for(let k=0;k<7;k++){const b=new THREE.Mesh(new THREE.IcosahedronGeometry(.9+r()*.9,2),blM);b.position.set(tx+(r()-.5)*2.6,h*.62+r()*1.6,tz+(r()-.5)*2.6);b.scale.y=.75;g.add(b)}}
     if(r()<.7){const hs=new THREE.Mesh(new THREE.BoxGeometry(2.6,1.4,2),std({color:0xe9dfcf}));hs.position.set(-3,.7,2);g.add(hs);const rf=new THREE.Mesh(new THREE.ConeGeometry(2.4,1.3,4),std({color:0x3c4658}));rf.rotation.y=.785;rf.scale.z=.8;rf.position.set(-3,2.05,2);g.add(rf)}
+    if(!OLD){/* je Material ein Netz statt bis zu 60 Einzelteile pro Insel */const by=new Map();for(const m of[...g.children]){m.updateMatrix();let q=m.geometry;if(q.index)q=q.toNonIndexed();q.applyMatrix4(m.matrix);if(!by.has(m.material))by.set(m.material,[]);by.get(m.material).push(q);g.remove(m)}for(const[mat,L]of by)g.add(new THREE.Mesh(mergeGeometries(L),mat))}
     g.position.set(x,y,z);g.scale.setScalar(sc);g.rotation.y=ry;g.userData={y,ph:r()*6};g.traverse(o=>{o.castShadow=false});scene.add(g);birds.push({isl:g})}
   const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute([0,0,.25, -1.1,0,0, 0,0,-.25, 0,0,.25, 0,0,-.25, 1.1,0,0, 0,-.02,.7, -.08,0,0, .08,0,0],3));bg.setAttribute('w',new THREE.Float32BufferAttribute([0,1,0,0,0,1,0,0,0],1));
   const bm=new THREE.ShaderMaterial({side:THREE.DoubleSide,fog:false,uniforms:{t:uTime},vertexShader:`attribute float w;uniform float t;varying float vW;void main(){vW=w;vec3 p=position;vec3 ip=instanceMatrix[3].xyz;p.y+=w*sin(t*5.+ip.x*.3)*.55;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(p,1.);}`,
@@ -398,7 +400,7 @@ const GradeShader={uniforms:{tDiffuse:{value:null},t:uTime},vertexShader:fsVert,
 function resize(){const w=innerWidth,h=innerHeight,pr=Math.min(devicePixelRatio||1,matchMedia('(pointer:coarse)').matches?1.5:2)*(+Q.get('ss')||1);renderer.setPixelRatio(pr);renderer.setSize(w,h,false);camera.aspect=w/h;
   camera.fov=(+Q.get('fov'))||(w/h<1?52:w/h<1.5?38:32);camera.updateProjectionMatrix();const W=Math.round(w*pr),H=Math.round(h*pr);
   if(sceneRT){sceneRT.dispose();composer.dispose()}
-  sceneRT=new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,samples:Q.has('nomsaa')?0:4,depthTexture:new THREE.DepthTexture(W,H)});
+  sceneRT=new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,samples:Q.has('nomsaa')?0:!OLD&&matchMedia('(pointer:coarse)').matches?2:4,depthTexture:new THREE.DepthTexture(W,H)});
   composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType}));composer.setPixelRatio(1);composer.setSize(W,H);
   composer.addPass(new TexturePass(sceneRT.texture));
   dof=new ShaderPass(DofShader);dof.uniforms.tDepth.value=sceneRT.depthTexture;dof.uniforms.res.value.set(W,H);dof.uniforms.maxblur.value=H/1080*(+Q.get('blur')||6.5);composer.addPass(dof);
@@ -417,6 +419,7 @@ function frame(now){if(CAP&&frames>3&&now-lastF<1000/30-3){requestAnimationFrame
   for(const b of birds){const g=b.isl;g.position.y=g.userData.y+Math.sin(t*.25+g.userData.ph)*.6}if(!SHOT)birds.fl.position.set(((t*.9)%90)-20,0,((t*.5)%50)-10);
   smoke.forEach(s=>{const k=(s.userData.o+t*.045)%1;s.position.set(SMK.x+k*k*2.2+Math.sin(k*9+s.userData.o*20)*.12,SMK.y+k*3.6,SMK.z+k*.9+s.userData.x);const sc=.35+k*1.9;s.scale.set(sc,sc,1);s.material.opacity=.34*Math.sin(Math.min(1,k*5)*1.57)*(1-k)});
   sv.copy(SUN).multiplyScalar(300).add(camera.position).project(camera);const front=sv.z<1;rays.uniforms.sun.value.set(sv.x*.5+.5,sv.y*.5+.5);rays.uniforms.amt.value=front?(+Q.get('rays')||.5):0;
+  if(!OLD){if(frames<4)sun.shadow.needsUpdate=true;water.userData.skip=frames>3&&frames%2===1}
   renderer.setRenderTarget(sceneRT);renderer.render(scene,camera);renderer.setRenderTarget(null);composer.render();
   if(++frames===2){document.getElementById('load').classList.add('done');window.__ready=true}
   if(!(SHOT||Q.has('step'))||frames<3)requestAnimationFrame(frame)}
