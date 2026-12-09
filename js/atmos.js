@@ -481,7 +481,14 @@ function deerLife(t,o){const h=t.hero,x=t.x+h.lx,z=t.z+h.lz,q=rng(t.id*77+5),G=n
   G.visible=false;o.g.add(G);o.fx.push({kind:'deer',G,acts})}
 /* Matsuri-Bühne: Tänzerinnen im Kimono; Bonsai-Garten: Kois ziehen langsam durch den Teich */
 const DANCE=[[-.55,.45,'banS',.3],[.35,.55,'kimono',-.2],[1.2,.3,'banR',-.5],[-.1,-.35,'cloth',.1],[.85,-.4,'banS',-.3]];
-function dancer(m){person({mat:m,obi:m==='banS'?'kimono':'obi',s:.86});cyl(m,.04,.07,.4,.22,.72,.02,6,0,-1.15);cyl(m,.04,.07,.4,-.2,.6,.04,6,0,.7);cyl('gold',.14,.14,.012,.44,.86,.03,10,Math.PI/2,0);box('banD',.2,.14,.1,0,.5,-.13)}
+function dancer(m){const S=.86,tr=m==='banS'||m==='banR'?'kimono':'banD';person({mat:m,obi:m==='banS'?'kimono':'obi',s:S});box('banD',.2*S,.14*S,.1*S,0,.6*S,-.13*S);
+  /* Arme setzen an den Schultern an, daran hängen die langen Furisode-Ärmel */
+  const poly=(k,P,d)=>{const sh=new THREE.Shape();P.forEach((p,i)=>i?sh.lineTo(p[0],p[1]):sh.moveTo(p[0],p[1]));const g=new THREE.ExtrudeGeometry(sh,{depth:d,bevelEnabled:false});g.translate(0,0,-d/2);g.scale(S,S,1);add(k,g)};
+  for(const[sd,lift]of[[1,.13],[-1,-.05]]){const sx=sd*.115,sy=.83,hx=sd*.45,hy=.83+lift,dx=hx-sx,dy=hy-sy,L=Math.hypot(dx,dy);
+    cyl(m,.036*S,.055*S,L*S,(sx+hx)/2*S,(sy+hy)/2*S,0,6,0,Math.atan2(-dx,dy));sph('skin',.03*S,(hx+sd*.025)*S,(hy+dy/L*.025)*S,0);sph(m,.062*S,sx*S,sy*S,0);
+    const A=[sx+sd*.03,sy+.035],B=[hx-sd*.01,hy+.04],C=[hx-sd*.02,hy-.52],D=[sx+sd*.09,sy-.47];poly(m,[A,B,C,[C[0]-sd*.05,C[1]-.03],D],.05);
+    poly(tr,[[C[0]+sd*.002,C[1]+.12],[C[0]+sd*.002,C[1]-.002],[C[0]-sd*.05,C[1]-.034],[D[0]-sd*.002,D[1]-.002],[D[0]-sd*.002,D[1]+.11]],.056)}
+  cyl('gold',.085*S,.085*S,.012,.5*S,1.04*S,.02,10,Math.PI/2,0)}
 function stageLife(t,o){const h=t.hero,x=t.x+h.lx,z=t.z+h.lz,ry=h.ry||0,c=Math.cos(ry),sn=Math.sin(ry),y=height(x,z)-.03+.5,G=new THREE.Group(),acts=[];
   DANCE.forEach(([dx,dz,mt,a],i)=>{const m=actor(()=>dancer(mt)),ph=i*1.3;G.add(m);acts.push(tt=>{const u=dx+.16*Math.sin(tt*.55+ph),w=dz+.07*Math.sin(tt*1.1+ph);m.position.set(x+u*c+w*sn,y+.035*Math.abs(Math.sin(tt*1.1+ph)),z-u*sn+w*c);m.rotation.y=ry+a+.55*Math.sin(tt*.55+ph);m.rotation.z=.07*Math.sin(tt*1.1+ph)})});
   G.visible=false;o.g.add(G);o.fx.push({kind:'dance',G,acts})}
