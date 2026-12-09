@@ -17,8 +17,24 @@ header{padding-top:22px}
 h1{font:800 clamp(30px,6vw,46px)/1.1 "Shippori Mincho",serif;color:var(--pinkd);margin:6px 0 14px;text-wrap:balance}
 main{padding-bottom:60px}
 main p{margin:0 0 12px}
-.leg{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;margin:0 0 14px;font-size:15px}
-.sw{width:22px;height:22px;border-radius:6px;border:1px solid var(--line)}
+.leg{list-style:none;padding:0;margin:0 0 6px;display:grid;gap:8px}
+.leg li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+.sw{width:22px;height:22px;border-radius:6px}
+.ln b{display:block;line-height:1.25}.ln small{display:block;font-size:13px;color:var(--muted);line-height:1.3}
+.th{display:flex;gap:6px}
+.th button,.camp button{padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:none;cursor:zoom-in;display:block}
+.th img{display:block;width:69px;height:60px;object-fit:cover}
+.th button:focus-visible,.camp button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.note{font-size:13.5px;color:var(--muted)}
+.camp{margin:4px 0 16px;display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:start}
+.camp img{display:block;width:100%;height:auto}
+.camp figcaption{font-size:14px;color:var(--muted)}
+dialog{border:0;padding:0;border-radius:16px;background:var(--paper);color:var(--ink);max-width:calc(100vw - 20px);max-height:calc(100dvh - 20px);box-shadow:0 20px 60px rgba(40,20,40,.45);overflow:auto}
+dialog::backdrop{background:rgba(30,20,35,.6)}
+dialog img{display:block;max-width:min(920px,calc(100vw - 20px));width:100%;height:auto;cursor:zoom-out}
+dialog p{margin:0;padding:10px 16px 12px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:12px}
+dialog p button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font:inherit;font-weight:700;color:inherit;cursor:pointer;padding:0 14px}
+@media(max-width:560px){.th img{width:46px;height:40px}.leg li{gap:8px;padding:8px}.camp{grid-template-columns:110px minmax(0,1fr)}}
 .gal{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 14px;padding:14px 18px;border:1px solid var(--line);border-radius:16px;background:var(--paper);color:inherit;text-decoration:none}
 .gal b{display:block;color:var(--pinkd);font-size:17px}
 .gal span{font-size:14px;color:var(--muted)}
@@ -32,32 +48,37 @@ main p{margin:0 0 12px}
 </header>
 <main>
     <p>Ihr legt gemeinsam Plättchen aus einem geteilten Stapel an die Landschaft an. Jeder darf das nächste Plättchen setzen.</p>
-    <div class="leg">
-      <span class="sw" style="background:#cbdba4"></span><span>Kirschhain</span>
-      <span class="sw" style="background:#b6cf78"></span><span>Reisfeld</span>
-      <span class="sw" style="background:#e6d2ab"></span><span>Dorf</span>
-      <span class="sw" style="background:#7fb6cf"></span><span>Wasser: muss immer an Wasser grenzen</span>
-      <span class="sw" style="background:#eee3ca"></span><span>Zengarten</span>
-      <span class="sw" style="background:#a9bf86"></span><span>Pilgerpfad mit Trittsteinen: muss immer an einen Pfad grenzen</span>
-    </div>
+    <ul class="leg">
+      <li><span class="sw" style="background:#e0648c"></span><span class="ln"><b>Kirschhain</b></span><span class="th"><button type="button" data-src="img/land/S-2d.jpg" data-cap="Kirschhain in 2D" aria-label="Kirschhain in 2D groß anzeigen"><img src="img/land/S-2d.jpg" alt="" width="92" height="80" loading="lazy"></button><button type="button" data-src="img/land/S-3d.jpg" data-cap="Kirschhain in 3D" aria-label="Kirschhain in 3D groß anzeigen"><img src="img/land/S-3d.jpg" alt="" width="92" height="80" loading="lazy"></button><button type="button" data-src="img/land/S-atmos.jpg" data-cap="Kirschhain in Atmosphäre" aria-label="Kirschhain in Atmosphäre groß anzeigen"><img src="img/land/S-atmos.jpg" alt="" width="92" height="80" loading="lazy"></button></span></li>
+      <li><span class="sw" style="background:#e0a21f"></span><span class="ln"><b>Reisfeld</b></span><span class="th"><button type="button" data-src="img/land/R-2d.jpg" data-cap="Reisfeld in 2D" aria-label="Reisfeld in 2D groß anzeigen"><img src="img/land/R-2d.jpg" alt="" width="92" height="80" loading="lazy"></button><button type="button" data-src="img/land/R-3d.jpg" data-cap="Reisfeld in 3D" aria-label="Reisfeld in 3D groß anzeigen"><img src="img/land/R-3d.jpg" alt="" width="92" height="80" loading="lazy"></button><button type="button" data-src="img/land/R-atmos.jpg" data-cap="Reisfeld in Atmosphäre" aria-label="Reisfeld in Atmosphäre groß anzeigen"><img src="img/land/R-atmos.jpg" alt="" width="92" height="80" loading="lazy"></button></span></li>
+      <li><span class="sw" style="background:#b8432f"></span><span class="ln"><b>Dorf</b></span><span class="th"><button type="button" data-src="img/land/D-2d.jpg" data-cap="Dorf in 2D" aria-label="Dorf in 2D groß anzeigen"><img src="img/land/D-2d.jpg" alt="" width="92" height="80" loading="lazy"></button><button type="button" data-src="img/land/D-3d.jpg" data-cap="Dorf in 3D" aria-label="Dorf in 3D groß anzeigen"><img src="img/land/D-3d.jpg" alt="" width="92" height="80" loading="lazy"></button><button type="button" data-src="img/land/D-atmos.jpg" data-cap="Dorf in Atmosphäre" aria-label="Dorf in Atmosphäre groß anzeigen"><img src="img/land/D-atmos.jpg" alt="" width="92" height="80" loading="lazy"></button></span></li>
+      <li><span class="sw" style="background:#2f86c0"></span><span class="ln"><b>Wasser</b><small>muss immer an Wasser grenzen</small></span><span class="th"><button type="button" data-src="img/land/W-2d.jpg" data-cap="Wasser in 2D" aria-label="Wasser in 2D groß anzeigen"><img src="img/land/W-2d.jpg" alt="" width="92" height="80" loading="lazy"></button><button type="button" data-src="img/land/W-3d.jpg" data-cap="Wasser in 3D" aria-label="Wasser in 3D groß anzeigen"><img src="img/land/W-3d.jpg" alt="" width="92" height="80" loading="lazy"></button><button type="button" data-src="img/land/W-atmos.jpg" data-cap="Wasser in Atmosphäre" aria-label="Wasser in Atmosphäre groß anzeigen"><img src="img/land/W-atmos.jpg" alt="" width="92" height="80" loading="lazy"></button></span></li>
+      <li><span class="sw" style="background:#9a8f7a"></span><span class="ln"><b>Zengarten</b><small>ruhige Fläche ohne Wertung</small></span><span class="th"><button type="button" data-src="img/land/Z-2d.jpg" data-cap="Zengarten in 2D" aria-label="Zengarten in 2D groß anzeigen"><img src="img/land/Z-2d.jpg" alt="" width="92" height="80" loading="lazy"></button><button type="button" data-src="img/land/Z-3d.jpg" data-cap="Zengarten in 3D" aria-label="Zengarten in 3D groß anzeigen"><img src="img/land/Z-3d.jpg" alt="" width="92" height="80" loading="lazy"></button><button type="button" data-src="img/land/Z-atmos.jpg" data-cap="Zengarten in Atmosphäre" aria-label="Zengarten in Atmosphäre groß anzeigen"><img src="img/land/Z-atmos.jpg" alt="" width="92" height="80" loading="lazy"></button></span></li>
+      <li><span class="sw" style="background:#6f5f52"></span><span class="ln"><b>Pilgerpfad mit Trittsteinen</b><small>muss immer an einen Pfad grenzen</small></span><span class="th"><button type="button" data-src="img/land/P-2d.jpg" data-cap="Pilgerpfad mit Trittsteinen in 2D" aria-label="Pilgerpfad mit Trittsteinen in 2D groß anzeigen"><img src="img/land/P-2d.jpg" alt="" width="92" height="80" loading="lazy"></button><button type="button" data-src="img/land/P-3d.jpg" data-cap="Pilgerpfad mit Trittsteinen in 3D" aria-label="Pilgerpfad mit Trittsteinen in 3D groß anzeigen"><img src="img/land/P-3d.jpg" alt="" width="92" height="80" loading="lazy"></button><button type="button" data-src="img/land/P-atmos.jpg" data-cap="Pilgerpfad mit Trittsteinen in Atmosphäre" aria-label="Pilgerpfad mit Trittsteinen in Atmosphäre groß anzeigen"><img src="img/land/P-atmos.jpg" alt="" width="92" height="80" loading="lazy"></button></span></li>
+    </ul>
+    <p class="note">Die Bilder zeigen je ein Plättchen in den drei Ansichten 2D, 3D und Atmosphäre. Antippen vergrößert sie.</p>
     <p><b>Start:</b> Das Brett ist leer. Die ersten drei Plättchen sind Auftragsplättchen, die ihr selbst legt: das erste in die Mitte, die nächsten daneben.</p>
-    <p><b>Aufträge:</b> Sind weniger als 3 Aufträge offen, zieht ihr ein Auftragsplättchen. Seine Zahl (4 bis 6) sagt, wie groß das Gebiet dieser Landschaft genau werden muss. Genau getroffen: so viele Punkte. Wird das Gebiet größer oder ist es rundum geschlossen und zu klein, scheitert der Auftrag.</p>
+    <p><b>Aufträge:</b> Sind weniger als 3 Aufträge offen, zieht ihr ein Auftragsplättchen. Seine Zahl (4 bis 6) sagt, wie groß das Gebiet dieser Landschaft genau werden muss, um so viele Punkte zu erhalten. Wird das Gebiet größer oder ist es rundum geschlossen und zu klein, scheitert der Auftrag.</p>
     <p><b>Banner</b> stehen auf manchen Kirschhain-, Reisfeld- und Dorf-Flächen. Ist ihr Gebiet am Ende rundum geschlossen, gibt es 1 Punkt pro Plättchen.</p>
     <p><b>Längster Pfad und längstes Wasser:</b> je 1 Punkt pro Plättchen. Zengärten sind ruhige Flächen ohne Wertung.</p>
     <p><b>Ende:</b> Ist der Landschaftsstapel leer, endet die Runde. Euer Ergebnis ergibt einen Rang und Blütenblätter. Damit geht ihr auf dem Kampagnenweg weiter.</p>
     <p><b>Stapel:</b> 48 Landschaften, von denen vor jeder Runde 3 zufällig aussortiert werden, und 25 Aufträge (je 5 pro Landschaft mit den Zahlen 4, 5, 5, 6, 6).</p>
-    <p><b>Kampagnenweg:</b> Die Erste Truhe bringt 5 weitere Aufträge, fünf Vierer und euer erstes rotes Herz. Die Zweite Truhe bringt 5 besondere Landschaften und den Erfolg „Blühende Runde“ (200 Punkte), der den Glücksdrachen und die Schreine freischaltet. Danach geht es auf drei Spuren mit Querwegen weiter. Links: Kura-Speicher (ein Landschaftsplättchen zurücklegen und später spielen), Reisfeld-Steg (Reisfeld mit durchgehendem Pfad und Banner) und Dorftor (Pfad durch ein Dorf-Torhaus, mit Banner). Mitte: Wandermönch (Pfad-Ende, 2 Punkte je verbundenem Übergang) und Bonsai-Gärtnerin (1 Punkt je verbundenem Bonsai). Rechts: Matsuri-Bühne (10 Punkte, wenn rundum umbaut), Sika-Hirsch, Burgstadt und Minka-Hof (je ein Auftrag mit dem Siebener-Marker). Ganz oben: Blütentunnel (Bach unter Kirschblüten, teilt den Hain nicht), Aussichtshügel (2 Punkte je Auftragsplättchen im Umkreis von 2) und als Krönung die Wolkeninsel, ein Joker, der an jeder Kante passt. Pagoden und Mondschein liegen als Seitenwege daneben. Auf den drei langen Wegstücken liegt je ein rotes Herz. Weitere Wegpunkte öffnen Erfolge: Erreicht ihr ihn am Ende einer Runde, gehört der Zusatz euch.</p>
-    <p><b>Herzensrunde:</b> Holt ihr in einer Runde 6 Punkte mit roten Herzen, öffnen sich fünf Meister-Erfolge. Für 30 Auftragspunkte in einer Landschaft bekommt ihr ein Sonderplättchen (Hanami-Picknick, Reisernte-Fest, Burgturm, Pilgerzug, Fischerboot). Wird ein Auftrag dieser Landschaft erfüllt, während das Sonderplättchen zu seinem Gebiet gehört, zählt er doppelt. Sonderplättchen werden nie aussortiert.</p>
-    <p><b>Rote Herzen:</b> Nach dem Legen eines normalen Landschaftsplättchens (kein Auftrag, kein Banner, kein Sonderplättchen) dürft ihr mit ♥ ein Herz darauf legen. Es bringt 1 Punkt für jede Kante, die zum Nachbarn passt. Das erste Herz kommt mit der Ersten Truhe, bis zu drei weitere liegen auf den Wegen. <b>Glücksdrache:</b> 2 Punkte pro Feld Abstand zur Mitte (erstes Plättchen) (höchstens 24).</p>
+    <p><b>Kampagnenweg:</b> Mit den Blütenblättern jeder Runde geht ihr Punkt für Punkt auf dem Weg weiter. Jedes erreichte Feld bringt etwas Neues ins Spiel: weitere Aufträge, rote Herzen, Sonderplättchen oder einen Erfolg, den ihr euch in einer Runde verdienen könnt. Nach der Zweiten Truhe teilt sich der Weg in drei Spuren mit Querwegen, und ihr entscheidet, wohin es geht. Was die einzelnen Plättchen bewirken, steht bei den Sonderplättchen, sobald ihr sie freigespielt habt.</p>
+    <figure class="camp"><button type="button" data-src="img/kampagne.jpg" data-cap="Beispiel: ein Kampagnenweg nach einigen Runden" aria-label="Kampagnenweg groß anzeigen"><img src="img/kampagne.jpg" alt="Kampagnenweg mit erreichten Feldern in Rosa und offenen Feldern in Dunkel" width="792" height="2790" loading="lazy"></button><figcaption>Beispiel für einen Fortschritt: Rosa Felder mit Haken sind erreicht, die gefüllten Punkte sind gesetzte Blütenblätter. Euer eigenes Blatt öffnet ihr im Spiel über „Runde“.</figcaption></figure>
+    <p><b>Rote Herzen:</b> Nach dem Legen eines normalen Landschaftsplättchens (kein Auftrag, kein Banner, kein Sonderplättchen) dürft ihr mit ♥ ein Herz darauf legen. Es bringt 1 Punkt für jede Kante, die zum Nachbarn passt. Das erste Herz kommt mit der Ersten Truhe, bis zu drei weitere liegen auf den Wegen.</p>
     <p><b>Zurücknehmen:</b> Mit ↶ nehmt ihr euren letzten Zug zurück, solange noch niemand danach gezogen hat. Im Mehrspieler bestätigt ihr jeden Zug mit „Zug beenden“.</p>
     <p>Drehen mit den Pfeilen, der Taste R oder Rechtsklick. Am Handy: Feld antippen, nochmal tippen oder „Setzen“. Ziehen verschiebt, Mausrad oder zwei Finger zoomen. In der 3D-Ansicht drehst du die Kamera mit zwei Fingern, mit gedrückter rechter Maustaste oder mit Q und W; C holt die Landschaft zurück in die Mitte. Unter ⚙ Einstellungen wechselst du die Ansicht.</p>
   <a class="gal" id="gal" href="plaettchen.html?from=regeln"><span><b>Die Sonderplättchen</b>Alle besonderen Plättchen der Kampagne ansehen und ihre Regeln nachlesen. Was ihr noch nicht freigespielt habt, bleibt verdeckt.</span><i aria-hidden="true">›</i></a>
   <p><a class="back" id="back2" href="./">‹ Zurück</a></p>
 </main>
+<dialog id="zoom" aria-labelledby="zCap"><img id="zImg" alt=""><p><span id="zCap"></span><button type="button" id="zX">Schließen</button></p></dialog>
 <script>
 // Eingebettet im Spiel (?in=1): "Zurück" schließt die Regeln und führt dorthin, wo man herkam (Startbildschirm oder laufende Runde).
+const zoom=document.getElementById('zoom');
+for(const b of document.querySelectorAll('button[data-src]'))b.onclick=()=>{document.getElementById('zImg').src=b.dataset.src;document.getElementById('zCap').textContent=b.dataset.cap;zoom.showModal()};
+document.getElementById('zX').onclick=document.getElementById('zImg').onclick=()=>zoom.close();zoom.addEventListener('click',e=>{if(e.target===zoom)zoom.close()});
 const IN=new URLSearchParams(location.search).has('in')&&parent!==window;
-if(IN){document.getElementById('gal').href+='&in=1';for(const id of['back','back2'])document.getElementById(id).onclick=e=>{e.preventDefault();parent.postMessage('hb-close',location.origin)};addEventListener('keydown',e=>{if(e.key==='Escape')parent.postMessage('hb-close',location.origin)})}
+if(IN){document.getElementById('gal').href+='&in=1';for(const id of['back','back2'])document.getElementById(id).onclick=e=>{e.preventDefault();parent.postMessage('hb-close',location.origin)};addEventListener('keydown',e=>{if(e.key==='Escape'&&!zoom.open)parent.postMessage('hb-close',location.origin)})}
 </script>
 </body>
 </html>
