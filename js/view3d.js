@@ -440,7 +440,7 @@ function init3d(T,HB,Art){
     {const gs=HB.ghosts?HB.ghosts():[],ok=gs.map(g=>g.kind+g.q+','+g.r+','+g.rot+g.color).join('|')+(cur?cur.id:'');if(ok!==lastOthK){lastOthK=ok;syncOthers();dirty=true}}
     const ghostK=ghost.visible?ghost.position.x+','+ghost.position.z+','+!!HB.sel+','+(cur?cur.id:''):'';if(ghostK!==lastGhostK||Math.abs(gAng-gAng0)>1e-4){lastGhostK=ghostK;dirty=true}
     const petalsOn=NP>0&&!!HB.settings.petals;if(petalM.visible!==petalsOn){petalM.visible=petalsOn;dirty=true}
-    const animOn=!reduceM&&HB.settings.anim===true&&quality>0;
+    const animOn=!reduceM&&HB.settings.anim!==false&&quality>0;
     const ambient=(animOn||petalsOn||(ghost.visible&&!reduceM))&&!document.querySelector('.ov:not([hidden])');
     if(!dirty&&!(ambient&&t-lastDraw>=(animOn&&!coarse?15:30))){drawMini();return}
     if(animOn){uTime.value=t/1000;const ts=uTime.value;for(const g of tiles.values()){const A=g.userData.act;if(A)for(let i=0;i<A.length;i++)A[i](ts)}scene.fog.near=cam3.dist*1.6;scene.fog.far=cam3.dist*5;
