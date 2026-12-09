@@ -34,7 +34,10 @@ const TS=LOW?256:512;
 const tNoise=dataTex(TS,(u,v)=>{const n=fbm(u*8,v*8,5,8),m=fbm(u*32+5,v*32,3,32),g=clamp(150+n*90+m*40-45,0,255);return[g,g,g]});
 const tGrit=dataTex(TS,(u,v)=>{const n=fbm(u*24,v*24,4,24),s=Math.pow(vnoise(u*96,v*96,96),3),g=clamp(120+n*100+s*90,0,255);return[g,g,g]});
 const hW=(u,v)=>fbm(u*6,v*6,4,6)+.35*fbm(u*18+3,v*18,3,18);
-const tWaterN=dataTex(TS,(u,v)=>{const e=1/TS,hx=(hW(u+e,v)-hW(u-e,v)),hy=(hW(u,v+e)-hW(u,v-e)),k=TS*.09;const n=new V3(-hx*k,-hy*k,1).normalize();return[(n.x*.5+.5)*255,(n.y*.5+.5)*255,(n.z*.5+.5)*255]});
+/* Wellenhöhe einmal je Texel (kachelbar), Steigung aus den Nachbartexeln statt vier Rauschabfragen je Texel */
+const hWg=new Float32Array(TS*TS);if(!OLD)for(let y=0;y<TS;y++)for(let x=0;x<TS;x++)hWg[y*TS+x]=hW(x/TS,y/TS);
+const hWt=(x,y)=>hWg[((y+TS)%TS)*TS+(x+TS)%TS];
+const tWaterN=dataTex(TS,(u,v,x,y)=>{const e=1/TS,hx=OLD?(hW(u+e,v)-hW(u-e,v)):hWt(x+1,y)-hWt(x-1,y),hy=OLD?(hW(u,v+e)-hW(u,v-e)):hWt(x,y+1)-hWt(x,y-1),k=TS*.09;const n=new V3(-hx*k,-hy*k,1).normalize();return[(n.x*.5+.5)*255,(n.y*.5+.5)*255,(n.z*.5+.5)*255]});
 const tWood=dataTex(TS,(u,v)=>{const pl=u*6,pi=Math.floor(pl),pf=pl-pi,gap=Math.min(pf,1-pf)<.03?.45:1,b=.72+.36*h2(pi,7,6),
   gr=fbm(u*60+pi*3.7,v*5,4,0),kn=Math.pow(vnoise(u*12+pi,v*3,0),6)*.5,g=clamp((b*(.62+.5*gr)-kn)*gap,0,1.2);return[g*200,g*200,g*200]});
 const tThatch=dataTex(TS,(u,v)=>{const s=fbm(u*90,v*5,4,0),l=vnoise(u*3,v*14,0),band=.85+.15*Math.sin(v*40+fbm(u*6,v*2)*4),g=clamp((.45+.6*s)*(.8+.3*l)*band,0,1.2);return[g*210,g*210,g*210]});
@@ -61,7 +64,12 @@ function land(x,z){const s=z-zc(x),d=Math.abs(s),n=fbm(x*.35+7,z*.35+3,4),n2=fbm
   if(s<0)h=.42+sstep(1.2,8.5,d)*2.9+(n-.5)*1.1*sstep(1,5,d)+(n2-.5)*.25; else{h=.5+sstep(1.5,7,d)*.35+(n-.5)*.35+(n2-.5)*.12;
     for(const p of PADS){const k=sstep(p.r+1.3,p.r*.7,Math.hypot(x-p.x,z-p.z));h=mix(h,p.y,k)}}
   return h}
-function height(x,z){const d=Math.abs(z-zc(x)),w=rw(x)+(fbm(x*1.7,z*1.7,2)-.5)*.5,t=sstep(w-.35,w+1.25,d),bed=-.95+.3*fbm(x*2,z*2+4,3)+.25*sstep(0,w,d);return mix(bed,land(x,z),t)}
+function heightX(x,z){const d=Math.abs(z-zc(x)),w=rw(x)+(fbm(x*1.7,z*1.7,2)-.5)*.5,t=sstep(w-.35,w+1.25,d),bed=-.95+.3*fbm(x*2,z*2+4,3)+.25*sstep(0,w,d);return mix(bed,land(x,z),t)}
+/* Höhe über ein feines Raster (5 cm), das erst bei Bedarf gefüllt wird: Gras, Blüten und Gelände fragen dieselben Stellen
+   rund eine Million Mal ab, das Rauschen dahinter muss so nur für die berührten Rasterpunkte gerechnet werden. */
+const HG=.05,HN=481,HO=12,hgrid=new Float32Array(HN*HN).fill(NaN);
+function hAt(i,j){const k=j*HN+i;let v=hgrid[k];if(v!==v)v=hgrid[k]=heightX(i*HG-HO,j*HG-HO);return v}
+function height(x,z){if(OLD)return heightX(x,z);const u=(x+HO)/HG,v=(z+HO)/HG;if(!(u>=0&&v>=0&&u<HN-1&&v<HN-1))return heightX(x,z);const i=u|0,j=v|0,fu=u-i,fv=v-j,a=hAt(i,j),b=hAt(i+1,j),c=hAt(i,j+1),d=hAt(i+1,j+1);return(a+(b-a)*fu)*(1-fv)+(c+(d-c)*fu)*fv}
 function normalAt(x,z,e=.05){return new V3(height(x-e,z)-height(x+e,z),2*e,height(x,z-e)-height(x,z+e)).normalize()}
 
 const renderer=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:false,powerPreference:'high-performance'});
@@ -117,7 +125,7 @@ const terrainMat=std({vertexColors:true,map:rep(tGrit,1,1),bumpMap:tGrit,bumpSca
     if(s>0&&pathD(x,z)<.5+.2*k2)c.lerp(new THREE.Color(.56,.46,.34),.85);
     if(nn.y<.8)c.lerp(new THREE.Color(.38,.33,.28),sstep(.8,.6,nn.y));
     pos.push(x,y,z);nor.push(nn.x,nn.y,nn.z);col.push(c.r,c.g,c.b);uv.push(x*.5,z*.5)};
-  for(let s=0;s<6;s++){const[bx,bz]=cs[s],[cx,cz]=cs[(s+1)%6],pt=(i,j)=>P(bx*i/n+cx*j/n,bz*i/n+cz*j/n);
+  for(let s=0;s<6;s++){const[bx,bz]=cs[s],[cx,cz]=cs[(s+1)%6],seen=new Map(),/* jeder Gitterpunkt gehört zu bis zu 6 Dreiecken: nur einmal rechnen, danach kopieren */pt=(i,j)=>{const q=i*(n+2)+j,k=seen.get(q);if(k===undefined||OLD){seen.set(q,pos.length/3);P(bx*i/n+cx*j/n,bz*i/n+cz*j/n)}else{pos.push(pos[k*3],pos[k*3+1],pos[k*3+2]);nor.push(nor[k*3],nor[k*3+1],nor[k*3+2]);col.push(col[k*3],col[k*3+1],col[k*3+2]);uv.push(uv[k*2],uv[k*2+1])}};
     for(let i=0;i<n;i++)for(let j=0;j<n-i;j++){pt(i,j);pt(i,j+1);pt(i+1,j);if(j<n-i-1){pt(i+1,j);pt(i,j+1);pt(i+1,j+1)}}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   const m=new THREE.Mesh(g,terrainMat);m.receiveShadow=true;m.castShadow=true;scene.add(m);
