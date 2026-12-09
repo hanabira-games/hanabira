@@ -90,7 +90,7 @@ const zoom=document.getElementById('zoom');
 for(const b of document.querySelectorAll('button[data-src]'))b.onclick=()=>{document.getElementById('zImg').src=b.dataset.src;document.getElementById('zCap').textContent=b.dataset.cap;zoom.showModal()};
 document.getElementById('zX').onclick=document.getElementById('zImg').onclick=()=>zoom.close();zoom.addEventListener('click',e=>{if(e.target===zoom)zoom.close()});
 const IN=new URLSearchParams(location.search).has('in')&&parent!==window;
-if(IN){document.getElementById('gal').href+='&in=1';for(const id of['back','back2'])document.getElementById(id).onclick=e=>{e.preventDefault();parent.postMessage('hb-close',location.origin)};addEventListener('keydown',e=>{if(e.key==='Escape'&&!zoom.open)parent.postMessage('hb-close',location.origin)})}
+if(IN){parent.postMessage({hb:'route',r:'regeln'},location.origin);const gl=document.getElementById('gal');gl.href+='&in=1';gl.onclick=e=>{e.preventDefault();location.replace(gl.href)};/* ohne eigenen Verlaufseintrag: die Zurück-Taste schließt das Overlay */for(const id of['back','back2'])document.getElementById(id).onclick=e=>{e.preventDefault();parent.postMessage('hb-close',location.origin)};addEventListener('keydown',e=>{if(e.key==='Escape'&&!zoom.open)parent.postMessage('hb-close',location.origin)})}
 </script>
 </body>
 </html>

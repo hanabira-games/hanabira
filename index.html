@@ -927,9 +927,21 @@ if(window.HBCloud){const C=HBCloud,ago=t=>{const m=Math.round((Date.now()-t)/600
 $('bNew').onclick=createGame;$('bJoin').onclick=joinGame;$('bSolo').onclick=()=>solo();$('bLeave').onclick=leave;$('bImp').onclick=importText;
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')joinGame()});
 $('codeChip').onclick=async()=>{const link=location.origin+location.pathname+'#'+code;try{await navigator.clipboard.writeText(link);toast('Einladungslink kopiert')}catch(e){toast('Code: '+code)}};
-function showHelp(){const h=$('help');if(!h.firstChild){const f=el('iframe');f.title='Spielregeln';f.src='regeln.html?in=1&v=__BUILD__';h.append(f)}h.hidden=false}
-function hideHelp(){const h=$('help');h.hidden=true;h.replaceChildren()}
-$('bHelp').onclick=showHelp;$('bGal').onclick=showHelp;addEventListener('message',e=>{if(e.origin===location.origin&&e.data==='hb-close')hideHelp()});
+/* Regeln und Sonderplättchen laufen im Overlay #help. Ihre Unterseite steht als #regeln bzw. #plaettchen[/Plättchen] in der Adresse,
+   damit Neuladen, Zurück-Taste und geteilte Links dort landen. Die Adresse davor (z. B. #CODE einer Runde) wird beim Schließen wiederhergestellt. */
+const helpRoute=h=>{const m=/^#(regeln|plaettchen)(?:\/([\w-]+))?$/.exec(h||'');return m?{p:m[1],k:m[2]||''}:null};
+let helpPrev='',helpPushed=false;
+function showHelp(route,push){const h=$('help'),r=route&&route.p?route:{p:'regeln',k:''};
+  if(!h.firstChild){const f=el('iframe');f.title='Spielregeln';f.src=(r.p==='plaettchen'?'plaettchen.html?from=regeln&in=1&v=__BUILD__'+(r.k?'#'+r.k:''):'regeln.html?in=1&v=__BUILD__');h.append(f)}
+  if(h.hidden&&push!==false){helpPrev=helpRoute(location.hash)?'':location.hash;try{history.pushState(null,'',location.pathname+location.search+'#'+r.p+(r.k?'/'+r.k:''));helpPushed=true}catch(e){}}
+  h.hidden=false}
+function hideHelp(){const h=$('help');if(h.hidden)return;h.hidden=true;h.replaceChildren()}
+function closeHelp(){if($('help').hidden)return;if(helpPushed&&helpRoute(location.hash)){helpPushed=false;history.back();return}hideHelp();if(helpRoute(location.hash))try{history.replaceState(null,'',location.pathname+location.search+helpPrev)}catch(e){}}
+addEventListener('popstate',()=>{const r=helpRoute(location.hash);if(r&&$('help').hidden)showHelp(r,false);else if(!r){helpPushed=false;hideHelp()}});
+$('bHelp').onclick=()=>showHelp();$('bGal').onclick=()=>showHelp();
+addEventListener('message',e=>{if(e.origin!==location.origin)return;if(e.data==='hb-close')closeHelp();
+  else if(e.data&&e.data.hb==='route'&&!$('help').hidden&&/^(regeln|plaettchen)(\/[\w-]+)?$/.test(e.data.r))try{history.replaceState(null,'',location.pathname+location.search+'#'+e.data.r)}catch(x){}});
+{const r=helpRoute(location.hash);if(r)showHelp(r,false)}
 $('bCamp').onclick=()=>{renderCamp();$('camp').hidden=false};$('bCampX').onclick=()=>{$('camp').hidden=true};
 $('bExp').onclick=async()=>{const t=exportText();$('expTxt').value=t;try{await navigator.clipboard.writeText(t);toast('Spielstand kopiert. Bewahre den Text gut auf.')}catch(e){$('expTxt').select();toast('Markiere den Text und kopiere ihn.')}};
 $('bReset').onclick=()=>{const b=$('bReset');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich? Alles von vorn. Nochmal tippen';setTimeout(()=>{b.dataset.sure='';b.textContent='Neue Kampagne beginnen'},4000);return}
@@ -1043,7 +1055,7 @@ $('bSet').onclick=$('bLobSet').onclick=()=>{renderSettings();netInfo();$('settin
 addEventListener('hb-view',applyView);
 $('bCenter').onclick=()=>{if(activeView)activeView.reset()};
 if(window.ResizeObserver){new ResizeObserver(()=>document.documentElement.style.setProperty('--toph',$('top').offsetHeight+'px')).observe($('top'));new ResizeObserver(()=>{const h=$('taskCard').offsetHeight;if(h)document.documentElement.style.setProperty('--tch',h+8+'px')}).observe($('taskCard'))}
-addEventListener('keydown',e=>{if(e.key==='Escape')for(const id of['settings','camp'])$(id).hidden=true;hideHelp()});
+addEventListener('keydown',e=>{if(e.key==='Escape'){for(const id of['settings','camp'])$(id).hidden=true;closeHelp()}});
 /* Startbildschirm: die Titelbild-Szene (cover.html) läuft in einem eigenen Rahmen und wird beim Start wieder entfernt */
 function showStart(){const s=$('start');if(!s.querySelector('iframe')){const f=document.createElement('iframe');f.src='cover.html?title=1&v=__BUILD__'+(/[?&]shot\b/.test(location.search)?'&shot=1':'');f.title='Titelbild';f.setAttribute('aria-hidden','true');f.tabIndex=-1;s.prepend(f)}s.hidden=false;$('bPlay').focus()}
 function hideStart(){const s=$('start'),f=s.querySelector('iframe');if(f)f.remove();s.hidden=true;try{sessionStorage.setItem('hb_started','1')}catch(e){}}
