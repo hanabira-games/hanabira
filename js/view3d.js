@@ -35,6 +35,25 @@ function init3d(T,HB,Art){
   const uTime={value:0};
   propMat.onBeforeCompile=sh=>{sh.uniforms.uTime=uTime;sh.vertexShader='attribute float sw;uniform float uTime;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
     if(sw>0.){float hh=max(0.,transformed.y-.2);vec4 wp=modelMatrix*vec4(transformed,1.);float ph=uTime*1.5+wp.x*.7+wp.z*.9;transformed.x+=sw*hh*(sin(ph)*.16+sin(ph*2.3+1.)*.05);transformed.z+=sw*hh*cos(ph*.83)*.09;}`)};
+  /* Puderschnee (Weihnachts-Modus): nach oben zeigende Flächen werden fleckig weiß überpudert, Hänge und Unterseiten behalten ihre Farbe.
+     Wird erst eingeschaltet, wenn der Schnee gewünscht ist; danach regelt nur noch die Stärke uSnow (0 = aus). */
+  const uSnow={value:0},uSnowK={value:5};
+  function snowify(m){if(!m||m.userData.snow!==undefined)return;m.userData.snow=0;
+    if(!(m.isMeshStandardMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial)||(m.transparent&&!m.userData.snowT)||m.userData.noSnow)return;
+    m.userData.snow=1;const prev=m.onBeforeCompile,pk=m.customProgramCacheKey();
+    m.onBeforeCompile=(sh,r)=>{prev.call(m,sh,r);sh.uniforms.uSnow=uSnow;sh.uniforms.uSnowK=uSnowK;
+      sh.vertexShader='varying vec3 vSnP;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 snW=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nsnW=instanceMatrix*snW;\n#endif\nsnW=modelMatrix*snW;vSnP=snW.xyz;');
+      sh.fragmentShader=`uniform float uSnow,uSnowK;varying vec3 vSnP;float snA=0.;
+float snH(vec2 p){p=mod(p,289.);return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float snN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(snH(i),snH(i+vec2(1.,0.)),f.x),mix(snH(i+vec2(0.,1.)),snH(i+vec2(1.,1.)),f.x),f.y);}
+`+sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+if(uSnow>0.){vec3 snN0=inverseTransformDirection(normal,viewMatrix);vec3 snG=normalize(cross(dFdx(vSnP),dFdy(vSnP)));if(dot(snG,cameraPosition-vSnP)<0.)snG=-snG;/* Flächennormale zur Kamera: auch bei verdrehten Normalen (Dächer) zählt die sichtbare Oberseite */
+  float up=clamp(max(snN0.y,snG.y),0.,1.);vec2 sp=vSnP.xz*uSnowK+vec2(vSnP.y*uSnowK*.6);
+  float sn=snN(sp)*.6+snN(sp*3.3+5.7)*.4,wat=smoothstep(.12,.3,diffuseColor.b-diffuseColor.r);
+  float sv=smoothstep(.35,.85,up)*(.3+.7*smoothstep(.42,.72,sn+up*.1-.05))*(1.-wat*.85);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.95,.99),sv*uSnow*.74);snA=sv*uSnow;}`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(.82,.88,1.)*snA*.08;')};
+    m.customProgramCacheKey=()=>pk+'|snow';m.needsUpdate=true}
+  function snowAll(root){root.traverse(o=>{const ms=o.material;if(Array.isArray(ms))ms.forEach(snowify);else if(ms)snowify(ms)})}
   const smokeMat=new T.MeshLambertMaterial({color:'#ffffff',transparent:true,opacity:.55,depthWrite:false});
   const ni=g=>{const x=g.index?g.toNonIndexed():g;x.deleteAttribute('uv');x.computeVertexNormals();return x};
   const roofShape=new T.Shape();roofShape.moveTo(-.5,0);roofShape.lineTo(.5,0);roofShape.lineTo(0,1);roofShape.closePath();
@@ -335,7 +354,7 @@ function init3d(T,HB,Art){
   const ring=new T.Mesh(new T.RingGeometry(.935,.995,6,1).rotateX(-Math.PI/2).rotateY(Math.PI/6),new T.MeshBasicMaterial({color:'#e2789a',transparent:true,opacity:.8,depthWrite:false,depthTest:false}));ring.visible=false;ring.renderOrder=10;scene.add(ring);
   const ghost=new T.Group();scene.add(ghost);let ghostId=null,gAng=0;
   const badPlate=new T.Mesh(new T.CylinderGeometry(.92,.92,.02,6),new T.MeshBasicMaterial({color:'#c8423a',transparent:true,opacity:.35,depthWrite:false}));badPlate.visible=false;scene.add(badPlate);
-  const markG=new T.SphereGeometry(.075,12,8),marks=[0,1,2,3,4,5].map(()=>{const m=new T.Mesh(markG,new T.MeshLambertMaterial({color:'#4f9a5c',emissive:'#222'}));m.visible=false;scene.add(m);return m});
+  const markG=new T.SphereGeometry(.075,12,8),marks=[0,1,2,3,4,5].map(()=>{const m=new T.Mesh(markG,new T.MeshLambertMaterial({color:'#4f9a5c',emissive:'#222'}));m.material.userData.noSnow=1;m.visible=false;scene.add(m);return m});
   const MC={ok:'#4f9a5c',bad:'#c8423a',no:'#e3a948'};
   // farbige Kanten beim Ausrichten: am Vorschau-Plättchen (dreht mit) und an allen Nachbarn
   const stripGeo=new T.PlaneGeometry(.86,.075).rotateX(-Math.PI/2),stripMat=()=>new T.MeshBasicMaterial({depthTest:false,transparent:true,opacity:.95,toneMapped:false});
@@ -426,8 +445,9 @@ function init3d(T,HB,Art){
     if(!moving&&M.drawn===k+rot)return;M.ang+=(tgt-M.ang)*(reduceM?1:.25);M.top.rotation.y=M.ang;M.r2.render(M.s2,M.c2);M.drawn=moving?'':k+rot}
 
   /* Licht passend zum Hell-/Dunkelmodus */
-  let litDark=null;
-  function light(){const dark=HB.dark;litDark=dark;hemi.color.set(dark?'#b9b4e6':'#eaf1ff');hemi.groundColor.set(dark?'#3a2c40':'#e7b9a6');hemi.intensity=dark?1.05:1.35;sun.color.set(dark?'#ffc79a':'#ffe3bd');sun.intensity=dark?1.7:3.1;scene.fog.color.set(dark?'#2b2130':'#f6dde2');ground.material.opacity=dark?.25:.14;sideMat.color.set(dark?'#c9b9aa':'#ffffff');bkey=skey=''}
+  let litDark=null,litSnow=null;
+  function light(){const dark=HB.dark,sn=!!HB.settings.snow;litDark=dark;litSnow=sn;if(sn)snowAll(scene);uSnow.value=sn?1:0;petalM.material.color.set(sn?'#ffffff':'#f8c3d3');petalM.material.emissive.set(sn?'#8a96b0':'#000000');
+    hemi.color.set(dark?(sn?'#b4bfe8':'#b9b4e6'):sn?'#eef4ff':'#eaf1ff');hemi.groundColor.set(dark?(sn?'#2c3042':'#3a2c40'):sn?'#c9d2e4':'#e7b9a6');hemi.intensity=dark?1.05:1.35;sun.color.set(dark?(sn?'#d8dcff':'#ffc79a'):sn?'#fff4e6':'#ffe3bd');sun.intensity=dark?1.7:sn?2.8:3.1;scene.fog.color.set(dark?(sn?'#232836':'#2b2130'):sn?'#e8eef6':'#f6dde2');ground.material.opacity=dark?.25:.14;sideMat.color.set(dark?'#c9b9aa':'#ffffff');bkey=skey=''}
 
   function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();force=true}
   glc.addEventListener('webglcontextrestored',()=>{force=true;bkey=skey=''});
@@ -441,8 +461,9 @@ function init3d(T,HB,Art){
   function loop(t){if(!on){looping=false;return}requestAnimationFrame(loop);G=HB.G;const dtRaw=t-lastT;lastT=t;
     if(!G){if(seed!==null){clearBoard();seed=null;bkey=skey='';force=true}if(force){force=false;placeCam();R.render(scene,camera)}return}
     let dirty=force;force=false;
-    if(litDark!==HB.dark){light();dirty=true}
+    if(litDark!==HB.dark||litSnow!==!!HB.settings.snow){light();dirty=true}
     const bk=G.seed+'|'+G.placed.length+'|'+(G.rev||0)+'|'+G.taskDone.length+'|'+G.taskFail.length+'|'+G.blessed.length;if(bk!==bkey){bkey=bk;syncBoard();skey='';dirty=true}
+    if(litSnow&&dirty)snowAll(scene);
     const cur=HB.curTile(),sk=bk+'|'+HB.rot+'|'+(cur?cur.id:'-')+'|'+G.done+'|'+HB.dark;if(sk!==skey){skey=sk;syncSlots();dirty=true}
     clampT();placeCam();
     const camK=cam3.tx.toFixed(3)+','+cam3.tz.toFixed(3)+','+cam3.dist.toFixed(3)+','+cam3.yaw.toFixed(4)+','+innerWidth+'x'+innerHeight;if(camK!==lastCamK){lastCamK=camK;dirty=true}
@@ -468,7 +489,7 @@ function init3d(T,HB,Art){
       const sc=sun.shadow.camera;if(sc.right!==sd){sc.left=sc.bottom=-sd;sc.right=sc.top=sd;sc.near=.5;sc.far=sd*4;sc.updateProjectionMatrix()}sun.shadow.needsUpdate=true}
     if(petalsOn){for(let i=0;i<NP;i++){const q=pet[i];q.y-=q.v*(1+cam3.dist/12)*dt;q.x+=(Math.sin(t/1400+q.w)*.004+.003)*dt;q.a+=.02*dt;
       const sp=cam3.dist*1.1;if(q.y<0||Math.abs(q.x-cam3.tx)>sp||Math.abs(q.z-cam3.tz)>sp){q.y=cam3.dist*.45*(.4+Math.random()*.6);q.x=cam3.tx+(Math.random()-.5)*2*sp;q.z=cam3.tz+(Math.random()-.5)*2*sp}
-      E3.set(q.a,q.a*.7,q.w);Q.setFromEuler(E3);M4.compose(V.set(q.x,q.y,q.z),Q,S3.set(1,1,1));petalM.setMatrixAt(i,M4)}
+      E3.set(q.a,q.a*.7,q.w);Q.setFromEuler(E3);M4.compose(V.set(q.x,q.y,q.z),Q,litSnow?S3.set(.75,1,1.2):S3.set(1,1,1));petalM.setMatrixAt(i,M4)}
       petalM.instanceMatrix.needsUpdate=true}
     R.render(scene,camera);
     if(dirty)for(const l of labels){V.copy(l.p).project(camera);const vis=V.z<1&&Math.abs(V.x)<1.1&&Math.abs(V.y)<1.1;l.node.style.display=vis?'':'none';if(vis)l.node.style.transform=`translate(${(V.x+1)/2*innerWidth}px,${(1-V.y)/2*innerHeight}px) translate(-50%,-50%)`}

@@ -145,6 +145,7 @@ details .btn{margin-top:8px}
 /* 3D-Ansicht */
 #gl{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
+body.v3.snow{background:linear-gradient(180deg,#d9e2ef 0%,#e9eef5 45%,#f4f1ee 100%)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) body.v3{background:linear-gradient(180deg,#3b2639 0%,#2c2131 55%,#221c29 100%)}}
 :root[data-theme=dark] body.v3{background:linear-gradient(180deg,#3b2639 0%,#2c2131 55%,#221c29 100%)}
 #cur3{display:none}
@@ -254,7 +255,8 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
       <button class="opt" type="button" data-view="2d"><b>Flach (2D)</b><span>Gemalte Plättchen von oben, schont ältere Geräte</span></button>
     </div>
     <p class="small" id="viewNote" hidden></p>
-    <label class="chk"><input type="checkbox" id="setPetals"> Fallende Blütenblätter</label>
+    <label class="chk"><input type="checkbox" id="setSnow"> Weihnachts-Modus: Puderschnee über der Landschaft</label>
+    <label class="chk"><input type="checkbox" id="setPetals"> <span id="setPetalsT">Fallende Blütenblätter</span></label>
     <label class="chk v3"><input type="checkbox" id="setAnim"> Animiert: Wind in Reis und Fahnen, Kois, Tiere und Dorfbewohner (3D)</label>
     <label class="chk atm"><input type="checkbox" id="setDof"> Tiefenschärfe (Atmosphäre)</label>
     <label class="chk atm"><input type="checkbox" id="setFog"> Dunst (Atmosphäre)</label>
@@ -1044,13 +1046,14 @@ function renderSettings(){const cur=document.body.dataset.view||'2d';
   for(const b of $('viewOpts').children){const on=b.dataset.view===cur;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
   const failed=views['3d']===null,loading=!(window.HBViews&&HBViews['3d']);$('viewNote').hidden=!(failed||(loading&&settings.view==='3d'));
   $('viewNote').textContent=failed?'3D wird von diesem Gerät oder Browser nicht unterstützt. Die flache Ansicht bleibt aktiv.':'Die 3D-Ansicht lädt noch …';
-  $('setPetals').checked=!!settings.petals;$('setDof').checked=settings.aDof!==false;$('setFog').checked=settings.aFog!==false;$('setVeg').checked=settings.aVeg!==false;$('setCap').checked=settings.aCap===undefined?matchMedia('(pointer:coarse)').matches:!!settings.aCap;for(const l of document.querySelectorAll('#settings .atm'))l.hidden=cur!=='atmos';todUi();for(const l of document.querySelectorAll('#settings .v3'))l.hidden=cur!=='3d';$('setAnim').checked=settings.anim!==false}
+  document.body.classList.toggle('snow',!!settings.snow);$('setPetals').checked=!!settings.petals;$('setSnow').checked=!!settings.snow;$('setPetalsT').textContent=settings.snow?'Leichter Schneefall':'Fallende Blütenblätter';$('setDof').checked=settings.aDof!==false;$('setFog').checked=settings.aFog!==false;$('setVeg').checked=settings.aVeg!==false;$('setCap').checked=settings.aCap===undefined?matchMedia('(pointer:coarse)').matches:!!settings.aCap;for(const l of document.querySelectorAll('#settings .atm'))l.hidden=cur!=='atmos';todUi();for(const l of document.querySelectorAll('#settings .v3'))l.hidden=cur!=='3d';$('setAnim').checked=settings.anim!==false}
 for(const b of $('viewOpts').children)b.onclick=()=>{settings.view=b.dataset.view;saveSettings();applyView();if(activeView&&activeView.invalidate)activeView.invalidate()};
 function netInfo(){const st=net&&net.room&&net.room.stats?net.room.stats():null;$('setNet').value=settings.net||'auto';
   $('netNote').textContent=!st?'Automatisch: direkt, und wer direkt nicht erreichbar ist, spielt über Firebase mit. Direkt ist im selben WLAN am schnellsten; Firebase hilft, wenn die direkte Verbindung nicht zustande kommt.':
     'Mitspielende gerade direkt verbunden: '+st.p2p+', über Firebase: '+st.fb+'.'+(st.mode!=='p2p'?(st.fbOk?' Firebase erreichbar.':' Firebase noch nicht erreichbar.'):'')}
 $('setNet').onchange=e=>{settings.net=e.target.value;saveSettings();if(net&&mode==='online'&&code){connect(code);setTimeout(()=>{if(net)net.hello.send({u:uid,nm:myName()}).catch(()=>{})},800)}netInfo()};
 $('setPetals').onchange=e=>{settings.petals=e.target.checked;saveSettings()};
+$('setSnow').onchange=e=>{settings.snow=e.target.checked;saveSettings();renderSettings();if(activeView&&activeView.invalidate)activeView.invalidate()};
 $('setAnim').onchange=e=>{settings.anim=e.target.checked;saveSettings();if(activeView&&activeView.invalidate)activeView.invalidate()};
 $('setDof').onchange=e=>{settings.aDof=e.target.checked;saveSettings()};
 /* Tageszeit im Atmosphäre-Modus: Echtzeit oder gewählte Stunde, mit kleiner Vorschau des aktuellen Blicks */
