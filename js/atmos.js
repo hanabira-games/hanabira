@@ -126,10 +126,24 @@ for(const k of['standard','physical'])Object.assign(THREE.ShaderLib[k].uniforms,
 let LCUR=null,poolDirty=true;
 
 /* Himmel */
+/* Mondtextur, einmal beim Start gezeichnet: Mondmeere, Hochland, Krater nach Größenverteilung, Strahlenkrater (Tycho, Copernicus, Kepler) */
+const moonTex=(()=>{const N=512,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),im=g.createImageData(N,N),d=im.data,r=rng(77);
+  const MARE=[[-.42,.38,.3],[-.05,.5,.17],[.22,.42,.2],[.27,.12,.2],[.55,.28,.12],[-.62,-.02,.3],[-.48,-.4,.2],[-.12,-.28,.18],[.1,-.08,.14],[-.25,.05,.17],[.42,-.22,.1]];
+  const L=new Float32Array(N*N);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=i/N*2-1,y=1-j/N*2;const wx=x+(fbm(x*2+3,y*2,4)-.5)*.35,wy=y+(fbm(x*2,y*2+7,4)-.5)*.35;let m=0;for(const[mx,my,mr]of MARE){const dd=Math.hypot(wx-mx,wy-my)/(mr*1.25);m+=Math.max(0,1-dd*dd)}
+    const n=fbm(x*3+11,y*3+5,5),n2=fbm(x*14,y*14,3),n3=fbm(x*7+2,y*7,4);const mare=sstep(.15,.4,m*.9+(n-.5)*.9+(n3-.5)*.35);L[j*N+i]=mix(.78+.16*(n2-.5),.54+.08*(n-.5)+.06*(n3-.5),mare)}
+  const add=(cx,cy,rad,f)=>{const R0=Math.ceil(rad*2.2*N/2),px=(cx+1)/2*N,py=(1-cy)/2*N;for(let j=Math.max(0,py-R0|0);j<Math.min(N,py+R0);j++)for(let i=Math.max(0,px-R0|0);i<Math.min(N,px+R0);i++){const dd=Math.hypot(i-px,j-py)/(rad*N/2);f(j*N+i,dd,Math.atan2(j-py,i-px))}};
+  for(let k=0;k<520;k++){const rad=.005+.06*Math.pow(r(),6),cx=r()*2-1,cy=r()*2-1;if(Math.hypot(cx,cy)>1)continue;const dep=.03+.05*r(),rim=.03+.07*r();
+    add(cx,cy,rad,(q,dd)=>{if(dd<.8)L[q]*=1-dep*(1-dd/.8*.5);else if(dd<1.1)L[q]=Math.min(1.15,L[q]+rim*(1-Math.abs(dd-.95)/.15));else if(dd<1.6)L[q]+=.04*(1.6-dd)})}
+  for(let k=0;k<380;k++){const rad=.004+.012*r(),cx=r()*2-1,cy=r()*2-1,a=.08+.2*r();add(cx,cy,rad,(q,dd)=>{L[q]+=a*Math.exp(-dd*dd*2.5)})}/* frische, helle Kraterchen */
+  for(const[cx,cy,rad,len,n]of[[-.12,-.68,.03,.9,60],[-.33,.18,.026,.55,40],[-.55,.12,.016,.35,26]]){const rr=rng(n);const ang=[...Array(n)].map(()=>[rr()*6.283,.35+rr()*.65,.006+.012*rr()]);
+    add(cx,cy,len,(q,dd,a)=>{if(dd>1)return;const D=dd*len;let v=0;for(const[aa,ll,w]of ang){let da=Math.abs(((a-aa)%6.283+9.425)%6.283-3.1416);v+=Math.max(0,1-da*D/(w*1.4+D*.02))*sstep(ll,ll*.2,dd)}L[q]+=Math.min(.14,v*.06)*sstep(rad/len,rad/len*2.5,dd)});
+    add(cx,cy,rad,(q,dd)=>{L[q]=dd<.75?L[q]*.8+.12:dd<1.15?Math.min(1.2,L[q]+.3):L[q]})}
+  for(let q=0;q<N*N;q++){const v=Math.round(clamp(L[q],0,1.2)/1.2*255);d[q*4]=v;d[q*4+1]=v;d[q*4+2]=Math.round(v*.97);d[q*4+3]=255}g.putImageData(im,0,0);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t})();
 const SKY={zen:own(new V3(.16,.28,.66)),mid:own(new V3(.50,.58,.92)),hor:own(new V3(1.0,.70,.58)),low:own(new V3(.86,.66,.84)),deep:own(new V3(.42,.52,.86)),k:own(new THREE.Vector4(1,0,0,0)),moon:own(new V3(0,1,0)),sunD:own(new V3().copy(SUN))};
-const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{sun:{value:SKY.sunD},zen:{value:SKY.zen},mid:{value:SKY.mid},hor:{value:SKY.hor},low:{value:SKY.low},deep:{value:SKY.deep},sk:{value:SKY.k},moon:{value:SKY.moon},t:uTime,win:{value:0}},
+const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{sun:{value:SKY.sunD},zen:{value:SKY.zen},mid:{value:SKY.mid},hor:{value:SKY.hor},low:{value:SKY.low},deep:{value:SKY.deep},sk:{value:SKY.k},moon:{value:SKY.moon},t:uTime,win:{value:0},moonT:{value:moonTex}},
   vertexShader:`varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`varying vec3 vD;uniform vec3 sun,zen,mid,hor,low,deep,moon;uniform vec4 sk;uniform float t,win;
+  fragmentShader:`varying vec3 vD;uniform vec3 sun,zen,mid,hor,low,deep,moon;uniform vec4 sk;uniform float t,win;uniform sampler2D moonT;
     void main(){vec3 d=normalize(vD);float h=d.y;
       vec3 c=mix(hor,mid,smoothstep(.0,.26,h));c=mix(c,zen,smoothstep(.2,.95,h));c=mix(c,low,smoothstep(.0,-.16,h));c=mix(c,deep,smoothstep(-.12,-.6,h));
       float s=max(dot(d,sun),0.);c+=(vec3(1.,.62,.38)*pow(s,6.)*.55+vec3(1.,.8,.6)*pow(s,40.)*1.2)*sk.x+vec3(1.,.93,.8)*smoothstep(.9992,.9997,s)*14.*sk.y;
@@ -140,16 +154,8 @@ const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:
         vec3 mt=normalize(cross(moon,vec3(0.,1.,0.))+vec3(1e-4)),mb=cross(mt,moon);vec2 u=vec2(dot(d,mt),dot(d,mb))/.032;float r=length(u);
         /* Kantenglättung vor jeder Verzweigung berechnen: fwidth in einem if liefert auf echten GPUs Müll (gab einen gepunkteten Kreis) */
         float aa=min(fwidth(r),.2)*1.2+.002,disc=1.-smoothstep(1.-aa,1.+aa,r);
-        if(r<1.05){
-          float ma=smoothstep(.62,.2,length((u-vec2(-.28,.3))*vec2(1.,1.3)))*.8+smoothstep(.42,.1,length(u-vec2(.3,.18)))*.75+smoothstep(.36,.08,length(u-vec2(.05,-.35)))*.6+smoothstep(.3,.05,length(u-vec2(-.42,-.18)))*.5+smoothstep(.22,.02,length(u-vec2(.48,-.12)))*.45+smoothstep(.2,.04,length(u-vec2(-.6,.05)))*.35;
-          ma*=.85+.15*sin(u.x*9.+sin(u.y*7.)*2.)*sin(u.y*11.+1.);
-          /* kleine Krater: je Zelle einer, heller Rand, dunkler Boden */
-          float cr=0.;for(int k=0;k<2;k++){float sc=k==0?5.:11.;vec2 g=u*sc+float(k)*3.7,ci=floor(g),cf=fract(g)-.5;float h1=fract(sin(dot(ci,vec2(127.1,311.7)))*43758.5453),h2=fract(sin(dot(ci,vec2(269.5,183.3)))*43758.5453);
-            vec2 o=vec2(h1,h2)-.5;float rr=.12+.18*h2,dd=length(cf-o*.4);cr+=(smoothstep(rr*1.25,rr,dd)-smoothstep(rr,rr*.6,dd)*1.6)*step(.5,h1)*(k==0?.35:.18);}
-          /* Tycho mit Strahlen */
-          vec2 ty=u-vec2(-.12,-.68);float tr=length(ty),ta=atan(ty.y,ty.x);float rq=abs(sin(ta*7.+1.3)*sin(ta*3.));rq*=rq*rq;cr+=smoothstep(.09,.05,tr)*.8-smoothstep(.045,.02,tr)*.6+smoothstep(.9,.1,tr)*rq*rq*.25;
-          vec3 mc=vec3(.95,.94,.9)*(1.-.62*clamp(ma,0.,1.))*(1.+cr*.4)*(1.-.3*r*r);
-          c=mix(c,mc*.6,disc*sk.z);}
+        /* Textur ohne Verzweigung lesen: Mip-Auswahl braucht gleichmäßige Ableitungen */
+        vec3 mtx=texture2D(moonT,clamp(u*.5+.5,0.,1.)).rgb;c=mix(c,mtx*1.1*(1.-.12*r*r),disc*sk.z);
         c+=vec3(.55,.62,.85)*.2*exp(-1.9*max(r-1.,0.))*(1.-disc)*sk.z;
         c+=vec3(.35,.42,.7)*.05*smoothstep(.97,1.,m)*sk.z;
         vec3 q=floor(d*420.);float n=fract(sin(dot(q,vec3(12.9898,78.233,45.164)))*43758.5453);vec3 f=fract(d*420.)-.5;
