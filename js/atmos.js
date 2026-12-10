@@ -1001,9 +1001,9 @@ function todShot(cv){try{todTick();if(poolDirty&&hbP.w>0)rebuildPool();const W=c
   const g=cv.getContext('2d'),id=g.createImageData(W,H);for(let y=0;y<H;y++)id.data.set(buf.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);for(let i=3;i<id.data.length;i+=4)id.data[i]=255;g.putImageData(id,0,0);return sum>0}catch(e){console.warn('Vorschau',e);return false}}
 
 /* ---------- Schalter und Ablauf ---------- */
-const $=id=>document.getElementById(id),opt={dof:!Q.has('nodof'),fog:!Q.has('nofog'),auto:!Q.has('noauto'),fast:Q.has('fast'),less:Q.has('lessgrass')};/* fast = Stufe „Geschwindigkeit“, less = nur weniger Gras */
+const $=id=>document.getElementById(id),opt={dof:!Q.has('nodof'),fog:!Q.has('nofog'),auto:!Q.has('noauto'),fast:Q.has('fast')};/* fast = Stufe „Geschwindigkeit“ */
 {const m=$('oTod'),hs=$('oTodH');if(m){m.value=todUI.m;hs.value=todUI.h;hs.hidden=todUI.m!=='wahl';m.onchange=()=>{todUI.m=m.value;hs.hidden=m.value!=='wahl'};hs.oninput=()=>{todUI.h=+hs.value}}}
-{const d=$('oDof'),f=$('oFog');if(d){d.checked=opt.dof;d.onchange=()=>opt.dof=d.checked}if(f){f.checked=opt.fog;f.onchange=()=>opt.fog=f.checked}{const g=$('oGrass'),s=$('oFast');if(g){g.checked=opt.less;g.onchange=()=>opt.less=g.checked}if(s){s.checked=opt.fast;s.onchange=()=>opt.fast=s.checked}}const a=$('oAuto');if(a){a.checked=opt.auto;a.onchange=()=>{opt.auto=a.checked;if(!opt.auto&&resK<1){resK=1;resize()}}}}
+{const d=$('oDof'),f=$('oFog');if(d){d.checked=opt.dof;d.onchange=()=>opt.dof=d.checked}if(f){f.checked=opt.fog;f.onchange=()=>opt.fog=f.checked}{const s=$('oFast');if(s){s.checked=opt.fast;s.onchange=()=>opt.fast=s.checked}}const a=$('oAuto');if(a){a.checked=opt.auto;a.onchange=()=>{opt.auto=a.checked;if(!opt.auto&&resK<1){resK=1;resize()}}}}
 let shDirty=4,shX=1e9,shZ=1e9,shS=0,slow=0,fast=0;renderer.info.autoReset=false;sun.shadow.autoUpdate=false;
 const clock=new THREE.Clock(),T0=+Q.get('t')||0,sv=new V3(),cp=new V3();let frames=0,built=0,fpsT=performance.now(),fpsN=0,ready=false;
 const queue=[...TILES.values()].sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z));let building=false,qTotal=queue.length,qDone=0,gkey='-',firstSync=true;if(queue.length)BR=Math.max(...queue.map(t=>Math.hypot(t.x,t.z)))+R;
@@ -1024,7 +1024,7 @@ function gsync(){const G=GAME.G,B=G?GAME.board:null,k=G?G.seed+':'+B.size+':'+(G
 if(!GAME)kick();
 function lod(){const tt=uTime.value;flockTick(tt);lifeTick(tt);for(const o of tileObjs){const d=cp.set(o.t.x,1,o.t.z).distanceTo(camera.position);if(o.fx.length){const v=d<85;for(const f of o.fx){f.G.visible=v;if(v)for(const a of f.acts)a(tt)}}
 
-    if(o.grass){const gl=opt.fast||opt.less,f=clamp((gl?210:VEG?520:900)/(d*d),.03,gl?.5:1);o.grass.count=Math.max(1,Math.floor((VEG?o.grassK:o.grassN)*f));o.grass.material.userData.uS.value=Math.min(3.2,1/Math.sqrt(f));o.grass.visible=d<(gl?125:170);if(o.fl)o.fl.visible=d<70;if(o.rice){o.rice.visible=d<125;o.rice.material.userData.uS.value=clamp(d/40,1,1.5);const f=sstep(38,95,d);o.riceF.visible=f>.01;o.riceF.material.opacity=f}}
+    if(o.grass){const gl=opt.fast,f=clamp((gl?210:VEG?520:900)/(d*d),.03,gl?.5:1);o.grass.count=Math.max(1,Math.floor((VEG?o.grassK:o.grassN)*f));o.grass.material.userData.uS.value=Math.min(3.2,1/Math.sqrt(f));o.grass.visible=d<(gl?125:170);if(o.fl)o.fl.visible=d<70;if(o.rice){o.rice.visible=d<125;o.rice.material.userData.uS.value=clamp(d/40,1,1.5);const f=sstep(38,95,d);o.riceF.visible=f>.01;o.riceF.material.opacity=f}}
     if(o.bl){const f=clamp((opt.fast?1300:VEG?2600:3600)/(d*d),.07,opt.fast?.7:1);o.bl.count=Math.max(1,Math.floor((VEG?o.blK:o.blN)*f));o.bl.material.userData.uS.value=Math.min(3,1/Math.sqrt(f))*(VEG?1.05:1)}
     if(o.pet){const f=clamp((opt.fast?700:1600)/(d*d),0,opt.fast?.5:1);o.pet.visible=f>.05;o.pet.count=Math.max(1,Math.floor(o.petN*f));o.pet.material.userData.uS.value=Math.min(2,1/Math.sqrt(Math.max(f,.05)))}}}
 function frame(){if(GAME){gsync();opt.dof=GAME.settings.aDof!==false;opt.fog=GAME.settings.aFog!==false;setVeg(GAME.settings.aVeg!==false);snowT=GAME.settings.snow?1:0;{const pf=GAME.settings.aPerf;opt.fast=pf==='s'||(!pf&&!!GAME.settings.aPerfAuto)}}
@@ -1050,7 +1050,7 @@ const t=SHOT?T0:Q.has('step')?T0+frames*.07:T0+clock.getElapsedTime();uTime.valu
   renderer.info.reset();renderer.setRenderTarget(sceneRT);renderer.render(scene,camera);renderer.setRenderTarget(null);const tris=renderer.info.render.triangles,calls=renderer.info.render.calls;composer.render();
   /* Vorschau des Plättchens erst nach der Nachbearbeitung zeichnen, damit sie scharf bleibt */
   if(gfx&&gfx.over()){const ac=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();camera.layers.set(2);renderer.render(scene,camera);camera.layers.set(0);camera.layers.enable(1);renderer.autoClear=ac}
-  frames++;fpsN++;const now=performance.now();if(now-fpsT>700){const fps=fpsN*1000/(now-fpsT),s=$('stat');if(s)s.textContent=`${(tris/1e6).toFixed(2)} Mio. Dreiecke · ${calls} Zeichenaufrufe · ${Math.round(fps)} Bilder/s · Auflösung ${Math.round(resK*(opt.fast?.8:1)*100)} %${opt.fast?' · Geschwindigkeit':opt.less?' · weniger Gras':''}`;fpsT=now;fpsN=0;
+  frames++;fpsN++;const now=performance.now();if(now-fpsT>700){const fps=fpsN*1000/(now-fpsT),s=$('stat');if(s)s.textContent=`${(tris/1e6).toFixed(2)} Mio. Dreiecke · ${calls} Zeichenaufrufe · ${Math.round(fps)} Bilder/s · Auflösung ${Math.round(resK*(opt.fast?.8:1)*100)} %${opt.fast?' · Geschwindigkeit':''}`;fpsT=now;fpsN=0;
     /* Im Spiel ohne feste Wahl: bleibt die Bildrate rund 10 s unter 25, auf „Geschwindigkeit“ zurückschalten */
     if(GAME&&GAME.perfAuto&&!GAME.settings.aPerf&&!GAME.settings.aPerfAuto&&ready&&!SHOT&&!Q.has('step')&&!building&&!queue.length&&!paused&&!(curCap&&curCap<30)&&document.visibilityState==='visible'&&fps<25){if(++lowN>=14){lowN=0;GAME.perfAuto()}}else lowN=0;
     /* Auflösung folgt der Bildrate: unter 34 Bildern/s schrittweise senken, über 52 wieder anheben */
