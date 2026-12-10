@@ -6,17 +6,7 @@
   const cam={x:0,y:0,z:1};
   /* Bilder der Plättchen, je Spiel zwischengespeichert */
   const CR=84,CW=Math.ceil(CR*2.8),imgCache=new Map();
-  function tileImg(tile,rot){const sn=!!HB.settings.snow,k=tile.id+'_'+rot+(sn?'s':'');let c=imgCache.get(k);if(!c){c=document.createElement('canvas');c.width=c.height=CW;const g=c.getContext('2d');g.translate(CW/2,CW/2);Art.drawTile(g,tile,rot,CR*.97);if(sn)powder(g,tile.id);imgCache.set(k,c)}return c}
-  /* Weihnachts-Modus: fleckiger Puderschnee über dem gemalten Plättchen; Wasser bleibt frei, die Farben scheinen durch */
-  let snowMask=null;
-  function noise2(W,s,seed){const n=Math.ceil(W/s)+2,v=new Float32Array(n*n);let a=seed;for(let i=0;i<v.length;i++){a=(a*16807)%2147483647;v[i]=a/2147483647}
-    return(x,y)=>{x/=s;y/=s;const xi=x|0,yi=y|0,fx=x-xi,fy=y-yi,u=fx*fx*(3-2*fx),w=fy*fy*(3-2*fy),i=yi*n+xi;return v[i]+(v[i+1]-v[i])*u+(v[i+n]-v[i])*w+(v[i]-v[i+1]-v[i+n]+v[i+n+1])*u*w}}
-  function powder(g,id){const M=CW*2;if(!snowMask){const a=noise2(M,26,7),b=noise2(M,8,13),c=noise2(M,2.5,29);snowMask=new Float32Array(M*M);
-      for(let y=0;y<M;y++)for(let x=0;x<M;x++){const n=a(x,y)*.55+b(x,y)*.3+c(x,y)*.15;snowMask[y*M+x]=Math.min(1,Math.max(0,(n-.4)/.26))}}
-    const im=g.getImageData(0,0,CW,CW),d=im.data,hid=[...String(id)].reduce((h,ch)=>(h*31+ch.charCodeAt(0))>>>0,7),ox=(hid*37)%CW,oy=(hid*61)%CW;
-    for(let y=0;y<CW;y++)for(let x=0;x<CW;x++){const i=(y*CW+x)*4;if(!d[i+3])continue;const r=d[i],gg=d[i+1],b=d[i+2],wat=Math.min(1,Math.max(0,(b-r-30)/50)),m=snowMask[(y+oy)*M+x+ox];
-      const s=(m*m*(3-2*m))*.74*(1-wat*.85);if(s<=0)continue;d[i]=r+(238-r)*s;d[i+1]=gg+(243-gg)*s;d[i+2]=b+(251-b)*s}
-    g.putImageData(im,0,0)}
+  function tileImg(tile,rot){const sn=!!HB.settings.snow,k=tile.id+'_'+rot+(sn?'s':'');let c=imgCache.get(k);if(!c){c=document.createElement('canvas');c.width=c.height=CW;const g=c.getContext('2d');g.translate(CW/2,CW/2);if(Art.setSnow)Art.setSnow(sn);try{Art.drawTile(g,tile,rot,CR*.97)}finally{if(Art.setSnow)Art.setSnow(false)}imgCache.set(k,c)}return c}
   function makePaper(){const dark=HB.dark,sn=!!HB.settings.snow;paperDark=dark;paperSnow=sn;const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');let a=7;const r=()=>{a=(a*16807)%2147483647;return a/2147483647};
     g.fillStyle=dark?(sn?'#1d2030':'#211d2a'):sn?'#eef1f4':'#f3eadb';g.fillRect(0,0,256,256);
     for(let i=0;i<1400;i++){g.fillStyle=dark?`rgba(255,240,250,${r()*.04})`:`rgba(120,90,60,${r()*.05})`;g.fillRect(r()*256,r()*256,1+r()*2,1)}
