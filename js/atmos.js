@@ -335,7 +335,7 @@ terrainMat.onBeforeCompile=sh=>{sh.uniforms.uGD=uGD;sh.vertexShader='attribute f
 const rockMat=std({vertexColors:true,map:tNoise,bumpMap:tNoise,bumpScale:5,roughness:.92});
 const barkMat=std({color:0x3b2a25,map:tGrit,bumpMap:tThatch,bumpScale:5,roughness:.95});
 const CM=new THREE.Color(1,.62,.18),C0=new THREE.Color(0xffffff),C1=new THREE.Color(0xffe4ec),C2=new THREE.Color(0xffc0d3);
-const uLeaf={value:new THREE.Vector2(1,1)},uTint={value:new V3(1,1,1)};
+const uLeaf={value:new THREE.Vector2(1,1)},uTint={value:new V3(1,1,1)},uCldSp={value:1e9};
 function leafMat(o,{sway,back,glow}){const uS={value:1},m=std(o);m.userData.uS=uS;m.onBeforeCompile=sh=>{sh.uniforms.uTime=uTime;sh.uniforms.uSunW=uSun;sh.uniforms.uS=uS;sh.uniforms.uLeaf=uLeaf;
     sh.vertexShader='attribute vec3 aN;uniform float uTime,uS;\n'+sh.vertexShader.replace('#include <defaultnormal_vertex>','#include <defaultnormal_vertex>\ntransformedNormal=normalize(normalMatrix*aN);')
       .replace('#include <begin_vertex>',`#include <begin_vertex>\ntransformed*=uS;vec3 ip=instanceMatrix[3].xyz;transformed+=vec3(sin(uTime*1.1+ip.x*.7+ip.z*.5),sin(uTime*1.7+ip.x*1.3)*.5,cos(uTime*.9+ip.z*.8))*${sway.toFixed(3)};`);
@@ -818,9 +818,10 @@ let mountM=null;
   /* alle Wolken in einem einzigen Zeichenaufruf, von fern nach nah sortiert */
   {CLD.sort((a,b)=>Math.hypot(b[0],b[2])-Math.hypot(a[0],a[2]));const n=CLD.length,g=new THREE.PlaneGeometry(1,1),a0=new Float32Array(n*4),a1=new Float32Array(n*3),a2=new Float32Array(n*3);CLD.forEach((c,i)=>{a0.set([c[0],c[1],c[2],c[9]],i*4);a1.set([c[3],c[4],c[5]],i*3);a2.set([c[6],c[7],c[8]],i*3)});
     g.setAttribute('a0',new THREE.InstancedBufferAttribute(a0,4));g.setAttribute('a1',new THREE.InstancedBufferAttribute(a1,3));g.setAttribute('a2',new THREE.InstancedBufferAttribute(a2,3));
-    const m=new THREE.InstancedMesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{map:{value:tPuff},tint:uTint},
-      vertexShader:`attribute vec4 a0;attribute vec3 a1,a2;varying vec2 vU;varying vec4 vC;void main(){vU=uv;vC=vec4(a2,a1.z);float c=cos(a0.w),s=sin(a0.w);vec2 p=position.xy*a1.xy;p=vec2(p.x*c-p.y*s,p.x*s+p.y*c);vec4 mv=viewMatrix*vec4(a0.xyz,1.);mv.xy+=p;gl_Position=projectionMatrix*mv;}`,
-      fragmentShader:`uniform sampler2D map;uniform vec3 tint;varying vec2 vU;varying vec4 vC;void main(){vec4 t=texture2D(map,vU);gl_FragColor=vec4(t.rgb*vC.rgb*tint,t.a*vC.a);}`}),n);m.frustumCulled=false;m.renderOrder=-1;m.layers.set(1);scene.add(m)}
+    /* Zwei Durchgänge: Wolken hinter dem Blickziel zuerst, Wolken davor erst nach den übrigen durchsichtigen Flächen (Reisteppich, Koi, Wasserfälle). Sonst scheinen diese durch den Dunst davor, weil die Wolken keine Tiefe schreiben. */
+    for(const ps of[0,1]){const m=new THREE.InstancedMesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{map:{value:tPuff},tint:uTint,uSp:uCldSp,uPs:{value:ps}},
+      vertexShader:`uniform float uSp,uPs;attribute vec4 a0;attribute vec3 a1,a2;varying vec2 vU;varying vec4 vC;void main(){vU=uv;vC=vec4(a2,a1.z);float c=cos(a0.w),s=sin(a0.w);vec2 p=position.xy*a1.xy;p=vec2(p.x*c-p.y*s,p.x*s+p.y*c);vec4 mv=viewMatrix*vec4(a0.xyz,1.);float fr=(-mv.z<uSp&&dot(a0.xz,a0.xz)>3600.)?1.:0.;mv.xy+=p;gl_Position=fr==uPs?projectionMatrix*mv:vec4(2.,2.,2.,1.);}`,
+      fragmentShader:`uniform sampler2D map;uniform vec3 tint;varying vec2 vU;varying vec4 vC;void main(){vec4 t=texture2D(map,vU);gl_FragColor=vec4(t.rgb*vC.rgb*tint,t.a*vC.a);}`}),n);m.frustumCulled=false;m.renderOrder=ps?3.5:-1;m.layers.set(1);scene.add(m)}}
   /* ferner Berg */const mg=new THREE.ConeGeometry(78,62,64,24,true),mp=mg.attributes.position,mc=[];for(let i=0;i<mp.count;i++){const y=mp.getY(i),t=(y+31)/62,a=Math.atan2(mp.getZ(i),mp.getX(i)),k=1+.35*Math.pow(1-t,2.2)+(fbm(Math.cos(a)*4+t*3,Math.sin(a)*4,3)-.5)*.16*(1-t);mp.setX(i,mp.getX(i)*k);mp.setZ(i,mp.getZ(i)*k);
     const sn=sstep(.6,.72,t+(fbm(a*6,t*4,3)-.5)*.2);mc.push(mix(.55,1.05,sn),mix(.56,.98,sn),mix(.8,1.02,sn))}mg.setAttribute('color',new THREE.Float32BufferAttribute(mc,3));
   const mm=new THREE.Mesh(mg,new THREE.MeshBasicMaterial({vertexColors:true,fog:false,transparent:true,opacity:.62}));mountM=mm.material;mm.position.set(-250,2,-60);mm.renderOrder=-2;scene.add(mm)}
@@ -1095,7 +1096,7 @@ const t=SHOT?T0:Q.has('step')?T0+frames*.07:T0+clock.getElapsedTime();uTime.valu
   if(water)water.userData.skip=!SHOT&&frames>3&&(opt.fast?frames%(orb.d>120?8:4)!==0:orb.d>120?frames%6!==0:(frames&1)===1);
   const fd=Math.max(3,camera.position.distanceTo(camT)-.5);const near=sstep(120,45,orb.d);dof.enabled=opt.dof&&near>.03;dof.uniforms.maxblur.value=dofMax*near;dof.uniforms.focus.value=fd;dof.uniforms.range.value=fd*.55;dof.uniforms.near.value=camera.near;dof.uniforms.far.value=camera.far;
   scene.fog.density=opt.fog?.0062*clamp(50/orb.d,.3,1):.0009;
-  lod();if(gfx)gfx.frame(t);
+  uCldSp.value=camera.position.distanceTo(camT);  lod();if(gfx)gfx.frame(t);
   sv.copy(SUN).multiplyScalar(300).add(camera.position).project(camera);rays.uniforms.sun.value.set(sv.x*.5+.5,sv.y*.5+.5);rays.uniforms.amt.value=.5*TOD.ray*sstep(.1,.5,cp.set(0,0,-1).applyQuaternion(camera.quaternion).dot(SUN));
   renderer.info.reset();renderer.setRenderTarget(sceneRT);renderer.render(scene,camera);renderer.setRenderTarget(null);const tris=renderer.info.render.triangles,calls=renderer.info.render.calls;composer.render();
   /* Vorschau des Plättchens erst nach der Nachbearbeitung zeichnen, damit sie scharf bleibt */
