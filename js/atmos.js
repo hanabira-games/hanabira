@@ -153,13 +153,13 @@ const hemi=new THREE.HemisphereLight(0xc4d0ff,0xf3b6a0,.8);scene.add(hemi);
 const fill=new THREE.DirectionalLight(0xc9d0ff,.5);fill.position.set(14,9,-10);scene.add(fill);
 /* Puderschnee (Weihnachts-Modus): nach oben zeigende Flächen werden fleckig weiß überpudert, Hänge und Unterseiten behalten ihre Farbe.
    Wird erst eingeschaltet, wenn der Schnee gewünscht ist; danach regelt nur noch die Stärke uSnow (0 = aus). */
-const uSnow={value:0},uSnowK={value:1.1};
+const uSnow={value:0},uSnowK={value:1.1},uSnowE={value:1};
 function snowify(m){if(!m||m.userData.snow!==undefined)return;m.userData.snow=0;
   if(!(m.isMeshStandardMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial)||(m.transparent&&!m.userData.snowT)||m.userData.noSnow)return;
   m.userData.snow=1;const prev=m.onBeforeCompile,pk=m.customProgramCacheKey();
-  m.onBeforeCompile=(sh,r)=>{prev.call(m,sh,r);sh.uniforms.uSnow=uSnow;sh.uniforms.uSnowK=uSnowK;
+  m.onBeforeCompile=(sh,r)=>{prev.call(m,sh,r);sh.uniforms.uSnow=uSnow;sh.uniforms.uSnowK=uSnowK;sh.uniforms.uSnowE=uSnowE;
     sh.vertexShader='varying vec3 vSnP;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 snW=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nsnW=instanceMatrix*snW;\n#endif\nsnW=modelMatrix*snW;vSnP=snW.xyz;');
-    sh.fragmentShader=`uniform float uSnow,uSnowK;varying vec3 vSnP;float snA=0.;
+    sh.fragmentShader=`uniform float uSnow,uSnowK,uSnowE;varying vec3 vSnP;float snA=0.;
 float snH(vec2 p){p=mod(p,289.);return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float snN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(snH(i),snH(i+vec2(1.,0.)),f.x),mix(snH(i+vec2(0.,1.)),snH(i+vec2(1.,1.)),f.x),f.y);}
 `+sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
@@ -167,7 +167,7 @@ if(uSnow>0.){vec3 snN0=inverseTransformDirection(normal,viewMatrix);vec3 snG=nor
   float up=clamp(max(snN0.y,snG.y),0.,1.);vec2 sp=vSnP.xz*uSnowK+vec2(vSnP.y*uSnowK*.6);
 float sn=snN(sp)*.6+snN(sp*3.3+5.7)*.4,wat=smoothstep(.12,.3,diffuseColor.b-diffuseColor.r);
 float sv=smoothstep(.35,.85,up)*(.3+.7*smoothstep(.42,.72,sn+up*.1-.05))*(1.-wat*.85);
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.95,.99),sv*uSnow*.74);snA=sv*uSnow;}`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(.82,.88,1.)*snA*.3;')};
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.95,.99),sv*uSnow*.74);snA=sv*uSnow;}`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(.82,.88,1.)*snA*.3*uSnowE;')};
   m.customProgramCacheKey=()=>pk+'|snow';m.needsUpdate=true}
 function snowAll(root){root.traverse(o=>{const ms=o.material;if(Array.isArray(ms))ms.forEach(snowify);else if(ms)snowify(ms)})}
 let snowT=GAME?0:Q.has('snow')?1:0,snowOn=0;
@@ -942,11 +942,11 @@ function applyTod(h,quick){if(h===TOD.h&&!TOD.force)return;if(TOD.force&&TOD.env
   {const ws=P.si*fs,wm=.75*fm,wt=Math.max(ws+wm,1e-4);sun.color.copy(P.sc).multiplyScalar(ws/wt).add(MOONC.clone().multiplyScalar(wm/wt));sun.intensity=ws+wm}
   hemi.color.copy(P.hs);hemi.groundColor.copy(P.hg);hemi.intensity=P.hi;fill.color.copy(P.fc);fill.intensity=P.fi;scene.fog.color.copy(P.fog);
   /* Weihnachts-Modus: Licht und Dunst kühler, Helligkeit der Tageszeit bleibt (nachts also kein heller Winterhimmel) */
-  {const w=uSnow.value;if(w>0){const to=(c,r,g,b)=>{const m=Math.max(c.r,c.g,c.b);c.lerp(new THREE.Color(m*r,m*g,m*b),w)};to(sun.color,1,.94,.88);to(hemi.color,.85,.89,1);to(hemi.groundColor,.86,.9,1);to(scene.fog.color,.9,.94,1)}}renderer.toneMappingExposure=EXP0*P.exp;scene.environmentIntensity=P.env;
+  {const w=uSnow.value;if(w>0){const lu=(r,g,b)=>.2126*r+.7152*g+.0722*b,to=(c,r,g,b,k)=>{const f=lu(c.r,c.g,c.b)/lu(r,g,b);c.lerp(new THREE.Color(r*f,g*f,b*f),k)};to(sun.color,1,.94,.88,w*fs);to(hemi.color,.85,.89,1,w);to(hemi.groundColor,.86,.9,1,w);to(scene.fog.color,.9,.94,1,w)}}renderer.toneMappingExposure=EXP0*P.exp;scene.environmentIntensity=P.env;
   SKY.zen.copy(P.z);SKY.mid.copy(P.m);SKY.hor.copy(P.o);SKY.low.copy(P.l);SKY.deep.copy(P.d);SKY.sunD.copy(sd);SKY.moon.copy(sd).negate();SKY.k.set(classic?1:sstep(-6,2,e),classic?1:sstep(-1.5,1,e),fm,classic?1:sstep(-8,4,e));
   /* Lampen und Papierfenster leuchten mit der Dämmerung stärker, nachts brennt auch hinter den übrigen Fenstern Licht */
   const lk=P.lamp;MAT.lamp.emissiveIntensity=1.8*lk;MAT.paper.emissiveIntensity=.85*(1+(lk-1)*.75);MAT.paperD.emissiveIntensity=.25+P.pool*1.25;MAT.paperD.emissive.setHex(0xffc98a);
-  if(MAT.lampR){MAT.lampR.emissiveIntensity=1.5*lk;MAT.lampP.emissiveIntensity=1.3*lk;MAT.lampB.emissiveIntensity=1.3*lk}const dk=.25+.75*day;if(MAT.gold)MAT.gold.emissiveIntensity=.5*dk;MAT.parasol.emissiveIntensity=.5*dk;cloudM.emissiveIntensity=.3*dk;
+  if(MAT.lampR){MAT.lampR.emissiveIntensity=1.5*lk;MAT.lampP.emissiveIntensity=1.3*lk;MAT.lampB.emissiveIntensity=1.3*lk}const dk=.25+.75*day;uSnowE.value=mix(.03,1,day);if(MAT.gold)MAT.gold.emissiveIntensity=.5*dk;MAT.parasol.emissiveIntensity=.5*dk;cloudM.emissiveIntensity=.3*dk;
   hbP.w=P.pool*1.35;if(hbP.w>0&&poolDirty)rebuildPool();uLeaf.value.set(classic?1:fs+fm*.08,classic?1:mix(.1,1,day));uTint.value.copy(P.tint);if(mountM)mountM.color.setRGB(P.tint.x,P.tint.y,P.tint.z);
   if(water){const u=water.material.uniforms;u.sunDirection.value.copy(SUN);u.sunColor.value.setHex(0xffe2c0).multiplyScalar(fs).add(MOONC.clone().multiplyScalar(fm*.7));u.waterColor.value.copy(WC0).multiply(new THREE.Color(P.tint.x,P.tint.y,P.tint.z))}
   TOD.bloom=P.bloom;TOD.ray=classic?1:sstep(-1,4,e);
