@@ -977,11 +977,15 @@ function todHour(){let m,hh;if(GAME){m=GAME.settings.aTodM;hh=GAME.settings.aTod
 const todUI={m:Q.get('tod')==='echt'?'echt':Q.has('tod')?'wahl':'',h:+Q.get('tod')||22};
 function todTick(){if(poolDirty&&hbP.w>0&&!building&&!queue.length)rebuildPool();let h=todHour();if(!TOD.force&&h!=null&&TOD.h!=null&&Math.abs(h-TOD.h)<.004)return;if(h!=null)h=Math.round(h*400)/400;applyTod(h,true)}
 /* kleine Vorschau für die Einstellungen: aktueller Blick mit der gewählten Beleuchtung, ohne Nachbearbeitung */
-let pvRT=null,pvOut=null,pvOP=null;
-function todShot(cv){todTick();if(poolDirty&&hbP.w>0)rebuildPool();const W=cv.width,H=cv.height;if(!pvRT||pvRT.width!==W||pvRT.height!==H){if(pvRT){pvRT.dispose();pvOut.dispose()}pvRT=new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,samples:2});pvOut=new THREE.WebGLRenderTarget(W,H);pvOP=pvOP||new OutputPass()}
+let pvRT=null,pvOut=null,pvOP=null,pvMS=COARSE?0:2;
+function todShot(cv){try{todTick();if(poolDirty&&hbP.w>0)rebuildPool();const W=cv.width,H=cv.height;
+  if(!pvRT||pvRT.width!==W||pvRT.height!==H||pvRT.samples!==pvMS){if(pvRT){pvRT.dispose();pvOut.dispose()}pvRT=new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,samples:pvMS});pvOut=new THREE.WebGLRenderTarget(W,H);pvOP=pvOP||new OutputPass()}
   sun.target.position.copy(camT);sun.position.copy(SUN).multiplyScalar(110).add(camT);sun.shadow.needsUpdate=true;const oa=camera.aspect,pt=renderer.getRenderTarget();camera.aspect=W/H;camera.updateProjectionMatrix();
   if(water)water.userData.skip=false;renderer.setRenderTarget(pvRT);renderer.render(scene,camera);pvOP.render(renderer,pvOut,pvRT);const buf=new Uint8Array(W*H*4);renderer.readRenderTargetPixels(pvOut,0,0,W,H,buf);renderer.setRenderTarget(pt);camera.aspect=oa;camera.updateProjectionMatrix();
-  const id=new ImageData(W,H);for(let y=0;y<H;y++)id.data.set(buf.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);for(let i=3;i<id.data.length;i+=4)id.data[i]=255;cv.getContext('2d').putImageData(id,0,0)}
+  /* leeres Bild (manche Geräte können Halbfloat mit Kantenglättung nicht auslesen): einmal ohne Kantenglättung wiederholen */
+  let sum=0;for(let i=0;i<buf.length;i+=97)sum+=buf[i];if(!sum&&pvMS){pvMS=0;return todShot(cv)}
+  /* Bilddaten im Fenster der Zeichenfläche anlegen: Safari nimmt kein ImageData aus einem anderen Rahmen */
+  const g=cv.getContext('2d'),id=g.createImageData(W,H);for(let y=0;y<H;y++)id.data.set(buf.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);for(let i=3;i<id.data.length;i+=4)id.data[i]=255;g.putImageData(id,0,0);return sum>0}catch(e){console.warn('Vorschau',e);return false}}
 
 /* ---------- Schalter und Ablauf ---------- */
 const $=id=>document.getElementById(id),opt={dof:!Q.has('nodof'),fog:!Q.has('nofog'),auto:!Q.has('noauto')};
