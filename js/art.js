@@ -283,6 +283,10 @@ function drawTile(g,tile,rot,R,flat,terr){
   if(flat==='bump'){g.fillStyle='rgb(128,128,128)';g.fillRect(-R*1.3,-R*1.3,R*2.6,R*2.6);if(!has('Z')||tile.feat==='burgstadt'||tile.feat==='wolke'||tile.feat==='huegel')return false;
     g.save();hexPath(g,R);g.clip();g.clip(shape('Z'));g.fillStyle='rgb(175,175,175)';g.fillRect(-R*1.3,-R*1.3,R*2.6,R*2.6);g.strokeStyle='rgb(60,60,60)';g.lineWidth=1.25*k;rake();
     for(const[,st]of zStones){g.fillStyle='rgb(175,175,175)';g.beginPath();g.arc(st[0],st[1],11.6*k,0,7);g.fill();for(let rr=5.2;rr<=11;rr+=2.9){g.beginPath();g.arc(st[0],st[1]-1*k,rr*k,0,7);g.stroke()}}
+    // Fluss und Teich bleiben glatt: keine Harkenrillen unter dem Wasser (sonst scheinen sie an Flussbiegungen durch)
+    if(WS.length){const qs=WS.map(i=>band(i,'w')),WW=.33*R+7*k,pond=WS.length===1?.36*R:WS.length>2?.25*R:0,po=rs('wp'),pa=po()*6,pd=(.1+po()*.08)*R,p2=[Math.cos(pa+a0)*pd,Math.sin(pa+a0)*pd];
+      g.strokeStyle=g.fillStyle='rgb(128,128,128)';g.lineWidth=WW;qs.forEach(line);g.lineWidth=WW*.62;WS.forEach((i,n)=>{const m=WS.indexOf((i+1)%6);if(m>=0){const a=qd(qs[n],.3),b=qd(qs[m],.3);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}});
+      if(pond){g.beginPath();g.ellipse(0,0,pond+3*k,(pond+3*k)*.86,a0+pa,0,7);g.fill();g.beginPath();g.ellipse(p2[0],p2[1],(pond+3*k)*.72,(pond+3*k)*.6,a0-pa,0,7);g.fill()}}
     g.restore();return true}
   /* Höhenbild für die 3D-Ansicht: Grau 128 = eben, heller = höher, dunkler = tiefer. Gleiche Formen wie die Malerei. */
   if(flat==='height'){const L=h=>{const v=Math.round(128+127*h);return`rgb(${v},${v},${v})`};
