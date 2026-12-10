@@ -260,11 +260,11 @@ body.v3.snow{background:linear-gradient(180deg,#d9e2ef 0%,#e9eef5 45%,#f4f1ee 10
     <label class="chk"><input type="checkbox" id="setSnow"> Weihnachts-Modus: Puderschnee über der Landschaft</label>
     <label class="chk"><input type="checkbox" id="setPetals"> <span id="setPetalsT">Fallende Blütenblätter</span></label>
     <label class="chk v3"><input type="checkbox" id="setAnim"> Animiert: Wind in Reis und Fahnen, Kois, Tiere und Dorfbewohner (3D)</label>
-    <label class="chk atm"><input type="checkbox" id="setDof"> Tiefenschärfe (Atmosphäre)</label>
-    <label class="chk atm"><input type="checkbox" id="setFog"> Dunst (Atmosphäre)</label>
-    <label class="sel atm">Tageszeit <select id="setTod"><option value="">Nachmittag (wie bisher)</option><option value="echt">Echtzeit (Uhr des Geräts)</option><option value="wahl">Uhrzeit wählen</option></select></label>
+    <label class="chk atm"><input type="checkbox" id="setDof"> Tiefenschärfe</label>
+    <label class="chk atm"><input type="checkbox" id="setFog"> Dunst</label>
+    <label class="sel atm">Tageszeit <select id="setTod"><option value="">Standard (Nachmittag)</option><option value="echt">Echtzeit (Uhr des Geräts)</option><option value="schnell">Beschleunigt (ein Tag pro Stunde)</option><option value="wahl">Uhrzeit wählen</option></select></label>
     <div class="atm todBox" id="todBox"><div class="todRow" id="todRow"><input type="range" id="setTodH" min="0" max="24" step="0.25" aria-label="Uhrzeit"><b id="todLbl">22:00</b></div><canvas id="todPv" width="400" height="225" aria-label="Vorschau der Beleuchtung"></canvas></div>
-    <label class="chk atm"><input type="checkbox" id="setVeg"> Sparsames Gras und Blüten (Atmosphäre)</label>
+    <label class="chk atm"><input type="checkbox" id="setVeg"> Sparsames Gras und Blüten</label>
     <label class="chk atm"><input type="checkbox" id="setCap"> Auf 30 Bilder pro Sekunde begrenzen (spart Akku)</label>
     <h3>Mehrspieler-Verbindung</h3>
     <label class="sel">Verbindung <select id="setNet"><option value="auto">Automatisch</option><option value="p2p">Nur direkt (P2P)</option><option value="fb">Nur Firebase</option></select></label>
@@ -1075,10 +1075,12 @@ $('setDof').onchange=e=>{settings.aDof=e.target.checked;saveSettings()};
 const hhmm=h=>{const m=Math.round(h*60)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 function todPv(){/* festes Dorfplättchen, vorgerendert für jede zweite Stunde (img/tageszeit.jpg, 4×3 Bilder); dazwischen weich überblenden */
   const cv=$('todPv'),g=cv.getContext('2d'),im=todPv.im||(todPv.im=Object.assign(new Image(),{src:'img/tageszeit.jpg?v=__BUILD__',onload:()=>todPv()}));if(!im.complete||!im.naturalWidth)return;
-  const m=settings.aTodM,h=m==='echt'?new Date().getHours()+new Date().getMinutes()/60:+(settings.aTodH??22),u=((h%24)+24)%24/2,i=Math.floor(u)%12,j=(i+1)%12,f=u-Math.floor(u),fw=im.naturalWidth/4,fh=im.naturalHeight/3;
+  const m=settings.aTodM,h=todNow(),u=((h%24)+24)%24/2,i=Math.floor(u)%12,j=(i+1)%12,f=u-Math.floor(u),fw=im.naturalWidth/4,fh=im.naturalHeight/3;
   const dr=(k,a)=>{g.globalAlpha=a;g.drawImage(im,(k%4)*fw,Math.floor(k/4)*fh,fw,fh,0,0,cv.width,cv.height)};dr(i,1);if(f>.01)dr(j,f);g.globalAlpha=1}
+/* beschleunigt: 24-fach, ein Spieltag je Stunde, an der Uhrzeit ausgerichtet (alle Mitspielenden sehen dieselbe Tageszeit) */
+const todNow=()=>{const m=settings.aTodM,d=new Date();return m==='echt'?d.getHours()+d.getMinutes()/60:m==='schnell'?(Date.now()/150000)%24:+(settings.aTodH??22)};
 function todUi(){const m=settings.aTodM||'',on=(document.body.dataset.view||'2d')==='atmos';$('setTod').value=m;$('setTodH').value=settings.aTodH??22;
-  const h=m==='echt'?new Date().getHours()+new Date().getMinutes()/60:+(settings.aTodH??22);$('todLbl').textContent=hhmm(h);$('todBox').hidden=!on||!m;$('todRow').hidden=m!=='wahl';if(on&&m)setTimeout(todPv,60)}
+  const h=todNow();$('todLbl').textContent=hhmm(h);$('todBox').hidden=!on||!m;$('todRow').hidden=m!=='wahl';if(on&&m)setTimeout(todPv,60)}
 $('setTod').onchange=e=>{settings.aTodM=e.target.value||undefined;if(settings.aTodM==='wahl'&&settings.aTodH==null)settings.aTodH=22;saveSettings();todUi()};
 $('setTodH').oninput=e=>{settings.aTodH=+e.target.value;$('todLbl').textContent=hhmm(settings.aTodH);saveSettings();todPv()};$('setFog').onchange=e=>{settings.aFog=e.target.checked;saveSettings()};$('setVeg').onchange=e=>{settings.aVeg=e.target.checked;saveSettings()};$('setCap').onchange=e=>{settings.aCap=e.target.checked;saveSettings()};
 {const mn=$('menu'),mb=$('bMenu'),close=()=>{mn.classList.remove('open');mb.setAttribute('aria-expanded','false')};mb.onclick=e=>{e.stopPropagation();const o=mn.classList.toggle('open');mb.setAttribute('aria-expanded',String(o))};mn.addEventListener('click',e=>{if(e.target.closest('button'))close()});document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&e.target!==mb)close()})}
