@@ -170,6 +170,7 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
 @media(max-width:600px){.top{flex-wrap:nowrap}.top .chip{flex:none}#bCenter,#bMenu{box-sizing:border-box}#bCenter{position:static;flex:none;width:36px;min-width:36px;padding:0;border-radius:50%;aspect-ratio:1;height:36px;min-height:36px;font-size:19px;box-shadow:0 2px 8px rgba(80,40,50,.1);border:1px solid var(--line)}}
 .opt.on{border-color:var(--pink);background:light-dark(#fbe9ef,#3a2a3a)}
 .chk[hidden]{display:none}#atm{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}
+.todBox{margin:-4px 0 14px}.todRow{display:flex;align-items:center;gap:10px}.todRow input{flex:1;accent-color:var(--pink);min-height:36px}.todRow b{min-width:48px;text-align:right;font-variant-numeric:tabular-nums}#todPv{display:block;width:100%;max-width:400px;aspect-ratio:16/9;border-radius:12px;margin-top:6px;background:#1b1622}
 .chk{display:flex;align-items:center;gap:10px;font-weight:500;font-size:16px;margin:4px 0 14px;min-height:44px;cursor:pointer}.chk input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--pink)}
 .pts3{background:rgba(251,246,238,.96);color:#b9506f;font:700 14px/1 "Zen Maru Gothic",sans-serif;padding:6px 10px;border-radius:12px;box-shadow:0 4px 12px rgba(80,40,50,.2)}
 </style>
@@ -257,6 +258,8 @@ body.v3{background:linear-gradient(180deg,#f2c4d2 0%,#f6d9df 42%,#f7e8df 100%)}
     <label class="chk v3"><input type="checkbox" id="setAnim"> Animiert: Wind in Reis und Fahnen, Kois, Tiere und Dorfbewohner (3D)</label>
     <label class="chk atm"><input type="checkbox" id="setDof"> Tiefenschärfe (Atmosphäre)</label>
     <label class="chk atm"><input type="checkbox" id="setFog"> Dunst (Atmosphäre)</label>
+    <label class="sel atm">Tageszeit <select id="setTod"><option value="">Nachmittag (wie bisher)</option><option value="echt">Echtzeit (Uhr des Geräts)</option><option value="wahl">Uhrzeit wählen</option></select></label>
+    <div class="atm todBox" id="todBox"><div class="todRow" id="todRow"><input type="range" id="setTodH" min="0" max="24" step="0.25" aria-label="Uhrzeit"><b id="todLbl">22:00</b></div><canvas id="todPv" width="400" height="225" aria-label="Vorschau der Beleuchtung"></canvas></div>
     <label class="chk atm"><input type="checkbox" id="setVeg"> Sparsames Gras und Blüten (Atmosphäre)</label>
     <label class="chk atm"><input type="checkbox" id="setCap"> Auf 30 Bilder pro Sekunde begrenzen (spart Akku)</label>
     <h3>Mehrspieler-Verbindung</h3>
@@ -1041,7 +1044,7 @@ function renderSettings(){const cur=document.body.dataset.view||'2d';
   for(const b of $('viewOpts').children){const on=b.dataset.view===cur;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
   const failed=views['3d']===null,loading=!(window.HBViews&&HBViews['3d']);$('viewNote').hidden=!(failed||(loading&&settings.view==='3d'));
   $('viewNote').textContent=failed?'3D wird von diesem Gerät oder Browser nicht unterstützt. Die flache Ansicht bleibt aktiv.':'Die 3D-Ansicht lädt noch …';
-  $('setPetals').checked=!!settings.petals;$('setDof').checked=settings.aDof!==false;$('setFog').checked=settings.aFog!==false;$('setVeg').checked=settings.aVeg!==false;$('setCap').checked=settings.aCap===undefined?matchMedia('(pointer:coarse)').matches:!!settings.aCap;for(const l of document.querySelectorAll('#settings .atm'))l.hidden=cur!=='atmos';for(const l of document.querySelectorAll('#settings .v3'))l.hidden=cur!=='3d';$('setAnim').checked=settings.anim!==false}
+  $('setPetals').checked=!!settings.petals;$('setDof').checked=settings.aDof!==false;$('setFog').checked=settings.aFog!==false;$('setVeg').checked=settings.aVeg!==false;$('setCap').checked=settings.aCap===undefined?matchMedia('(pointer:coarse)').matches:!!settings.aCap;for(const l of document.querySelectorAll('#settings .atm'))l.hidden=cur!=='atmos';todUi();for(const l of document.querySelectorAll('#settings .v3'))l.hidden=cur!=='3d';$('setAnim').checked=settings.anim!==false}
 for(const b of $('viewOpts').children)b.onclick=()=>{settings.view=b.dataset.view;saveSettings();applyView();if(activeView&&activeView.invalidate)activeView.invalidate()};
 function netInfo(){const st=net&&net.room&&net.room.stats?net.room.stats():null;$('setNet').value=settings.net||'auto';
   $('netNote').textContent=!st?'Automatisch: direkt, und wer direkt nicht erreichbar ist, spielt über Firebase mit. Direkt ist im selben WLAN am schnellsten; Firebase hilft, wenn die direkte Verbindung nicht zustande kommt.':
@@ -1049,7 +1052,14 @@ function netInfo(){const st=net&&net.room&&net.room.stats?net.room.stats():null;
 $('setNet').onchange=e=>{settings.net=e.target.value;saveSettings();if(net&&mode==='online'&&code){connect(code);setTimeout(()=>{if(net)net.hello.send({u:uid,nm:myName()}).catch(()=>{})},800)}netInfo()};
 $('setPetals').onchange=e=>{settings.petals=e.target.checked;saveSettings()};
 $('setAnim').onchange=e=>{settings.anim=e.target.checked;saveSettings();if(activeView&&activeView.invalidate)activeView.invalidate()};
-$('setDof').onchange=e=>{settings.aDof=e.target.checked;saveSettings()};$('setFog').onchange=e=>{settings.aFog=e.target.checked;saveSettings()};$('setVeg').onchange=e=>{settings.aVeg=e.target.checked;saveSettings()};$('setCap').onchange=e=>{settings.aCap=e.target.checked;saveSettings()};
+$('setDof').onchange=e=>{settings.aDof=e.target.checked;saveSettings()};
+/* Tageszeit im Atmosphäre-Modus: Echtzeit oder gewählte Stunde, mit kleiner Vorschau des aktuellen Blicks */
+const hhmm=h=>{const m=Math.round(h*60)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};let todT=0,todPend=false;
+function todPv(){if(todT){todPend=true;return}const f=document.getElementById('atm');try{const a=f&&f.contentWindow.__atmos;if(a&&a.todShot)a.todShot($('todPv'))}catch(e){}todT=setTimeout(()=>{todT=0;if(todPend){todPend=false;todPv()}},180)}
+function todUi(){const m=settings.aTodM||'',on=(document.body.dataset.view||'2d')==='atmos';$('setTod').value=m;$('setTodH').value=settings.aTodH??22;
+  const h=m==='echt'?new Date().getHours()+new Date().getMinutes()/60:+(settings.aTodH??22);$('todLbl').textContent=hhmm(h);$('todBox').hidden=!on||!m;$('todRow').hidden=m!=='wahl';if(on&&m)setTimeout(todPv,60)}
+$('setTod').onchange=e=>{settings.aTodM=e.target.value||undefined;if(settings.aTodM==='wahl'&&settings.aTodH==null)settings.aTodH=22;saveSettings();todUi()};
+$('setTodH').oninput=e=>{settings.aTodH=+e.target.value;$('todLbl').textContent=hhmm(settings.aTodH);saveSettings();todPv()};$('setFog').onchange=e=>{settings.aFog=e.target.checked;saveSettings()};$('setVeg').onchange=e=>{settings.aVeg=e.target.checked;saveSettings()};$('setCap').onchange=e=>{settings.aCap=e.target.checked;saveSettings()};
 {const mn=$('menu'),mb=$('bMenu'),close=()=>{mn.classList.remove('open');mb.setAttribute('aria-expanded','false')};mb.onclick=e=>{e.stopPropagation();const o=mn.classList.toggle('open');mb.setAttribute('aria-expanded',String(o))};mn.addEventListener('click',e=>{if(e.target.closest('button'))close()});document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&e.target!==mb)close()})}
 $('bSet').onclick=$('bLobSet').onclick=()=>{renderSettings();netInfo();$('settings').hidden=false};$('bSetX').onclick=()=>{$('settings').hidden=true};
 addEventListener('hb-view',applyView);
