@@ -1057,8 +1057,11 @@ $('setSnow').onchange=e=>{settings.snow=e.target.checked;saveSettings();renderSe
 $('setAnim').onchange=e=>{settings.anim=e.target.checked;saveSettings();if(activeView&&activeView.invalidate)activeView.invalidate()};
 $('setDof').onchange=e=>{settings.aDof=e.target.checked;saveSettings()};
 /* Tageszeit im Atmosphäre-Modus: Echtzeit oder gewählte Stunde, mit kleiner Vorschau des aktuellen Blicks */
-const hhmm=h=>{const m=Math.round(h*60)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};let todT=0,todPend=false;
-function todPv(){if(todT){todPend=true;return}const f=document.getElementById('atm');try{const a=f&&f.contentWindow.__atmos;if(a&&a.todShot)a.todShot($('todPv'))}catch(e){}todT=setTimeout(()=>{todT=0;if(todPend){todPend=false;todPv()}},180)}
+const hhmm=h=>{const m=Math.round(h*60)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+function todPv(){/* festes Dorfplättchen, vorgerendert für jede zweite Stunde (img/tageszeit.jpg, 4×3 Bilder); dazwischen weich überblenden */
+  const cv=$('todPv'),g=cv.getContext('2d'),im=todPv.im||(todPv.im=Object.assign(new Image(),{src:'img/tageszeit.jpg?v=__BUILD__',onload:()=>todPv()}));if(!im.complete||!im.naturalWidth)return;
+  const m=settings.aTodM,h=m==='echt'?new Date().getHours()+new Date().getMinutes()/60:+(settings.aTodH??22),u=((h%24)+24)%24/2,i=Math.floor(u)%12,j=(i+1)%12,f=u-Math.floor(u),fw=im.naturalWidth/4,fh=im.naturalHeight/3;
+  const dr=(k,a)=>{g.globalAlpha=a;g.drawImage(im,(k%4)*fw,Math.floor(k/4)*fh,fw,fh,0,0,cv.width,cv.height)};dr(i,1);if(f>.01)dr(j,f);g.globalAlpha=1}
 function todUi(){const m=settings.aTodM||'',on=(document.body.dataset.view||'2d')==='atmos';$('setTod').value=m;$('setTodH').value=settings.aTodH??22;
   const h=m==='echt'?new Date().getHours()+new Date().getMinutes()/60:+(settings.aTodH??22);$('todLbl').textContent=hhmm(h);$('todBox').hidden=!on||!m;$('todRow').hidden=m!=='wahl';if(on&&m)setTimeout(todPv,60)}
 $('setTod').onchange=e=>{settings.aTodM=e.target.value||undefined;if(settings.aTodM==='wahl'&&settings.aTodH==null)settings.aTodH=22;saveSettings();todUi()};

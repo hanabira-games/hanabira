@@ -143,7 +143,7 @@ const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:
           float nz=.5+.5*sin(u.x*21.+sin(u.y*13.)*2.)*sin(u.y*17.+sin(u.x*11.)*2.),nz2=.5+.5*sin(u.x*47.+u.y*31.)*sin(u.y*43.-u.x*29.);
           float cr=smoothstep(.2,.1,length(u-vec2(-.12,-.72)))*.5+smoothstep(.16,.06,length(u-vec2(.55,.45)))*.35-smoothstep(.07,.02,length(u-vec2(-.12,-.72)))*.4;
           vec3 mc=vec3(.95,.94,.9)*(1.-.55*clamp(ma,0.,1.))*(.9+.08*nz+.05*nz2)*(1.+cr*.35)*(1.-.28*r*r);
-          c=mix(c,mc*.8,disc*sk.z);c+=vec3(.55,.62,.85)*.22*smoothstep(2.6,1.,r)*(1.-disc)*sk.z;}
+          c=mix(c,mc*.8,disc*sk.z);c+=vec3(.55,.62,.85)*.2*exp(-1.7*max(r-1.,0.))*(1.-disc)*sk.z;}
         c+=vec3(.35,.42,.7)*.05*smoothstep(.97,1.,m)*sk.z;
         vec3 q=floor(d*420.);float n=fract(sin(dot(q,vec3(12.9898,78.233,45.164)))*43758.5453);vec3 f=fract(d*420.)-.5;
         float st=step(.9965,n)*smoothstep(.25,.05,length(f))*smoothstep(.02,.25,h)*(.6+.4*sin(t*(1.+n*3.)+n*40.));c+=vec3(.85,.9,1.)*st*sk.z*(1.-smoothstep(.9,.995,m))*1.4;}
@@ -887,17 +887,17 @@ window.__atmos={todShot:cv=>todShot(cv),tod:()=>({h:TOD.h,e:TOD.e}),h:height,bh:
 
 /* ---------- Nachbearbeitung ---------- */
 let sceneRT,composer,dof,rays,bloom,grade;const fsVert=`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-const DofShader={uniforms:{tDiffuse:{value:null},tDepth:{value:null},res:{value:new THREE.Vector2()},near:{value:1},far:{value:900},focus:{value:28},range:{value:9},maxblur:{value:9},moon:{value:new THREE.Vector4(0,0,0,0)}},vertexShader:fsVert,
+const DofShader={uniforms:{tDiffuse:{value:null},tDepth:{value:null},res:{value:new THREE.Vector2()},near:{value:1},far:{value:900},focus:{value:28},range:{value:9},maxblur:{value:9}},vertexShader:fsVert,
   fragmentShader:`#define TAPS ${COARSE?30:56}
-uniform sampler2D tDiffuse,tDepth;uniform vec2 res;uniform float near,far,focus,range,maxblur;uniform vec4 moon;varying vec2 vUv;
+uniform sampler2D tDiffuse,tDepth;uniform vec2 res;uniform float near,far,focus,range,maxblur;varying vec2 vUv;
     float lin(float d){float z=d*2.-1.;return 2.*near*far/(far+near-z*(far-near));}
     float coc(float d){float x=(d-focus)/range;return clamp(abs(x)*(x<0.?1.5:1.)-.12,0.,x<0.?1.:2.4)*maxblur;}
     void main(){float d=lin(texture2D(tDepth,vUv).x),c=coc(d);vec3 s=texture2D(tDiffuse,vUv).rgb;float w=1.;
-      /* Mond bleibt scharf: innerhalb der Scheibe (nur Himmel, nichts davor) keine Unschärfe */
-      float mk=moon.w>0.?(1.-smoothstep(moon.z,moon.z*1.25,length((vUv-moon.xy)*res)))*step(far*.3,d):0.;if(mk>.999){gl_FragColor=vec4(s,1.);return;}
+      /* Himmelskugel (Mond, Sterne) bleibt scharf: ein Ausschnitt um den Mond ergab sichtbare Ringe */
+      if(d>far*.42){gl_FragColor=vec4(s,1.);return;}
       for(int i=1;i<TAPS;i++){float fi=float(i),r=sqrt(fi/float(TAPS)),a=fi*2.39996;vec2 o=vec2(cos(a),sin(a))*r;vec2 uv=vUv+o*max(c,maxblur*.35)/res;float ds=lin(texture2D(tDepth,uv).x),cs=coc(ds);
         float rr=r*max(c,maxblur*.35);float k=ds>d?step(rr,c+.5):smoothstep(rr-.75,rr+.75,cs);vec3 q=texture2D(tDiffuse,uv).rgb;k*=1.+dot(q,vec3(.33))*.35;s+=q*k;w+=k;}
-      gl_FragColor=vec4(mix(s/w,texture2D(tDiffuse,vUv).rgb,mk),1.);}`};
+      gl_FragColor=vec4(s/w,1.);}`};
 const RayShader={uniforms:{tDiffuse:{value:null},sun:{value:new THREE.Vector2(.5,.5)},amt:{value:.5}},vertexShader:fsVert,
   fragmentShader:`uniform sampler2D tDiffuse;uniform vec2 sun;uniform float amt;varying vec2 vUv;
     void main(){vec3 c=texture2D(tDiffuse,vUv).rgb;vec2 d=(sun-vUv)/44.;vec2 p=vUv;vec3 acc=vec3(0.);float w=1.;float j=fract(sin(dot(vUv,vec2(12.9898,78.233)))*43758.5453);p+=d*j;
@@ -951,7 +951,7 @@ function applyTod(h,quick){if(h===TOD.h&&!TOD.force)return;if(TOD.force&&TOD.env
   hemi.color.copy(P.hs);hemi.groundColor.copy(P.hg);hemi.intensity=P.hi;fill.color.copy(P.fc);fill.intensity=P.fi;scene.fog.color.copy(P.fog);
   /* Weihnachts-Modus: Licht und Dunst kühler, Helligkeit der Tageszeit bleibt (nachts also kein heller Winterhimmel) */
   {const w=uSnow.value;if(w>0){const lu=(r,g,b)=>.2126*r+.7152*g+.0722*b,to=(c,r,g,b,k)=>{const f=lu(c.r,c.g,c.b)/lu(r,g,b);c.lerp(new THREE.Color(r*f,g*f,b*f),k)};to(sun.color,1,.94,.88,w*fs);to(hemi.color,.85,.89,1,w);to(hemi.groundColor,.86,.9,1,w);to(scene.fog.color,.9,.94,1,w)}}renderer.toneMappingExposure=EXP0*P.exp;scene.environmentIntensity=P.env;
-  SKY.zen.copy(P.z);SKY.mid.copy(P.m);SKY.hor.copy(P.o);SKY.low.copy(P.l);SKY.deep.copy(P.d);SKY.sunD.copy(sd);SKY.moon.copy(sd).negate();SKY.k.set(classic?1:sstep(-6,2,e),classic?1:sstep(-1.5,1,e),fm,classic?1:sstep(-8,4,e));
+  SKY.zen.copy(P.z);SKY.mid.copy(P.m);SKY.hor.copy(P.o);SKY.low.copy(P.l);SKY.deep.copy(P.d);SKY.sunD.copy(sd);SKY.moon.copy(sd).negate();SKY.moon.y*=.5;SKY.moon.normalize();/* flachere Mondbahn: um 22 Uhr etwa 11° über dem Horizont */SKY.k.set(classic?1:sstep(-6,2,e),classic?1:sstep(-1.5,1,e),fm,classic?1:sstep(-8,4,e));
   /* Lampen und Papierfenster leuchten mit der Dämmerung stärker, nachts brennt auch hinter den übrigen Fenstern Licht */
   const lk=P.lamp;MAT.lamp.emissiveIntensity=1.8*lk;MAT.paper.emissiveIntensity=.85*(1+(lk-1)*.75);MAT.paperD.emissiveIntensity=.25+P.pool*1.25;MAT.paperD.emissive.setHex(0xffc98a);
   if(MAT.lampR){MAT.lampR.emissiveIntensity=1.5*lk;MAT.lampP.emissiveIntensity=1.3*lk;MAT.lampB.emissiveIntensity=1.3*lk}const dk=.25+.75*day;uSnowE.value=mix(.03,1,day);if(MAT.gold)MAT.gold.emissiveIntensity=.5*dk;MAT.parasol.emissiveIntensity=.5*dk;cloudM.emissiveIntensity=.3*dk;
@@ -977,11 +977,15 @@ function todHour(){let m,hh;if(GAME){m=GAME.settings.aTodM;hh=GAME.settings.aTod
 const todUI={m:Q.get('tod')==='echt'?'echt':Q.has('tod')?'wahl':'',h:+Q.get('tod')||22};
 function todTick(){if(poolDirty&&hbP.w>0&&!building&&!queue.length)rebuildPool();let h=todHour();if(!TOD.force&&h!=null&&TOD.h!=null&&Math.abs(h-TOD.h)<.004)return;if(h!=null)h=Math.round(h*400)/400;applyTod(h,true)}
 /* kleine Vorschau für die Einstellungen: aktueller Blick mit der gewählten Beleuchtung, ohne Nachbearbeitung */
-let pvRT=null,pvOut=null,pvOP=null;
-function todShot(cv){todTick();if(poolDirty&&hbP.w>0)rebuildPool();const W=cv.width,H=cv.height;if(!pvRT||pvRT.width!==W||pvRT.height!==H){if(pvRT){pvRT.dispose();pvOut.dispose()}pvRT=new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,samples:2});pvOut=new THREE.WebGLRenderTarget(W,H);pvOP=pvOP||new OutputPass()}
+let pvRT=null,pvOut=null,pvOP=null,pvMS=COARSE?0:2;
+function todShot(cv){try{todTick();if(poolDirty&&hbP.w>0)rebuildPool();const W=cv.width,H=cv.height;
+  if(!pvRT||pvRT.width!==W||pvRT.height!==H||pvRT.samples!==pvMS){if(pvRT){pvRT.dispose();pvOut.dispose()}pvRT=new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,samples:pvMS});pvOut=new THREE.WebGLRenderTarget(W,H);pvOP=pvOP||new OutputPass()}
   sun.target.position.copy(camT);sun.position.copy(SUN).multiplyScalar(110).add(camT);sun.shadow.needsUpdate=true;const oa=camera.aspect,pt=renderer.getRenderTarget();camera.aspect=W/H;camera.updateProjectionMatrix();
   if(water)water.userData.skip=false;renderer.setRenderTarget(pvRT);renderer.render(scene,camera);pvOP.render(renderer,pvOut,pvRT);const buf=new Uint8Array(W*H*4);renderer.readRenderTargetPixels(pvOut,0,0,W,H,buf);renderer.setRenderTarget(pt);camera.aspect=oa;camera.updateProjectionMatrix();
-  const id=new ImageData(W,H);for(let y=0;y<H;y++)id.data.set(buf.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);for(let i=3;i<id.data.length;i+=4)id.data[i]=255;cv.getContext('2d').putImageData(id,0,0)}
+  /* leeres Bild (manche Geräte können Halbfloat mit Kantenglättung nicht auslesen): einmal ohne Kantenglättung wiederholen */
+  let sum=0;for(let i=0;i<buf.length;i+=97)sum+=buf[i];if(!sum&&pvMS){pvMS=0;return todShot(cv)}
+  /* Bilddaten im Fenster der Zeichenfläche anlegen: Safari nimmt kein ImageData aus einem anderen Rahmen */
+  const g=cv.getContext('2d'),id=g.createImageData(W,H);for(let y=0;y<H;y++)id.data.set(buf.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);for(let i=3;i<id.data.length;i+=4)id.data[i]=255;g.putImageData(id,0,0);return sum>0}catch(e){console.warn('Vorschau',e);return false}}
 
 /* ---------- Schalter und Ablauf ---------- */
 const $=id=>document.getElementById(id),opt={dof:!Q.has('nodof'),fog:!Q.has('nofog'),auto:!Q.has('noauto')};
@@ -1026,7 +1030,6 @@ const t=SHOT?T0:Q.has('step')?T0+frames*.07:T0+clock.getElapsedTime();uTime.valu
     if(shDirty>0){shDirty--;shS=sh;shX=camT.x;shZ=camT.z;sun.target.position.copy(camT);sun.position.copy(SUN).multiplyScalar(110).add(camT);sc.left=sc.bottom=-sh;sc.right=sc.top=sh;sc.near=10;sc.far=240;sc.updateProjectionMatrix();sun.shadow.needsUpdate=true}}
   if(water)water.userData.skip=!SHOT&&frames>3&&(orb.d>120?frames%6!==0:(frames&1)===1);
   const fd=Math.max(3,camera.position.distanceTo(camT)-.5);const near=sstep(120,45,orb.d);dof.enabled=opt.dof&&near>.03;dof.uniforms.maxblur.value=dofMax*near;dof.uniforms.focus.value=fd;dof.uniforms.range.value=fd*.55;dof.uniforms.near.value=camera.near;dof.uniforms.far.value=camera.far;
-  {const mu=dof.uniforms.moon.value;mu.w=0;if(SKY.k.z>0){sv.copy(SKY.moon).multiplyScalar(300).add(camera.position).project(camera);if(sv.z<1&&Math.abs(sv.x)<1.2&&Math.abs(sv.y)<1.2)mu.set(sv.x*.5+.5,sv.y*.5+.5,.021*1.1/Math.tan(camera.fov*Math.PI/360)*dof.uniforms.res.value.y/2,1)}}
   scene.fog.density=opt.fog?.0062*clamp(50/orb.d,.3,1):.0009;
   lod();if(gfx)gfx.frame(t);
   sv.copy(SUN).multiplyScalar(300).add(camera.position).project(camera);rays.uniforms.sun.value.set(sv.x*.5+.5,sv.y*.5+.5);rays.uniforms.amt.value=.5*TOD.ray*sstep(.1,.5,cp.set(0,0,-1).applyQuaternion(camera.quaternion).dot(SUN));
