@@ -137,13 +137,20 @@ const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:
       /* Nacht: Vollmond mit Hof und Sterne */
       if(sk.z>0.){float m=max(dot(d,moon),0.);
         /* scharfe Mondscheibe mit Mondmeeren, Kratern und Randverdunklung, nur ein schmaler Schimmer drumherum */
-        vec3 mt=normalize(cross(moon,vec3(0.,1.,0.))+vec3(1e-4)),mb=cross(mt,moon);vec2 u=vec2(dot(d,mt),dot(d,mb))/.021;float r=length(u);
-        if(m>.99){float aa=fwidth(r)*1.5+.004,disc=1.-smoothstep(1.-aa,1.+aa,r);
-          float ma=smoothstep(.62,.2,length((u-vec2(-.28,.3))*vec2(1.,1.3)))*.8+smoothstep(.42,.1,length(u-vec2(.3,.18)))*.75+smoothstep(.36,.08,length(u-vec2(.05,-.35)))*.6+smoothstep(.3,.05,length(u-vec2(-.42,-.18)))*.5+smoothstep(.22,.02,length(u-vec2(.48,-.12)))*.45;
-          float nz=.5+.5*sin(u.x*21.+sin(u.y*13.)*2.)*sin(u.y*17.+sin(u.x*11.)*2.),nz2=.5+.5*sin(u.x*47.+u.y*31.)*sin(u.y*43.-u.x*29.);
-          float cr=smoothstep(.2,.1,length(u-vec2(-.12,-.72)))*.5+smoothstep(.16,.06,length(u-vec2(.55,.45)))*.35-smoothstep(.07,.02,length(u-vec2(-.12,-.72)))*.4;
-          vec3 mc=vec3(.95,.94,.9)*(1.-.55*clamp(ma,0.,1.))*(.9+.08*nz+.05*nz2)*(1.+cr*.35)*(1.-.28*r*r);
-          c=mix(c,mc*.8,disc*sk.z);c+=vec3(.55,.62,.85)*.2*exp(-1.7*max(r-1.,0.))*(1.-disc)*sk.z;}
+        vec3 mt=normalize(cross(moon,vec3(0.,1.,0.))+vec3(1e-4)),mb=cross(mt,moon);vec2 u=vec2(dot(d,mt),dot(d,mb))/.032;float r=length(u);
+        /* Kantenglättung vor jeder Verzweigung berechnen: fwidth in einem if liefert auf echten GPUs Müll (gab einen gepunkteten Kreis) */
+        float aa=min(fwidth(r),.2)*1.2+.002,disc=1.-smoothstep(1.-aa,1.+aa,r);
+        if(r<1.05){
+          float ma=smoothstep(.62,.2,length((u-vec2(-.28,.3))*vec2(1.,1.3)))*.8+smoothstep(.42,.1,length(u-vec2(.3,.18)))*.75+smoothstep(.36,.08,length(u-vec2(.05,-.35)))*.6+smoothstep(.3,.05,length(u-vec2(-.42,-.18)))*.5+smoothstep(.22,.02,length(u-vec2(.48,-.12)))*.45+smoothstep(.2,.04,length(u-vec2(-.6,.05)))*.35;
+          ma*=.85+.15*sin(u.x*9.+sin(u.y*7.)*2.)*sin(u.y*11.+1.);
+          /* kleine Krater: je Zelle einer, heller Rand, dunkler Boden */
+          float cr=0.;for(int k=0;k<2;k++){float sc=k==0?5.:11.;vec2 g=u*sc+float(k)*3.7,ci=floor(g),cf=fract(g)-.5;float h1=fract(sin(dot(ci,vec2(127.1,311.7)))*43758.5453),h2=fract(sin(dot(ci,vec2(269.5,183.3)))*43758.5453);
+            vec2 o=vec2(h1,h2)-.5;float rr=.12+.18*h2,dd=length(cf-o*.4);cr+=(smoothstep(rr*1.25,rr,dd)-smoothstep(rr,rr*.6,dd)*1.6)*step(.5,h1)*(k==0?.35:.18);}
+          /* Tycho mit Strahlen */
+          vec2 ty=u-vec2(-.12,-.68);float tr=length(ty),ta=atan(ty.y,ty.x);float rq=abs(sin(ta*7.+1.3)*sin(ta*3.));rq*=rq*rq;cr+=smoothstep(.09,.05,tr)*.8-smoothstep(.045,.02,tr)*.6+smoothstep(.9,.1,tr)*rq*rq*.25;
+          vec3 mc=vec3(.95,.94,.9)*(1.-.62*clamp(ma,0.,1.))*(1.+cr*.4)*(1.-.3*r*r);
+          c=mix(c,mc*.6,disc*sk.z);}
+        c+=vec3(.55,.62,.85)*.2*exp(-1.9*max(r-1.,0.))*(1.-disc)*sk.z;
         c+=vec3(.35,.42,.7)*.05*smoothstep(.97,1.,m)*sk.z;
         vec3 q=floor(d*420.);float n=fract(sin(dot(q,vec3(12.9898,78.233,45.164)))*43758.5453);vec3 f=fract(d*420.)-.5;
         float st=step(.9965,n)*smoothstep(.25,.05,length(f))*smoothstep(.02,.25,h)*(.6+.4*sin(t*(1.+n*3.)+n*40.));c+=vec3(.85,.9,1.)*st*sk.z*(1.-smoothstep(.9,.995,m))*1.4;}
