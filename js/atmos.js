@@ -135,10 +135,16 @@ const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:
       float s=max(dot(d,sun),0.);c+=(vec3(1.,.62,.38)*pow(s,6.)*.55+vec3(1.,.8,.6)*pow(s,40.)*1.2)*sk.x+vec3(1.,.93,.8)*smoothstep(.9992,.9997,s)*14.*sk.y;
       float az=atan(d.z,d.x);c+=vec3(.9,.45,.6)*.10*smoothstep(.25,.0,abs(h-.08))*(.6+.4*sin(az*3.+1.))*sk.w;
       /* Nacht: Vollmond mit Hof und Sterne */
-      if(sk.z>0.){float m=max(dot(d,moon),0.),m2=m*m,m4=m2*m2,m8=m4*m4,m64=m8*m8;m64*=m64;m64*=m64;
-        vec3 mt=normalize(cross(moon,vec3(0.,1.,0.))+vec3(1e-4)),mb=cross(mt,moon);vec2 mp=vec2(dot(d,mt),dot(d,mb))*260.;
-        float sea=smoothstep(.55,.15,length(mp-vec2(-.6,.9)))*.22+smoothstep(.45,.1,length(mp-vec2(.7,-.2)))*.16+smoothstep(.3,.05,length(mp-vec2(.1,-1.1)))*.12;
-        c+=(vec3(.55,.62,.85)*m64*.35+vec3(.45,.55,.85)*m8*m8*.25)*sk.z+vec3(1.,.97,.9)*(1.-sea)*smoothstep(.99992,.99996,m)*5.*sk.z;
+      if(sk.z>0.){float m=max(dot(d,moon),0.);
+        /* scharfe Mondscheibe mit Mondmeeren, Kratern und Randverdunklung, nur ein schmaler Schimmer drumherum */
+        vec3 mt=normalize(cross(moon,vec3(0.,1.,0.))+vec3(1e-4)),mb=cross(mt,moon);vec2 u=vec2(dot(d,mt),dot(d,mb))/.021;float r=length(u);
+        if(m>.99){float aa=fwidth(r)*1.5+.004,disc=1.-smoothstep(1.-aa,1.+aa,r);
+          float ma=smoothstep(.62,.2,length((u-vec2(-.28,.3))*vec2(1.,1.3)))*.8+smoothstep(.42,.1,length(u-vec2(.3,.18)))*.75+smoothstep(.36,.08,length(u-vec2(.05,-.35)))*.6+smoothstep(.3,.05,length(u-vec2(-.42,-.18)))*.5+smoothstep(.22,.02,length(u-vec2(.48,-.12)))*.45;
+          float nz=.5+.5*sin(u.x*21.+sin(u.y*13.)*2.)*sin(u.y*17.+sin(u.x*11.)*2.),nz2=.5+.5*sin(u.x*47.+u.y*31.)*sin(u.y*43.-u.x*29.);
+          float cr=smoothstep(.2,.1,length(u-vec2(-.12,-.72)))*.5+smoothstep(.16,.06,length(u-vec2(.55,.45)))*.35-smoothstep(.07,.02,length(u-vec2(-.12,-.72)))*.4;
+          vec3 mc=vec3(.95,.94,.9)*(1.-.55*clamp(ma,0.,1.))*(.9+.08*nz+.05*nz2)*(1.+cr*.35)*(1.-.28*r*r);
+          c=mix(c,mc*.8,disc*sk.z);c+=vec3(.55,.62,.85)*.22*smoothstep(2.6,1.,r)*(1.-disc)*sk.z;}
+        c+=vec3(.35,.42,.7)*.05*smoothstep(.97,1.,m)*sk.z;
         vec3 q=floor(d*420.);float n=fract(sin(dot(q,vec3(12.9898,78.233,45.164)))*43758.5453);vec3 f=fract(d*420.)-.5;
         float st=step(.9965,n)*smoothstep(.25,.05,length(f))*smoothstep(.02,.25,h)*(.6+.4*sin(t*(1.+n*3.)+n*40.));c+=vec3(.85,.9,1.)*st*sk.z*(1.-smoothstep(.9,.995,m))*1.4;}
       c=mix(c,vec3(dot(c,vec3(.3,.55,.15)))*vec3(.9,.98,1.12),win*.5);
