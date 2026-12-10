@@ -1061,7 +1061,7 @@ const t=SHOT?T0:Q.has('step')?T0+frames*.07:T0+clock.getElapsedTime();uTime.valu
   window.__info={tris,calls,ms:Math.round(stat.ms),n:frames};if(ready&&!window.__ready&&frames>2)window.__ready=true;
   if(!(SHOT||Q.has('step'))||!window.__ready)requestAnimationFrame(loop)}
 /* Bildrate begrenzen (spart Akku): im Spiel über die Einstellung, sonst mit ?fps=30 */
-function capFps(){if(SHOT||Q.has('step'))return 0;if(GAME){const c=GAME.settings.aCap;return(c===undefined?COARSE:c)?30:0}return+Q.get('fps')||0}
+function capFps(){if(SHOT||Q.has('step'))return 0;if(GAME){/* Qualität läuft immer unbegrenzt, die anderen Stufen begrenzen, solange das Häkchen nicht abgewählt ist */if(!LOW&&!opt.fast)return 0;return GAME.settings.aCap===false?0:30}return+Q.get('fps')||0}
 /* Ruhe sparen: bei offenem Dialog oder Startbild fast stehen, ohne Eingabe nach 15 s auf 20 und nach 60 s auf 12 Bilder/s */
 let lastF=0,pChk=0,paused=false,curCap=0,needRes=false,capT=0,lowN=0;addEventListener('pointerdown',()=>{orb.last=performance.now()},true);addEventListener('pointermove',()=>{orb.last=performance.now()},true);
 function loop(now){let cap=capFps();if(GAME&&ready&&!SHOT&&!Q.has('step')){if(now-pChk>400){pChk=now;try{paused=!!parent.document.querySelector('.ov:not([hidden]),#start:not([hidden])')}catch(e){paused=false}}
