@@ -238,6 +238,7 @@ toro(4.55,1.5);toro(2.15,5.9,.9);toro(-5.2,2.9,.85);
   for(const sx of[-.42,.42])for(const z of[.85,0,-.8]){cyl('wood',.055,.06,1.5,jx+sx,jy-.45,z,8);cyl('rope',.062,.062,.06,jx+sx,jy+.2,z,8)}box('wood',.07,.07,1.9,jx-.42,jy-.06,.1);box('wood',.07,.07,1.9,jx+.42,jy-.06,.1);
   /* Boot */MX=new THREE.Matrix4().makeRotationY(1.35).setPosition(jx+1.05,WL+.17,-.75);const hull=new THREE.SphereGeometry(1,24,14,0,6.2832,Math.PI/2,Math.PI/2);hull.scale(1.25,.3,.36);add('wood',hull);
   const inn=new THREE.SphereGeometry(1,24,14,0,6.2832,Math.PI/2,Math.PI/2);inn.scale(1.17,.24,.3);inn.scale(1,-1,1);inn.translate(0,-.005,0);inn.scale(1,-1,1);add('woodLDS',inn);
+  {/* Bootsboden über der Wasserlinie: verdeckt das Wasser im Rumpf */const d=new THREE.CircleGeometry(1,24);d.rotateX(-Math.PI/2);d.scale(1.25*.95,1,.36*.95);d.translate(0,-.085,0);add('woodL',d);for(let k=-3;k<=3;k++)box('wood',.012,.004,.66*Math.sqrt(1-(k*.3/1.19)**2),k*.3,-.083,0)}
   const rim=new THREE.TorusGeometry(1,.03,6,40);rim.rotateX(Math.PI/2);rim.scale(1.25,1,.36);add('woodD',rim);box('woodL',.1,.03,.6,.3,-.06,0);box('woodL',.1,.03,.5,-.5,-.06,0);cyl('woodL',.018,.018,1.6,.1,.03,.2,6,0,1.45);MX=new THREE.Matrix4()}
 function fence(pts){for(let i=0;i<pts.length-1;i++){const[ax,az]=pts[i],[bx,bz]=pts[i+1],len=Math.hypot(bx-ax,bz-az),n=Math.round(len/.5),ry=-Math.atan2(bz-az,bx-ax);
     for(let k=0;k<=n;k++){const x=mix(ax,bx,k/n),z=mix(az,bz,k/n);cyl('wood',.035,.04,.62,x,height(x,z)+.27,z,6)}
