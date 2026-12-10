@@ -887,15 +887,17 @@ window.__atmos={todShot:cv=>todShot(cv),tod:()=>({h:TOD.h,e:TOD.e}),h:height,bh:
 
 /* ---------- Nachbearbeitung ---------- */
 let sceneRT,composer,dof,rays,bloom,grade;const fsVert=`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-const DofShader={uniforms:{tDiffuse:{value:null},tDepth:{value:null},res:{value:new THREE.Vector2()},near:{value:1},far:{value:900},focus:{value:28},range:{value:9},maxblur:{value:9}},vertexShader:fsVert,
+const DofShader={uniforms:{tDiffuse:{value:null},tDepth:{value:null},res:{value:new THREE.Vector2()},near:{value:1},far:{value:900},focus:{value:28},range:{value:9},maxblur:{value:9},moon:{value:new THREE.Vector4(0,0,0,0)}},vertexShader:fsVert,
   fragmentShader:`#define TAPS ${COARSE?30:56}
-uniform sampler2D tDiffuse,tDepth;uniform vec2 res;uniform float near,far,focus,range,maxblur;varying vec2 vUv;
+uniform sampler2D tDiffuse,tDepth;uniform vec2 res;uniform float near,far,focus,range,maxblur;uniform vec4 moon;varying vec2 vUv;
     float lin(float d){float z=d*2.-1.;return 2.*near*far/(far+near-z*(far-near));}
     float coc(float d){float x=(d-focus)/range;return clamp(abs(x)*(x<0.?1.5:1.)-.12,0.,x<0.?1.:2.4)*maxblur;}
     void main(){float d=lin(texture2D(tDepth,vUv).x),c=coc(d);vec3 s=texture2D(tDiffuse,vUv).rgb;float w=1.;
+      /* Mond bleibt scharf: innerhalb der Scheibe (nur Himmel, nichts davor) keine Unschärfe */
+      float mk=moon.w>0.?(1.-smoothstep(moon.z,moon.z*1.25,length((vUv-moon.xy)*res)))*step(far*.3,d):0.;if(mk>.999){gl_FragColor=vec4(s,1.);return;}
       for(int i=1;i<TAPS;i++){float fi=float(i),r=sqrt(fi/float(TAPS)),a=fi*2.39996;vec2 o=vec2(cos(a),sin(a))*r;vec2 uv=vUv+o*max(c,maxblur*.35)/res;float ds=lin(texture2D(tDepth,uv).x),cs=coc(ds);
         float rr=r*max(c,maxblur*.35);float k=ds>d?step(rr,c+.5):smoothstep(rr-.75,rr+.75,cs);vec3 q=texture2D(tDiffuse,uv).rgb;k*=1.+dot(q,vec3(.33))*.35;s+=q*k;w+=k;}
-      gl_FragColor=vec4(s/w,1.);}`};
+      gl_FragColor=vec4(mix(s/w,texture2D(tDiffuse,vUv).rgb,mk),1.);}`};
 const RayShader={uniforms:{tDiffuse:{value:null},sun:{value:new THREE.Vector2(.5,.5)},amt:{value:.5}},vertexShader:fsVert,
   fragmentShader:`uniform sampler2D tDiffuse;uniform vec2 sun;uniform float amt;varying vec2 vUv;
     void main(){vec3 c=texture2D(tDiffuse,vUv).rgb;vec2 d=(sun-vUv)/44.;vec2 p=vUv;vec3 acc=vec3(0.);float w=1.;float j=fract(sin(dot(vUv,vec2(12.9898,78.233)))*43758.5453);p+=d*j;
@@ -1024,6 +1026,7 @@ const t=SHOT?T0:Q.has('step')?T0+frames*.07:T0+clock.getElapsedTime();uTime.valu
     if(shDirty>0){shDirty--;shS=sh;shX=camT.x;shZ=camT.z;sun.target.position.copy(camT);sun.position.copy(SUN).multiplyScalar(110).add(camT);sc.left=sc.bottom=-sh;sc.right=sc.top=sh;sc.near=10;sc.far=240;sc.updateProjectionMatrix();sun.shadow.needsUpdate=true}}
   if(water)water.userData.skip=!SHOT&&frames>3&&(orb.d>120?frames%6!==0:(frames&1)===1);
   const fd=Math.max(3,camera.position.distanceTo(camT)-.5);const near=sstep(120,45,orb.d);dof.enabled=opt.dof&&near>.03;dof.uniforms.maxblur.value=dofMax*near;dof.uniforms.focus.value=fd;dof.uniforms.range.value=fd*.55;dof.uniforms.near.value=camera.near;dof.uniforms.far.value=camera.far;
+  {const mu=dof.uniforms.moon.value;mu.w=0;if(SKY.k.z>0){sv.copy(SKY.moon).multiplyScalar(300).add(camera.position).project(camera);if(sv.z<1&&Math.abs(sv.x)<1.2&&Math.abs(sv.y)<1.2)mu.set(sv.x*.5+.5,sv.y*.5+.5,.021*1.1/Math.tan(camera.fov*Math.PI/360)*dof.uniforms.res.value.y/2,1)}}
   scene.fog.density=opt.fog?.0062*clamp(50/orb.d,.3,1):.0009;
   lod();if(gfx)gfx.frame(t);
   sv.copy(SUN).multiplyScalar(300).add(camera.position).project(camera);rays.uniforms.sun.value.set(sv.x*.5+.5,sv.y*.5+.5);rays.uniforms.amt.value=.5*TOD.ray*sstep(.1,.5,cp.set(0,0,-1).applyQuaternion(camera.quaternion).dot(SUN));
