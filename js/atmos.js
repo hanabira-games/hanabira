@@ -986,8 +986,8 @@ function rebuildPool(){poolDirty=false;const G=new Map();let x0=1e9,z0=1e9,x1=-1
   const di=gi.getImageData(0,0,PLS,PLS).data,dh=gh.getImageData(0,0,PLS,PLS).data;for(let i=0;i<PLS*PLS*4;i+=4){poolD[i]=di[i];poolD[i+1]=dh[i];poolD[i+2]=0;poolD[i+3]=255}poolTex.needsUpdate=true;hbP.x=x0;hbP.y=z0;hbP.z=1/size}
 /* gewählte Stunde: im Spiel aus den Einstellungen, sonst ?tod=echt|Stunde oder die Leiste oben links */
 function todHour(){let m,hh;if(GAME){m=GAME.settings.aTodM;hh=GAME.settings.aTodH}else{m=todUI.m;hh=todUI.h}
-  if(m==='echt'){const d=new Date();return d.getHours()+d.getMinutes()/60+d.getSeconds()/3600}if(m==='wahl')return+(hh??22);return null}
-const todUI={m:Q.get('tod')==='echt'?'echt':Q.has('tod')?'wahl':'',h:+Q.get('tod')||22};
+  if(m==='echt'){const d=new Date();return d.getHours()+d.getMinutes()/60+d.getSeconds()/3600}if(m==='schnell')return(Date.now()/150000)%24;if(m==='wahl')return+(hh??22);return null}
+const todUI={m:Q.get('tod')==='echt'?'echt':Q.get('tod')==='schnell'?'schnell':Q.has('tod')?'wahl':'',h:+Q.get('tod')||22};
 function todTick(){if(poolDirty&&hbP.w>0&&!building&&!queue.length)rebuildPool();let h=todHour();if(!TOD.force&&h!=null&&TOD.h!=null&&Math.abs(h-TOD.h)<.004)return;if(h!=null)h=Math.round(h*400)/400;applyTod(h,true)}
 /* kleine Vorschau für die Einstellungen: aktueller Blick mit der gewählten Beleuchtung, ohne Nachbearbeitung */
 let pvRT=null,pvOut=null,pvOP=null,pvMS=COARSE?0:2;
