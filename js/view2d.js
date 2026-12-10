@@ -11,11 +11,18 @@
   let snowMask=null;
   function noise2(W,s,seed){const n=Math.ceil(W/s)+2,v=new Float32Array(n*n);let a=seed;for(let i=0;i<v.length;i++){a=(a*16807)%2147483647;v[i]=a/2147483647}
     return(x,y)=>{x/=s;y/=s;const xi=x|0,yi=y|0,fx=x-xi,fy=y-yi,u=fx*fx*(3-2*fx),w=fy*fy*(3-2*fy),i=yi*n+xi;return v[i]+(v[i+1]-v[i])*u+(v[i+n]-v[i])*w+(v[i]-v[i+1]-v[i+n]+v[i+n+1])*u*w}}
-  function powder(g,id){const M=CW*2;if(!snowMask){const a=noise2(M,26,7),b=noise2(M,8,13),c=noise2(M,2.5,29);snowMask=new Float32Array(M*M);
-      for(let y=0;y<M;y++)for(let x=0;x<M;x++){const n=a(x,y)*.55+b(x,y)*.3+c(x,y)*.15;snowMask[y*M+x]=Math.min(1,Math.max(0,(n-.4)/.26))}}
-    const im=g.getImageData(0,0,CW,CW),d=im.data,hid=[...String(id)].reduce((h,ch)=>(h*31+ch.charCodeAt(0))>>>0,7),ox=(hid*37)%CW,oy=(hid*61)%CW;
-    for(let y=0;y<CW;y++)for(let x=0;x<CW;x++){const i=(y*CW+x)*4;if(!d[i+3])continue;const r=d[i],gg=d[i+1],b=d[i+2],wat=Math.min(1,Math.max(0,(b-r-30)/50)),m=snowMask[(y+oy)*M+x+ox];
-      const s=(m*m*(3-2*m))*.74*(1-wat*.85);if(s<=0)continue;d[i]=r+(238-r)*s;d[i+1]=gg+(243-gg)*s;d[i+2]=b+(251-b)*s}
+  /* Schnee liegt in klaren Flecken mit Kante: helle, oben liegende Stellen (Kronen, Dächer) bekommen eher Schnee, Schatten und Wasser kaum;
+     unter jedem Fleck ein feiner bläulicher Rand, dazu einzelne Glitzerpunkte */
+  function powder(g,id){const M=CW*2;if(!snowMask){const a=noise2(M,22,7),b=noise2(M,7,13),c=noise2(M,2.2,29);snowMask=new Float32Array(M*M);
+      for(let y=0;y<M;y++)for(let x=0;x<M;x++)snowMask[y*M+x]=a(x,y)*.45+b(x,y)*.35+c(x,y)*.2}
+    const im=g.getImageData(0,0,CW,CW),d=im.data,hid=[...String(id)].reduce((h,ch)=>(h*31+ch.charCodeAt(0))>>>0,7),ox=(hid*37)%(CW-4),oy=(hid*61)%(CW-4);
+    const cov=(x,y,l)=>{const n=snowMask[(y+oy)*M+x+ox]+(l-.55)*.3,u=Math.min(1,Math.max(0,(n-.555)/.05));return u*u*(3-2*u)};
+    const src=new Uint8ClampedArray(d);let rs=hid||1;const rnd=()=>{rs=(rs*16807)%2147483647;return rs/2147483647};
+    for(let y=0;y<CW;y++)for(let x=0;x<CW;x++){const i=(y*CW+x)*4;if(!d[i+3])continue;const r=src[i],gg=src[i+1],b=src[i+2],l=(r*.3+gg*.55+b*.15)/255,wat=Math.min(1,Math.max(0,(b-r-30)/50));
+      const m=cov(x,y,l)*(1-wat*.9);
+      if(m>.02){const s=m*.9;d[i]=r+(246-r)*s;d[i+1]=gg+(249-gg)*s;d[i+2]=b+(255-b)*s;if(rnd()<.012){d[i]=d[i+1]=d[i+2]=255}continue}
+      // Schattenkante unter einem Schneefleck (Licht von oben links)
+      if(x>1&&y>1&&!wat){const j=((y-2)*CW+x-2)*4,lj=(src[j]*.3+src[j+1]*.55+src[j+2]*.15)/255,e=cov(x-2,y-2,lj);if(e>.3){d[i]=r*.86+150*.14*e;d[i+1]=gg*.86+165*.14*e;d[i+2]=b*.86+200*.14*e}}}
     g.putImageData(im,0,0)}
   function makePaper(){const dark=HB.dark,sn=!!HB.settings.snow;paperDark=dark;paperSnow=sn;const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');let a=7;const r=()=>{a=(a*16807)%2147483647;return a/2147483647};
     g.fillStyle=dark?(sn?'#1d2030':'#211d2a'):sn?'#eef1f4':'#f3eadb';g.fillRect(0,0,256,256);
