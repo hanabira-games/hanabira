@@ -143,9 +143,9 @@ const moonTex=(()=>{const N=512,c=document.createElement('canvas');c.width=c.hei
   for(let q=0;q<N*N;q++){const v=Math.round(clamp(L[q],0,1.2)/1.2*255);d[q*4]=v;d[q*4+1]=v;d[q*4+2]=Math.round(v*.97);d[q*4+3]=255}g.putImageData(im,0,0);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t})();
 const SKY={zen:own(new V3(.16,.28,.66)),mid:own(new V3(.50,.58,.92)),hor:own(new V3(1.0,.70,.58)),low:own(new V3(.86,.66,.84)),deep:own(new V3(.42,.52,.86)),k:own(new THREE.Vector4(1,0,0,0)),moon:own(new V3(0,1,0)),sunD:own(new V3().copy(SUN))};
-const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{sun:{value:SKY.sunD},zen:{value:SKY.zen},mid:{value:SKY.mid},hor:{value:SKY.hor},low:{value:SKY.low},deep:{value:SKY.deep},sk:{value:SKY.k},moon:{value:SKY.moon},t:uTime,win:{value:0},moonT:{value:moonTex}},
+const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{sun:{value:SKY.sunD},zen:{value:SKY.zen},mid:{value:SKY.mid},hor:{value:SKY.hor},low:{value:SKY.low},deep:{value:SKY.deep},sk:{value:SKY.k},moon:{value:SKY.moon},t:uTime,win:{value:0},moonT:{value:moonTex},moonF:{value:1}},
   vertexShader:`varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`varying vec3 vD;uniform vec3 sun,zen,mid,hor,low,deep,moon;uniform vec4 sk;uniform float t,win;uniform sampler2D moonT;
+  fragmentShader:`varying vec3 vD;uniform vec3 sun,zen,mid,hor,low,deep,moon;uniform vec4 sk;uniform float t,win,moonF;uniform sampler2D moonT;
     void main(){vec3 d=normalize(vD);float h=d.y;
       vec3 c=mix(hor,mid,smoothstep(.0,.26,h));c=mix(c,zen,smoothstep(.2,.95,h));c=mix(c,low,smoothstep(.0,-.16,h));c=mix(c,deep,smoothstep(-.12,-.6,h));
       float s=max(dot(d,sun),0.);c+=(vec3(1.,.62,.38)*pow(s,6.)*.55+vec3(1.,.8,.6)*pow(s,40.)*1.2)*sk.x+vec3(1.,.93,.8)*smoothstep(.9992,.9997,s)*14.*sk.y;
@@ -157,9 +157,9 @@ const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:
         /* Kantenglättung vor jeder Verzweigung berechnen: fwidth in einem if liefert auf echten GPUs Müll (gab einen gepunkteten Kreis) */
         float aa=min(fwidth(r),.2)*1.2+.002,disc=1.-smoothstep(1.-aa,1.+aa,r);
         /* Textur ohne Verzweigung lesen: Mip-Auswahl braucht gleichmäßige Ableitungen */
-        vec3 mtx=texture2D(moonT,clamp(u*.5+.5,0.,1.)).rgb;c=mix(c,mtx*1.1*(1.-.12*r*r),disc*sk.z);
-        c+=vec3(.55,.62,.85)*.2*exp(-1.9*max(r-1.,0.))*(1.-disc)*sk.z;
-        c+=vec3(.35,.42,.7)*.05*smoothstep(.97,1.,m)*sk.z;
+        vec3 mtx=texture2D(moonT,clamp(u*.5+.5,0.,1.)).rgb;c=mix(c,mtx*1.1*(1.-.12*r*r),disc*sk.z*moonF);
+        c+=vec3(.55,.62,.85)*.2*exp(-1.9*max(r-1.,0.))*(1.-disc)*sk.z*moonF;
+        c+=vec3(.35,.42,.7)*.05*smoothstep(.97,1.,m)*sk.z*moonF;
         vec3 q=floor(d*420.);float n=fract(sin(dot(q,vec3(12.9898,78.233,45.164)))*43758.5453);vec3 f=fract(d*420.)-.5;
         float st=step(.9965,n)*smoothstep(.25,.05,length(f))*smoothstep(.02,.25,h)*(.6+.4*sin(t*(1.+n*3.)+n*40.));c+=vec3(.85,.9,1.)*st*sk.z*(1.-smoothstep(.9,.995,m))*1.4;}
       c=mix(c,vec3(dot(c,vec3(.3,.55,.15)))*vec3(.9,.98,1.12),win*.5);
@@ -376,11 +376,13 @@ function keep(o,key,geo,mat,cast=true,lods){KS[key]=(KS[key]||0)+Math.round((geo
 /* Je Material ein BatchedMesh: jedes Plättchen ist darin ein eigener Eintrag mit bis zu drei Detailstufen.
    So bleibt es bei einem Zeichenaufruf je Material, und lod() wählt je Plättchen die Stufe nach Entfernung. */
 const BM=new Map(),tris=g=>(g.index?g.index.count:g.attributes.position.count)/3;
+/* Zeichenreihenfolge der Sammelobjekte (Rendertest ?order=): 0 = je Material von vorne nach hinten sortiert (Standard), 1 = unsortiert, 2 = sortiert und Gelände samt Rand zuletzt, damit Häuser, Bäume und Gras es schon verdecken */
+let ORD=+Q.get('order')||0;function applyOrd(){for(const b of BATCH){b.sortObjects=ORD!==1;b.renderOrder=ORD===2&&(b.userData.k==='terrain'||b.userData.k==='rim')?1:0}}
 function finalize(skip){const S={};for(const o of tileObjs){if(o===skip||!o.tmp.length||(GAME&&o.t.cloud))continue;for(const m of o.tmp)o.g.remove(m);o.tmp.length=0;o.lodR=o.lodR||[];o.L=0;
     for(const[k,g,mat,c,lods]of o.st){const gl=[g];if(lods)for(const q of lods)gl.push(q);(S[k]||(S[k]={mat,c,list:[]})).list.push([o,gl])}o.st.length=0}
   for(const k in S){const{mat,c,list}=S[k],idx=!!list[0][1][0].index;let nv=0,ni=0;for(const[,gl]of list)for(const q of new Set(gl))if(q){nv+=q.attributes.position.count;if(idx)ni+=q.index.count}
     let b=BM.get(k);
-    if(!b){const grow=GAME?1.6:1;b=new THREE.BatchedMesh(GAME?Math.max(64,list.length*2):list.length,Math.ceil(nv*grow),Math.max(1,Math.ceil(ni*grow)),mat);b.castShadow=c;b.receiveShadow=true;b.frustumCulled=false;b.sortObjects=false;b.userData.u=[0,0,0];scene.add(b);BM.set(k,b);BATCH.push(b)}
+    if(!b){const grow=GAME?1.6:1;b=new THREE.BatchedMesh(GAME?Math.max(64,list.length*2):list.length,Math.ceil(nv*grow),Math.max(1,Math.ceil(ni*grow)),mat);b.castShadow=c;b.receiveShadow=true;b.frustumCulled=false;b.sortObjects=false;b.userData.u=[0,0,0];b.userData.k=k;scene.add(b);BM.set(k,b);BATCH.push(b);applyOrd()}
     const u=b.userData.u;if(u[0]+nv>b._maxVertexCount||u[1]+ni>b._maxIndexCount)b.setGeometrySize(Math.ceil((u[0]+nv)*1.5),Math.max(1,Math.ceil((u[1]+ni)*1.5)));if(u[2]+list.length>b._maxInstanceCount)b.setInstanceCount(Math.ceil((u[2]+list.length)*1.5));
     u[0]+=nv;u[1]+=ni;u[2]+=list.length;
     for(const[o,gl]of list){const seen=new Map(),ids=gl.map(q=>{if(!q)return-1;if(!seen.has(q))seen.set(q,b.addGeometry(q));return seen.get(q)}),inst=b.addInstance(ids[0]);o.lodR.push({b,inst,ids,cur:0,n:gl.map(q=>q?tris(q):0)});for(const q of gl)if(q)q.dispose()}}}
@@ -1012,7 +1014,7 @@ function applyTod(h,quick){if(h===TOD.h&&!TOD.force)return;if(TOD.force&&TOD.env
   hemi.color.copy(P.hs);hemi.groundColor.copy(P.hg);hemi.intensity=P.hi;fill.color.copy(P.fc);fill.intensity=P.fi;scene.fog.color.copy(P.fog);
   /* Weihnachts-Modus: Licht und Dunst kühler, Helligkeit der Tageszeit bleibt (nachts also kein heller Winterhimmel) */
   {const w=uSnow.value;if(w>0){const lu=(r,g,b)=>.2126*r+.7152*g+.0722*b,to=(c,r,g,b,k)=>{const f=lu(c.r,c.g,c.b)/lu(r,g,b);c.lerp(new THREE.Color(r*f,g*f,b*f),k)};to(sun.color,1,.94,.88,w*fs);to(hemi.color,.85,.89,1,w);to(hemi.groundColor,.86,.9,1,w);to(scene.fog.color,.9,.94,1,w)}}renderer.toneMappingExposure=EXP0*P.exp;scene.environmentIntensity=P.env;
-  SKY.zen.copy(P.z);SKY.mid.copy(P.m);SKY.hor.copy(P.o);SKY.low.copy(P.l);SKY.deep.copy(P.d);SKY.sunD.copy(sd);SKY.moon.copy(sd).negate();SKY.moon.y*=.5;SKY.moon.normalize();/* flachere Mondbahn: um 22 Uhr etwa 11° über dem Horizont */SKY.k.set(classic?1:sstep(-6,2,e),classic?1:sstep(-1.5,1,e),fm,classic?1:sstep(-8,4,e));
+  SKY.zen.copy(P.z);SKY.mid.copy(P.m);SKY.hor.copy(P.o);SKY.low.copy(P.l);SKY.deep.copy(P.d);SKY.sunD.copy(sd);/* flache Mondbahn: der höchste Punkt liegt beim tiefsten Blickwinkel (3,4° nach unten) auf halber Höhe des sichtbaren Himmels, also je nach Bildformat bei 6 bis 11°; knapp über dem Horizont wird der Mond ausgeblendet */{const pk=clamp((camera.fov/2-3.4)*.5,5,12),em=pk*(-e/40)*Math.PI/180,hz=Math.hypot(sd.x,sd.z)||1;SKY.moon.set(-sd.x/hz*Math.cos(em),Math.sin(em),-sd.z/hz*Math.cos(em));skyMat.uniforms.moonF.value=sstep(.6,3,em*180/Math.PI)}SKY.k.set(classic?1:sstep(-6,2,e),classic?1:sstep(-1.5,1,e),fm,classic?1:sstep(-8,4,e));
   /* Lampen und Papierfenster leuchten mit der Dämmerung stärker, nachts brennt auch hinter den übrigen Fenstern Licht */
   const lk=P.lamp;MAT.lamp.emissiveIntensity=1.8*lk;MAT.paper.emissiveIntensity=.85*(1+(lk-1)*.75);MAT.paperD.emissiveIntensity=.25+P.pool*1.25;MAT.paperD.emissive.setHex(0xffc98a);
   if(MAT.lampR){MAT.lampR.emissiveIntensity=1.5*lk;MAT.lampP.emissiveIntensity=1.3*lk;MAT.lampB.emissiveIntensity=1.3*lk}const dk=.25+.75*day;uSnowE.value=mix(.03,1,day);if(MAT.gold)MAT.gold.emissiveIntensity=.5*dk;MAT.parasol.emissiveIntensity=.5*dk;cloudM.emissiveIntensity=.3*dk;
@@ -1051,7 +1053,7 @@ function todShot(cv){try{todTick();if(poolDirty&&hbP.w>0)rebuildPool();const W=c
 /* ---------- Schalter und Ablauf ---------- */
 const $=id=>document.getElementById(id),opt={dof:!Q.has('nodof'),fog:!Q.has('nofog'),auto:!Q.has('noauto'),fast:Q.has('fast')||Q.get('perf')==='s'};/* fast = Stufe „Geschwindigkeit“ */
 {const m=$('oTod'),hs=$('oTodH');if(m){m.value=todUI.m;hs.value=todUI.h;hs.hidden=todUI.m!=='wahl';m.onchange=()=>{todUI.m=m.value;hs.hidden=m.value!=='wahl'};hs.oninput=()=>{todUI.h=+hs.value}}}
-{const d=$('oDof'),f=$('oFog');if(d){if(opt.fast&&!Q.has('dof'))opt.dof=false;d.checked=opt.dof;d.onchange=()=>opt.dof=d.checked}if(f){f.checked=opt.fog;f.onchange=()=>opt.fog=f.checked}{const s=$('oPerf');if(s){s.value=LOW?'m':opt.fast?'s':'q';s.onchange=()=>{const v=s.value;if((v==='m')!==LOW){const u=new URL(location.href);u.searchParams.delete('q');u.searchParams.delete('fast');u.searchParams.set('perf',v);location.replace(u)}else{opt.fast=v==='s';const d=$('oDof');if(d){opt.dof=!opt.fast;d.checked=opt.dof}}}}}const a=$('oAuto');if(a){a.checked=opt.auto;a.onchange=()=>{opt.auto=a.checked;if(!opt.auto&&resK<1){resK=1;resize()}}}}
+{const d=$('oDof'),f=$('oFog');if(d){if(opt.fast&&!Q.has('dof'))opt.dof=false;d.checked=opt.dof;d.onchange=()=>opt.dof=d.checked}if(f){f.checked=opt.fog;f.onchange=()=>opt.fog=f.checked}{const s=$('oPerf');if(s){s.value=LOW?'m':opt.fast?'s':'q';s.onchange=()=>{const v=s.value;if((v==='m')!==LOW){const u=new URL(location.href);u.searchParams.delete('q');u.searchParams.delete('fast');u.searchParams.set('perf',v);location.replace(u)}else{opt.fast=v==='s';const d=$('oDof');if(d){opt.dof=!opt.fast;d.checked=opt.dof}}}}}{const o=$('oOrd');if(o){o.value=String(ORD);o.onchange=()=>{ORD=+o.value;applyOrd()}}}const a=$('oAuto');if(a){a.checked=opt.auto;a.onchange=()=>{opt.auto=a.checked;if(!opt.auto&&resK<1){resK=1;resize()}}}}
 let shDirty=4,shX=1e9,shZ=1e9,shS=0,slow=0,fast=0;renderer.info.autoReset=false;sun.shadow.autoUpdate=false;
 const clock=new THREE.Clock(),T0=+Q.get('t')||0,sv=new V3(),cp=new V3();let frames=0,built=0,fpsT=performance.now(),fpsN=0,ready=false;
 const queue=[...TILES.values()].sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z));let building=false,qTotal=queue.length,qDone=0,gkey='-',firstSync=true;if(queue.length)BR=Math.max(...queue.map(t=>Math.hypot(t.x,t.z)))+R;
