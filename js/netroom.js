@@ -14,6 +14,7 @@ window.HBroom=(code,mode)=>{
     if(is&&!p.live){p.live=true;for(const f of joinF)try{f({peerId:h})}catch(e){}}
     else if(!is&&p.live){p.live=false;for(const f of leaveF)try{f({peerId:h})}catch(e){}}}
   function deliver(name,env){if(closed||!env||typeof env!=='object'||typeof env.m!=='string'||typeof env.s!=='string'||env.s===me)return;
+    if(typeof env.j==='string'){try{env={...env,d:JSON.parse(env.j)}}catch(e){return}}
     if(env.to&&env.to!==me)return;if(seen.has(env.m))return;seen.set(env.m,Date.now());
     if(!live(peers.get(env.s)))upd(env.s);// Nachricht ohne vorherige Anmeldung: Absender ist offensichtlich da
     for(const f of acts.get(name)||[])try{f(env.d,{peerId:env.s})}catch(e){console.error(e)}}
@@ -52,7 +53,9 @@ window.HBroom=(code,mode)=>{
       if(path==='/'){const old={};for(const[k,m]of Object.entries(data||{})){if(!m)continue;if(+m.t>=startT)deliver(m.a,m);else if(+m.t<Date.now()-120000)old[k]=null}
         if(type==='put'&&Object.keys(old).length)fb('/msg','PATCH',old)}// liegen gebliebene alte Nachrichten wegräumen
       else if(data&&path.split('/').length===2)deliver(data.a,data)})}
-  async function fbSend(name,env){if(!C)return;const r=await fb('/msg','POST',{...env,a:name,t:Date.now()});
+  /* Firebase speichert keine leeren Listen/Objekte und verbietet Punkte u. ä. in Schlüsseln. Ein neuer Spielstand hat z. B. placed:[],
+     das käme ohne placed an und würde beim Empfänger verworfen. Deshalb reisen die Daten über Firebase als fertiger JSON-Text (j). */
+  async function fbSend(name,env){if(!C)return;const{d,...rest}=env;const r=await fb('/msg','POST',{...rest,j:JSON.stringify(d===undefined?null:d),a:name,t:Date.now()});
     if(r&&r.name)setTimeout(()=>fb('/msg/'+r.name,'DELETE'),20000)}
   /* --- Schnittstelle --- */
   return{

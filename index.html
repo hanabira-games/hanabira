@@ -913,7 +913,11 @@ function joinGame(){
   if(!netOk())return lmsg('Die Online-Verbindung ist noch nicht geladen.');
   const has=!!localCopy(c);
   lmsg(has?'Suche Mitspieler. Sonst geht es gleich mit eurem gespeicherten Stand weiter …':'Suche Mitspieler mit diesem Code …');connect(c);
+  // Hallo wiederholen, bis die Spielleitung den Stand geschickt hat (die erste Nachricht kann beim Verbindungsaufbau verloren gehen)
+  const t0=Date.now(),re=setInterval(()=>{if(mode==='online'||!net||net.code!==c||Date.now()-t0>180000)return clearInterval(re);
+    if(peers.size)net.hello.send({u:uid,nm:myName()}).catch(()=>{})},3000);
   setTimeout(()=>{if(mode==='online'||!net||net.code!==c)return;const S=localCopy(c);
+    if(peers.size)return lmsg('Die Spielleitung ist gefunden, die Verbindung wird noch aufgebaut. Bitte einen Moment warten …');
     if(S){S.host=uid;lmsg('');enter('online',S,c);try{location.hash=c}catch(e){}toast('Niemand online. Ihr spielt euren gespeicherten Stand weiter, andere können jederzeit dazukommen.')}
     else lmsg('Gerade ist niemand mit diesem Code online. Wer das Spiel erstellt hat, muss die Seite offen haben.')},has?5000:12000);
 }
