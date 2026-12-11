@@ -113,6 +113,9 @@ details .btn{margin-top:8px}
 .tli .tx{flex:1;min-width:0;display:flex;flex-direction:column}.tli .tx b{font-size:15px}.tli .tx span{font-size:12.5px;color:var(--muted)}
 .tli .pt{flex:none;font-weight:800;font-size:15px;color:var(--pinkd);text-align:right;min-width:44px}
 .tll.fail .tli img{filter:grayscale(.85);opacity:.7}.tll.fail .tli .tx b{color:var(--muted)}.tll.fail .tli .pt{color:var(--muted);font-weight:600}
+.tlg{width:100%;border-collapse:separate;border-spacing:4px;margin:0 -4px;table-layout:fixed}.tlg th{font-size:13px;color:var(--muted);font-weight:700}.tlg th img{width:28px;height:28px;display:block;margin:auto}.tlg tr>th:first-child{width:40px}
+.tlg td{background:var(--bg);border-radius:10px;text-align:center;padding:5px 2px;vertical-align:top}.tlg td b{display:block;font:800 18px/1.1 "Shippori Mincho",serif;color:var(--pinkd)}.tlg td b.z{color:var(--muted);opacity:.6}.tlg td.nil{background:none;color:var(--muted);opacity:.5}
+.tlg .su{display:flex;justify-content:center;flex-wrap:wrap;gap:0 5px;font-size:11.5px;font-style:normal;min-height:14px}.tlg .su i{font-style:normal}.tlg .su .d{color:#3e8a4f}.tlg .su .f{color:var(--red)}.tlg .su .o{color:var(--muted)}.tlleg{font-size:12px;color:var(--muted);margin:4px 0 2px}
 .tlc h3 .n{color:var(--muted);font-weight:400}.tlc .none{font-size:13px;color:var(--muted);margin:2px 0 6px}
 .cgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
 @media(max-width:700px){.cgrid{grid-template-columns:minmax(0,1fr)}}
@@ -889,6 +892,16 @@ function renderTasks(){if(!G)return;const pos=new Map(G.placed.map(a=>[a[2],a]))
     if(a){b.title='Auf dem Spielbrett zeigen';b.onclick=()=>{$('tasks').hidden=true;if(activeView&&activeView.focus){activeView.focus(a[0],a[1]);if(activeView.invalidate)activeView.invalidate()}}}
     li.append(b);return li};
   const body=$('tlBody');body.replaceChildren();
+  {// Übersicht nach Landschaft und Größe: wie viele liegen noch im Stapel, welche sind schon erledigt
+    const all=G.tOrder.map(id=>[id,getTile(id).wish]).filter(x=>x[1]),stk=new Set(G.tOrder.slice(G.ti)),typs=COLS.filter(t=>all.some(x=>x[1].t===t)),sz=[...new Set(all.map(x=>x[1].n))].sort((a,b)=>a-b);
+    if(typs.length&&sz.length){const h3=el('h3','','Nach Größe');body.append(h3);const tb=el('table','tlg'),hr=el('tr');hr.append(el('th'));for(const n of sz)hr.append(el('th','',String(n)));tb.append(hr);
+      for(const t of typs){const tr=el('tr'),c0=el('th'),im=new Image();im.src=HBArt.iconURL(t,56);im.alt=NAME[t];im.title=NAME[t];c0.append(im);tr.append(c0);
+        for(const n of sz){const ids=all.filter(x=>x[1].t===t&&x[1].n===n).map(x=>x[0]),td=el('td');if(!ids.length){td.className='nil';td.textContent='·';tr.append(td);continue}
+          const k=ids.filter(id=>stk.has(id)).length,d=ids.filter(id=>done.includes(id)).length,f=ids.filter(id=>fail.includes(id)).length,o=ids.filter(id=>open.includes(id)).length;
+          td.append(el('b',k?'':'z',String(k)));const sub=el('span','su');if(d)sub.append(el('i','d','✓'+d));if(f)sub.append(el('i','f','✗'+f));if(o)sub.append(el('i','o','○'+o));td.append(sub);
+          td.title=NAME[t]+' '+n+': '+k+' im Stapel'+(d?', '+d+' erfüllt':'')+(f?', '+f+' gescheitert':'')+(o?', '+o+' offen':'');tr.append(td)}
+        tb.append(tr)}
+      body.append(tb,el('p','tlleg','Große Zahl: noch im Stapel. ✓ erfüllt, ✗ gescheitert, ○ offen.'))}}
   for(const[kind,ids,h,none]of[['open',open,'Offen','Gerade ist kein Auftrag offen.'],['done',done,'Erfüllt','Noch kein Auftrag erfüllt.'],['fail',fail,'Gescheitert','Kein Auftrag gescheitert.']]){
     if(kind==='open'&&!ids.length&&G.done)continue;const h3=el('h3','',h+' ');h3.append(el('span','n','('+ids.length+')'));body.append(h3);
     if(!ids.length){body.append(el('p','none',none));continue}const ul=el('ul','tll '+kind);for(const id of ids){const li=item(id,kind);if(li)ul.append(li)}body.append(ul)}
