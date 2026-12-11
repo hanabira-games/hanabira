@@ -392,9 +392,11 @@ if(uSnow>0.){vec3 snN0=inverseTransformDirection(normal,viewMatrix);vec3 snG=nor
   function clearBoard(){for(const g of tiles.values())boardG.remove(g);tiles.clear();for(const L of texCache.values()){L.tex.dispose();L.bump&&L.bump.dispose();L.mat.dispose();L.geo&&L.geo.dispose();L.top.dispose()}texCache.clear();clearLabels();slotMesh.count=0;okRing.count=0;ring.visible=false;ghost.clear();ghostId=null}
   function syncBoard(){
     if(G.seed!==seed){clearBoard();seed=G.seed;center()}
+    // Zug zurückgenommen oder Feld neu belegt: Plättchen entfernen, die so nicht mehr auf dem Brett liegen (sonst bleibt ein altes Plättchen oder eine alte Drehung stehen)
+    const B=HB.board,sig=p=>p.tile.id+':'+p.rot;for(const[k,g]of tiles){const p=B.get(k);if(!p||sig(p)!==g.userData.sig){boardG.remove(g);tiles.delete(k);const i=drops.findIndex(d=>d.g===g);if(i>=0)drops.splice(i,1)}}
     const fresh=tiles.size>0;let mnx=0,mxx=0,mnz=0,mxz=0;
-    for(const p of HB.board.values()){const k=key(p.q,p.r),[x,z]=hx(p.q,p.r);mnx=Math.min(mnx,x);mxx=Math.max(mxx,x);mnz=Math.min(mnz,z);mxz=Math.max(mxz,z);
-      if(tiles.has(k))continue;const g=tileGroup(p.tile,p);g.position.set(x,0,z);g.rotation.y=-p.rot*Math.PI/3;boardG.add(g);tiles.set(k,g);
+    for(const p of B.values()){const k=key(p.q,p.r),[x,z]=hx(p.q,p.r);mnx=Math.min(mnx,x);mxx=Math.max(mxx,x);mnz=Math.min(mnz,z);mxz=Math.max(mxz,z);
+      if(tiles.has(k))continue;const g=tileGroup(p.tile,p);g.userData.sig=sig(p);g.position.set(x,0,z);g.rotation.y=-p.rot*Math.PI/3;boardG.add(g);tiles.set(k,g);
       if(fresh&&!reduceM){g.position.y=.5;drops.push({g,t0:performance.now()})}}
     tgtMin=[mnx-3,mnz-3];tgtMax=[mxx+3,mxz+3];
     const last=HB.lastPlaced();
