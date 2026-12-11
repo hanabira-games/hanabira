@@ -196,7 +196,7 @@ body.v3.snow{background:linear-gradient(180deg,#d9e2ef 0%,#e9eef5 45%,#f4f1ee 10
 <div class="top" id="top" hidden>
   <span class="brand">Hanabira</span>
   <button class="chip bt" id="bCamp" type="button" aria-label="Kampagnenblatt öffnen"><span class="lg">Runde</span><span class="sh">Rd.</span> <b id="roundTxt">1</b> ›</button>
-  <span class="chip"><span class="lg">Punkte</span><span class="sh">Pkt.</span> <b id="score">0</b></span>
+  <button class="chip bt" id="bScore" type="button" aria-label="Punktekarte dieser Runde öffnen"><span class="lg">Punkte</span><span class="sh">Pkt.</span> <b id="score">0</b> ›</button>
   <button class="chip bt" id="bTasks" type="button" aria-label="Liste der Aufträge öffnen"><span class="lg">Aufträge</span><span class="sh">Auftr.</span> <b id="taskTxt">0/3</b> ›</button>
   <span class="sp"></span>
   <button class="btn ic" id="bCenter" type="button" hidden aria-label="Landschaft in die Mitte holen" title="Landschaft in die Mitte holen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></button>
@@ -310,6 +310,16 @@ body.v3.snow{background:linear-gradient(180deg,#d9e2ef 0%,#e9eef5 45%,#f4f1ee 10
     <div class="row"><button class="btn ghost" id="bView" type="button">Landschaft ansehen</button><button class="btn ghost" id="bAgain" type="button">Zur Lobby</button></div>
     <div class="row"><button class="btn ghost" id="bUndoEnd" type="button" hidden>Letzten Zug zurücknehmen</button></div>
     <p class="small" id="endNote" style="text-align:center"></p>
+  </div>
+</div>
+
+<div class="ov" id="scoreOv" hidden>
+  <div class="card wide">
+    <h2 style="text-align:center;margin-bottom:2px">Punktekarte</h2>
+    <p class="small" id="scR" style="text-align:center;margin:0 0 10px"></p>
+    <div id="scSheet"></div>
+    <p class="small" style="text-align:center">Zwischenstand: Banner zählen erst, wenn ihr Gebiet abgeschlossen ist. Der längste Pfad und Fluss zählen schon jetzt.</p>
+    <div class="row" style="margin:14px 0 0"><button class="btn pri" id="bScoreX" type="button">Schließen</button></div>
   </div>
 </div>
 
@@ -741,6 +751,7 @@ function refresh(){
   if(G.done){renderEnd();$('end').hidden=endHidden===G.camp.round}else $('end').hidden=true;
   if(!$('camp').hidden)renderCamp();
   if(!$('tasks').hidden)renderTasks();
+  if(!$('scoreOv').hidden)renderScore();
   store();
   try{checkUnlocks()}catch(e){}
 }
@@ -906,8 +917,9 @@ function renderTasks(){if(!G)return;const pos=new Map(G.placed.map(a=>[a[2],a]))
     if(kind==='open'&&!ids.length&&G.done)continue;const h3=el('h3','',h+' ');h3.append(el('span','n','('+ids.length+')'));body.append(h3);
     if(!ids.length){body.append(el('p','none',none));continue}const ul=el('ul','tll '+kind);for(const id of ids){const li=item(id,kind);if(li)ul.append(li)}body.append(ul)}
   const nt=Math.max(0,G.tOrder.length-G.ti);$('tlNote').textContent=(G.done?'':'Noch '+nt+' Auftr'+(nt===1?'ag':'äge')+' im Stapel. ')+'Antippen zeigt das Plättchen auf dem Spielbrett.'}
+function renderScore(){if(!G)return;$('scR').textContent='Runde '+G.camp.round+' · Zwischenstand';const d=$('scSheet');d.textContent='';const sh=sheetOf(G),se=sheetEl(sh,sh.total),tl=se.querySelector('.total span');if(tl)tl.textContent='Punkte bisher';d.append(se)}
 function leave(noStore){if(!noStore)store();if(net){try{net.room.leave()}catch(e){}net=null}peers.clear();mode=null;G=null;
-  for(const id of['top','dock','end','camp','tasks','bCenter','settings','help'])$(id).hidden=true;$('lobby').hidden=false;renderSaves();
+  for(const id of['top','dock','end','camp','tasks','scoreOv','bCenter','settings','help'])$(id).hidden=true;$('lobby').hidden=false;renderSaves();
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
 function saveName(){try{localStorage.setItem('hb_name',myName())}catch(e){}}
 const lmsg=t=>{$('lmsg').textContent=t};
@@ -1017,7 +1029,7 @@ $('bHelp').onclick=()=>showHelp();$('bGal').onclick=()=>showHelp();
 addEventListener('message',e=>{if(e.origin!==location.origin)return;if(e.data==='hb-close')closeHelp();
   else if(e.data&&e.data.hb==='route'&&!$('help').hidden&&/^(regeln|plaettchen)(\/[\w-]+)?$/.test(e.data.r))try{history.replaceState(null,'',location.pathname+location.search+'#'+e.data.r)}catch(x){}});
 {const r=helpRoute(location.hash);if(r)showHelp(r,false)}
-$('bCamp').onclick=()=>{renderCamp();$('camp').hidden=false};$('bTasks').onclick=()=>{renderTasks();$('tasks').hidden=false};$('bTasksX').onclick=()=>{$('tasks').hidden=true};$('tasks').onclick=e=>{if(e.target===e.currentTarget)$('tasks').hidden=true};$('bCampX').onclick=()=>{$('camp').hidden=true};
+$('bCamp').onclick=()=>{renderCamp();$('camp').hidden=false};$('bScore').onclick=()=>{if(G&&G.done){endHidden=-1;$('end').hidden=false;return}renderScore();$('scoreOv').hidden=false};$('bScoreX').onclick=()=>{$('scoreOv').hidden=true};$('scoreOv').onclick=e=>{if(e.target===e.currentTarget)$('scoreOv').hidden=true};$('bTasks').onclick=()=>{renderTasks();$('tasks').hidden=false};$('bTasksX').onclick=()=>{$('tasks').hidden=true};$('tasks').onclick=e=>{if(e.target===e.currentTarget)$('tasks').hidden=true};$('bCampX').onclick=()=>{$('camp').hidden=true};
 $('bExp').onclick=async()=>{const t=exportText();$('expTxt').value=t;try{await navigator.clipboard.writeText(t);toast('Spielstand kopiert. Bewahre den Text gut auf.')}catch(e){$('expTxt').select();toast('Markiere den Text und kopiere ihn.')}};
 $('bReset').onclick=()=>{const b=$('bReset');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich? Alles von vorn. Nochmal tippen';setTimeout(()=>{b.dataset.sure='';b.textContent='Neue Kampagne beginnen'},4000);return}
   b.dataset.sure='';$('camp').hidden=true;solo(true)};
@@ -1147,7 +1159,7 @@ $('bSet').onclick=$('bLobSet').onclick=()=>{renderSettings();netInfo();$('settin
 addEventListener('hb-view',applyView);
 $('bCenter').onclick=()=>{if(activeView)activeView.reset()};
 if(window.ResizeObserver){new ResizeObserver(()=>document.documentElement.style.setProperty('--toph',$('top').offsetHeight+'px')).observe($('top'));new ResizeObserver(()=>{const h=$('taskCard').offsetHeight;if(h)document.documentElement.style.setProperty('--tch',h+8+'px')}).observe($('taskCard'))}
-addEventListener('keydown',e=>{if(e.key==='Escape'){for(const id of['settings','camp','tasks'])$(id).hidden=true;closeHelp()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){for(const id of['settings','camp','tasks','scoreOv'])$(id).hidden=true;closeHelp()}});
 /* Startbildschirm: die Titelbild-Szene (cover.html) läuft in einem eigenen Rahmen und wird beim Start wieder entfernt */
 function showStart(){const s=$('start');if(!s.querySelector('iframe')){const f=document.createElement('iframe');f.src='cover.html?title=1&v=__BUILD__'+(/[?&]shot\b/.test(location.search)?'&shot=1':'');f.title='Titelbild';f.setAttribute('aria-hidden','true');f.tabIndex=-1;s.prepend(f)}s.hidden=false;try{sessionStorage.removeItem('hb_started')}catch(e){}$('bPlay').focus()}
 function hideStart(){const s=$('start'),f=s.querySelector('iframe');if(f)f.remove();s.hidden=true;try{sessionStorage.setItem('hb_started','1')}catch(e){}}
