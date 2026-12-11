@@ -387,7 +387,7 @@ function drawTile(g,tile,rot,R,flat,terr){
   if(flat)return objs.map(o=>o[2]);
   objs.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]());
 }
-function miniTile(cv,tile,rot){const g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);if(!tile)return;const R=cv.width*.4;g.translate(cv.width/2,cv.height/2);drawTile(g,tile,rot,R);if(tile.wish)badge(g,0,0,R/46,tile.wish.t,String(tile.wish.n))}
+function miniTile(cv,tile,rot){const g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);if(!tile)return;const R=cv.width*.4;g.translate(cv.width/2,cv.height/2);drawTile(g,tile,rot,R);if(tile.wish)badge(g,0,0,R/46,tile.wish.t,String(tile.wish.n));else if(tile.flag&&tile.e&&tile.e.includes(tile.flag)){const k=R/46*1.25;flagMark(g,0,9*k,k,tile.flag)}}// Banner-Zeichen wie auf dem Spielbrett
 // Auftragszeichen: je Landschaft eine eigene, klar unterscheidbare Farbe und ein kleines Bild
 const TASKCOL={S:'#e0648c',R:'#e0a21f',D:'#b8432f',P:'#6f5f52',W:'#2f86c0',Z:'#9a8f7a'};
 function taskIcon(g,x,y,s,t){// s = Radius des Kreises
