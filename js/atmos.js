@@ -78,7 +78,9 @@ function pads(t){for(const h of t.houses){const x=t.x+h.lx,z=t.z+h.lz;h.x=x;h.z=
 function riverD(t,lx,lz){let m=1e9;for(const p of t.riv)for(let i=0;i<p.length-1;i++){const ax=p[i][0],az=p[i][1],dx=p[i+1][0]-ax,dz=p[i+1][1]-az,s=clamp(((lx-ax)*dx+(lz-az)*dz)/(dx*dx+dz*dz),0,1),d=Math.hypot(lx-ax-dx*s,lz-az-dz*s);if(d<m)m=d}
   if(t.pond)m=Math.min(m,Math.hypot(lx-t.pond.x,lz-t.pond.z)-(t.pond.r-1.2));if(t.bay)for(const b of t.bay){const ux=lx-b.x,uz=lz-b.z;m=Math.min(m,Math.hypot(ux,uz)-(b.r-1.2+.3*Math.sin(3*Math.atan2(uz,ux)+b.p)))}return m}
 let lastT=null;
-function tileAt(x,z){if(lastT&&hexDl(x-lastT.x,z-lastT.z)>=0)return lastT;const rf=z/(1.5*R),qf=x/(2*A)-rf/2,sf=-qf-rf;let q=Math.round(qf),r=Math.round(rf),s=Math.round(sf);
+/* Punkte genau auf der Kante gehören zum zuletzt benutzten Plättchen. Ohne die kleine Toleranz fielen sie durch Rundungsfehler mal ins Nachbarfeld;
+   war das noch leer, galt dort die Grundhöhe statt des Flussbetts, und Rand und Gelände ragten später als Splitter aus dem Fluss */
+function tileAt(x,z){if(lastT&&hexDl(x-lastT.x,z-lastT.z)>=-1e-6)return lastT;const rf=z/(1.5*R),qf=x/(2*A)-rf/2,sf=-qf-rf;let q=Math.round(qf),r=Math.round(rf),s=Math.round(sf);
   const dq=Math.abs(q-qf),dr=Math.abs(r-rf),ds=Math.abs(s-sf);if(dq>dr&&dq>ds)q=-r-s;else if(dr>ds)r=-q-s;const t=TILES.get(key(q,r))||null;if(t)lastT=t;return t}
 const WT=new Float32Array(5);
 function weights(t,lx,lz,x,z){const r=Math.hypot(lx,lz),hd=hexDl(lx,lz),ang=Math.atan2(lz,lx)+(fbm(x*.3+5,z*.3,2)-.5)*.9*sstep(0,3,hd)*sstep(0,3,r);
