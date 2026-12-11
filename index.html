@@ -106,6 +106,14 @@ details{margin-top:6px;font-size:14px}summary{cursor:pointer;font-weight:700;min
 details .btn{margin-top:8px}
 .btn.sm{min-height:36px;padding:0 12px;font-size:14px;flex:none}
 .card.camp{width:min(820px,100%)}
+.card.tlc{width:min(480px,100%)}.tlc h2{text-align:center;margin-bottom:10px}.tlc .stats{margin-bottom:6px}
+.tll{list-style:none;margin:0;padding:0}.tll li{border-bottom:1px solid var(--line)}
+.tli{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 2px;border:0;background:none;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer;border-radius:10px}
+.tli:hover{background:light-dark(#f4e6ea,#352d3d)}.tli img{width:34px;height:34px;flex:none;border-radius:50%}
+.tli .tx{flex:1;min-width:0;display:flex;flex-direction:column}.tli .tx b{font-size:15px}.tli .tx span{font-size:12.5px;color:var(--muted)}
+.tli .pt{flex:none;font-weight:800;font-size:15px;color:var(--pinkd);text-align:right;min-width:44px}
+.tll.fail .tli img{filter:grayscale(.85);opacity:.7}.tll.fail .tli .tx b{color:var(--muted)}.tll.fail .tli .pt{color:var(--muted);font-weight:600}
+.tlc h3 .n{color:var(--muted);font-weight:400}.tlc .none{font-size:13px;color:var(--muted);margin:2px 0 6px}
 .cgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
 @media(max-width:700px){.cgrid{grid-template-columns:minmax(0,1fr)}}
 .mapbox{border-radius:20px;background:linear-gradient(180deg,#f7dfe7,#f3ecdc 55%,#e6efd6);padding:6px;color:#3a2f33}
@@ -186,7 +194,7 @@ body.v3.snow{background:linear-gradient(180deg,#d9e2ef 0%,#e9eef5 45%,#f4f1ee 10
   <span class="brand">Hanabira</span>
   <button class="chip bt" id="bCamp" type="button" aria-label="Kampagnenblatt öffnen"><span class="lg">Runde</span><span class="sh">Rd.</span> <b id="roundTxt">1</b> ›</button>
   <span class="chip"><span class="lg">Punkte</span><span class="sh">Pkt.</span> <b id="score">0</b></span>
-  <span class="chip"><span class="lg">Aufträge</span><span class="sh">Auftr.</span> <b id="taskTxt">0/3</b></span>
+  <button class="chip bt" id="bTasks" type="button" aria-label="Liste der Aufträge öffnen"><span class="lg">Aufträge</span><span class="sh">Auftr.</span> <b id="taskTxt">0/3</b> ›</button>
   <span class="sp"></span>
   <button class="btn ic" id="bCenter" type="button" hidden aria-label="Landschaft in die Mitte holen" title="Landschaft in die Mitte holen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></button>
   <button class="btn ic" id="bMenu" type="button" aria-label="Menü" aria-expanded="false" aria-controls="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5h15M4.5 12h15M4.5 17.5h15"/></svg></button>
@@ -299,6 +307,16 @@ body.v3.snow{background:linear-gradient(180deg,#d9e2ef 0%,#e9eef5 45%,#f4f1ee 10
     <div class="row"><button class="btn ghost" id="bView" type="button">Landschaft ansehen</button><button class="btn ghost" id="bAgain" type="button">Zur Lobby</button></div>
     <div class="row"><button class="btn ghost" id="bUndoEnd" type="button" hidden>Letzten Zug zurücknehmen</button></div>
     <p class="small" id="endNote" style="text-align:center"></p>
+  </div>
+</div>
+
+<div class="ov" id="tasks" hidden>
+  <div class="card tlc">
+    <h2>Aufträge</h2>
+    <div class="stats" id="tlStats"></div>
+    <div id="tlBody"></div>
+    <p class="small" id="tlNote"></p>
+    <div class="row" style="margin:14px 0 0"><button class="btn pri" id="bTasksX" type="button">Schließen</button></div>
   </div>
 </div>
 
@@ -719,6 +737,7 @@ function refresh(){
   seenLog=Math.max(seenLog,last);
   if(G.done){renderEnd();$('end').hidden=endHidden===G.camp.round}else $('end').hidden=true;
   if(!$('camp').hidden)renderCamp();
+  if(!$('tasks').hidden)renderTasks();
   store();
   try{checkUnlocks()}catch(e){}
 }
@@ -854,8 +873,28 @@ function enter(m,state,c){unlSeen=null;unlQ.length=0;try{localStorage.setItem('h
   $('lobby').hidden=true;$('top').hidden=false;$('dock').hidden=false;$('bCenter').hidden=false;$('codeChip').hidden=!code;$('codeTxt').textContent=code;
   refresh();if(activeView)activeView.reset();
 }
+/* Liste der Aufträge (Antippen von „Aufträge x/3“): offen, erfüllt, gescheitert; Antippen eines Eintrags zeigt das Plättchen */
+function renderTasks(){if(!G)return;const pos=new Map(G.placed.map(a=>[a[2],a])),dbl=new Set(G.dbl||[]),done=G.taskDone,fail=G.taskFail,
+    open=G.placed.filter(a=>isTaskId(a[2])&&!done.includes(a[2])&&!fail.includes(a[2])).map(a=>a[2]);
+  const ptsOf=id=>{const w=getTile(id).wish;return w?w.n*(dbl.has(id)?2:1):0},sum=done.reduce((s,id)=>s+ptsOf(id),0);
+  const st=$('tlStats');st.replaceChildren();for(const[n,l]of[[done.length,'Erfüllt'],[fail.length,'Gescheitert'],[sum,'Auftragspunkte']]){const d=el('div');d.append(el('b','',String(n)),el('span','',l));st.append(d)}
+  const zOf=id=>{const a=pos.get(id),w=getTile(id).wish;return a&&w?reg(a[0],a[1],w.t):0};
+  const item=(id,kind)=>{const w=getTile(id).wish;if(!w)return null;const a=pos.get(id),li=el('li'),b=el('button','tli');b.type='button';
+    const im=new Image();im.src=HBArt.iconURL(w.t,68);im.alt='';const tx=el('span','tx');tx.append(el('b','',NAME[w.t]+' · genau '+w.n));
+    const z=zOf(id),gw=w.t==='P'?'Pfad':w.t==='W'?'Fluss':'Gebiet';let sub,pt;
+    if(kind==='done'){sub=dbl.has(id)?'Erfüllt, zählt doppelt':'Erfüllt';pt='+'+ptsOf(id)}
+    else if(kind==='fail'){sub=z>w.n?gw+' ist zu groß geworden ('+z+')':gw+' wurde mit '+z+' abgeschlossen';pt='0'}
+    else{sub='Offen · jetzt '+z+' von '+w.n;pt=z+'/'+w.n}
+    tx.append(el('span','',sub));b.append(im,tx,el('span','pt',pt));
+    if(a){b.title='Auf dem Spielbrett zeigen';b.onclick=()=>{$('tasks').hidden=true;if(activeView&&activeView.focus){activeView.focus(a[0],a[1]);if(activeView.invalidate)activeView.invalidate()}}}
+    li.append(b);return li};
+  const body=$('tlBody');body.replaceChildren();
+  for(const[kind,ids,h,none]of[['open',open,'Offen','Gerade ist kein Auftrag offen.'],['done',done,'Erfüllt','Noch kein Auftrag erfüllt.'],['fail',fail,'Gescheitert','Kein Auftrag gescheitert.']]){
+    if(kind==='open'&&!ids.length&&G.done)continue;const h3=el('h3','',h+' ');h3.append(el('span','n','('+ids.length+')'));body.append(h3);
+    if(!ids.length){body.append(el('p','none',none));continue}const ul=el('ul','tll '+kind);for(const id of ids){const li=item(id,kind);if(li)ul.append(li)}body.append(ul)}
+  const nt=Math.max(0,G.tOrder.length-G.ti);$('tlNote').textContent=(G.done?'':'Noch '+nt+' Auftr'+(nt===1?'ag':'äge')+' im Stapel. ')+'Antippen zeigt das Plättchen auf dem Spielbrett.'}
 function leave(noStore){if(!noStore)store();if(net){try{net.room.leave()}catch(e){}net=null}peers.clear();mode=null;G=null;
-  for(const id of['top','dock','end','camp','bCenter','settings','help'])$(id).hidden=true;$('lobby').hidden=false;renderSaves();
+  for(const id of['top','dock','end','camp','tasks','bCenter','settings','help'])$(id).hidden=true;$('lobby').hidden=false;renderSaves();
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
 function saveName(){try{localStorage.setItem('hb_name',myName())}catch(e){}}
 const lmsg=t=>{$('lmsg').textContent=t};
@@ -965,7 +1004,7 @@ $('bHelp').onclick=()=>showHelp();$('bGal').onclick=()=>showHelp();
 addEventListener('message',e=>{if(e.origin!==location.origin)return;if(e.data==='hb-close')closeHelp();
   else if(e.data&&e.data.hb==='route'&&!$('help').hidden&&/^(regeln|plaettchen)(\/[\w-]+)?$/.test(e.data.r))try{history.replaceState(null,'',location.pathname+location.search+'#'+e.data.r)}catch(x){}});
 {const r=helpRoute(location.hash);if(r)showHelp(r,false)}
-$('bCamp').onclick=()=>{renderCamp();$('camp').hidden=false};$('bCampX').onclick=()=>{$('camp').hidden=true};
+$('bCamp').onclick=()=>{renderCamp();$('camp').hidden=false};$('bTasks').onclick=()=>{renderTasks();$('tasks').hidden=false};$('bTasksX').onclick=()=>{$('tasks').hidden=true};$('tasks').onclick=e=>{if(e.target===e.currentTarget)$('tasks').hidden=true};$('bCampX').onclick=()=>{$('camp').hidden=true};
 $('bExp').onclick=async()=>{const t=exportText();$('expTxt').value=t;try{await navigator.clipboard.writeText(t);toast('Spielstand kopiert. Bewahre den Text gut auf.')}catch(e){$('expTxt').select();toast('Markiere den Text und kopiere ihn.')}};
 $('bReset').onclick=()=>{const b=$('bReset');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich? Alles von vorn. Nochmal tippen';setTimeout(()=>{b.dataset.sure='';b.textContent='Neue Kampagne beginnen'},4000);return}
   b.dataset.sure='';$('camp').hidden=true;solo(true)};
@@ -1095,7 +1134,7 @@ $('bSet').onclick=$('bLobSet').onclick=()=>{renderSettings();netInfo();$('settin
 addEventListener('hb-view',applyView);
 $('bCenter').onclick=()=>{if(activeView)activeView.reset()};
 if(window.ResizeObserver){new ResizeObserver(()=>document.documentElement.style.setProperty('--toph',$('top').offsetHeight+'px')).observe($('top'));new ResizeObserver(()=>{const h=$('taskCard').offsetHeight;if(h)document.documentElement.style.setProperty('--tch',h+8+'px')}).observe($('taskCard'))}
-addEventListener('keydown',e=>{if(e.key==='Escape'){for(const id of['settings','camp'])$(id).hidden=true;closeHelp()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){for(const id of['settings','camp','tasks'])$(id).hidden=true;closeHelp()}});
 /* Startbildschirm: die Titelbild-Szene (cover.html) läuft in einem eigenen Rahmen und wird beim Start wieder entfernt */
 function showStart(){const s=$('start');if(!s.querySelector('iframe')){const f=document.createElement('iframe');f.src='cover.html?title=1&v=__BUILD__'+(/[?&]shot\b/.test(location.search)?'&shot=1':'');f.title='Titelbild';f.setAttribute('aria-hidden','true');f.tabIndex=-1;s.prepend(f)}s.hidden=false;try{sessionStorage.removeItem('hb_started')}catch(e){}$('bPlay').focus()}
 function hideStart(){const s=$('start'),f=s.querySelector('iframe');if(f)f.remove();s.hidden=true;try{sessionStorage.setItem('hb_started','1')}catch(e){}}
