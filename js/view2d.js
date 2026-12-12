@@ -19,6 +19,13 @@
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const petals=Array.from({length:reduce?0:16},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,v:.3+Math.random()*.5,a:Math.random()*6,s:3+Math.random()*3,w:Math.random()*6}));
   const MC={ok:'#4f9a5c',bad:'#c8423a',no:'#e3a948'};
+  /* Sonderplättchen-Zeichen: runde Marke wie die Banner, antippen öffnet die Infos (spHits = Trefferflächen in Bildschirmpunkten) */
+  const spHits=[];
+  function spec(x,y,k,m){const it=m.g==='i';cx.save();cx.font=it?`italic 800 ${15*k}px Georgia,serif`:`700 ${12*k}px system-ui,sans-serif`;const h=22*k,w=Math.max(h,cx.measureText(m.g).width+10*k);
+    cx.shadowColor='rgba(80,40,50,.35)';cx.shadowBlur=6*k;cx.shadowOffsetY=2*k;cx.fillStyle=m.c;cx.beginPath();cx.roundRect(x-w/2,y-h/2,w,h,h/2);cx.fill();cx.shadowColor='transparent';
+    cx.strokeStyle='#fff';cx.lineWidth=2*k;cx.stroke();cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(m.g,x,y+(it?1:.5)*k);cx.restore();
+    spHits.push({x,y,r:Math.max(w,h)/2+8,k:m.k})}
+  const spAt=(sx,sy)=>{for(let i=spHits.length-1;i>=0;i--){const h=spHits[i];if(Math.hypot(sx-h.x,sy-h.y)<h.r)return h}return null};
 
   function frame(t){
     if(!on){looping=false;return}requestAnimationFrame(frame);
@@ -35,7 +42,10 @@
         Art.hexPath(cx,HS*cam.z*.9,x,y);cx.fillStyle=ok?(dark?'rgba(226,120,154,.16)':'rgba(226,120,154,.12)'):'rgba(140,120,120,.06)';cx.fill();cx.setLineDash([4,5]);cx.strokeStyle=ok?'rgba(185,80,111,.55)':'rgba(140,120,120,.3)';cx.lineWidth=1.2;cx.stroke();cx.setLineDash([])}
       const list=[...board.values()].sort((a,b)=>a.r-b.r||a.q-b.q);
       for(const p of list){const[x,y]=w2s(p.q,p.r);if(x<-120||y<-120||x>W+120||y>H+140)continue;cx.drawImage(tileImg(p.tile,p.rot),x-CW/2*sc,y-CW/2*sc,CW*sc,CW*sc)}
+      spHits.length=0;
       for(const m of HB.markers()){const[x,y]=w2s(m.q,m.r);
+        if(m.type==='spec'){spec(x+20*k,y-14*k,k*1.1,m);continue}
+        if(m.k&&m.type==='task')spHits.push({x,y,r:26*k,k:m.k});else if(m.k&&m.type==='flag')spHits.push({x:x-20*k,y:y-28*k,r:16*k,k:m.k});else if(m.k&&m.type==='feat')spHits.push({x,y:y+8*k,r:34*k,k:m.k});// Schilder von Sonderplättchen führen zu den Infos
         if(m.type==='task')Art.badge(cx,x,y,k*1.1,m.t,m.txt);
         else if(m.type==='flag'&&Art.flagMark)Art.flagMark(cx,x-20*k,y-18*k,k*1.1,m.t);
         else if(m.type==='heart'&&Art.heartMark)Art.heartMark(cx,x+22*k,y-14*k,k*1.1);
@@ -71,9 +81,9 @@
     if(ptr.has(e.pointerId))ptr.set(e.pointerId,[e.clientX,e.clientY]);
     if(pinch&&ptr.size===2){const[a,b]=[...ptr.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);zoomAt(pinch.mx,pinch.my,pinch.z*d/pinch.d,pinch);const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;cam.x+=mx-pinch.mx;cam.y+=my-pinch.my;return}
     if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>7)drag.moved=true;if(drag.moved){cam.x=drag.cx+dx;cam.y=drag.cy+dy}}
-    else if(e.pointerType==='mouse'&&HB.G){const h=s2h(e.clientX,e.clientY);HB.hover=HB.slots.has(key(h[0],h[1]))?h:null;cv.style.cursor=HB.hover?'pointer':'grab'}});
+    else if(e.pointerType==='mouse'&&HB.G){const h=s2h(e.clientX,e.clientY);HB.hover=HB.slots.has(key(h[0],h[1]))?h:null;cv.style.cursor=HB.hover||spAt(e.clientX,e.clientY)?'pointer':'grab'}});
   const endPtr=e=>{const was=drag;ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;
-    if(was&&!was.moved&&ptr.size===0&&e.type==='pointerup'){if(was.btn===2)HB.rotate(1);else HB.tap(s2h(e.clientX,e.clientY),e.pointerType==='mouse')}
+    if(was&&!was.moved&&ptr.size===0&&e.type==='pointerup'){const sh=was.btn!==2&&HB.specInfo&&spAt(e.clientX,e.clientY);if(sh)HB.specInfo(sh.k);else if(was.btn===2)HB.rotate(1);else HB.tap(s2h(e.clientX,e.clientY),e.pointerType==='mouse')}
     drag=null};
   cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
   cv.addEventListener('contextmenu',e=>e.preventDefault());
