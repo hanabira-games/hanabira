@@ -65,7 +65,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Zen Maru Goth
 @keyframes hbspin{0%{transform:scale(.2) rotate(-300deg);opacity:0}70%{transform:scale(1.08) rotate(12deg);opacity:1}100%{transform:scale(1) rotate(0)}}
 #unl{z-index:8}#confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9}
 @media(prefers-reduced-motion:reduce){#unlTiles canvas{animation:none}}
-#start{position:fixed;inset:0;z-index:30;background:linear-gradient(180deg,#f6c9b8 0%,#e9b7d2 45%,#9fb0e6 100%)}#start[hidden]{display:none}#help{z-index:40;padding:0}#help iframe{width:100%;height:100%;border:0;background:var(--bg)}#bGal{border:0;background:none;font-family:inherit;cursor:pointer;position:absolute;left:50%;bottom:max(2.2vh,8px);transform:translateX(-50%);white-space:nowrap;color:#fff;font-weight:700;font-size:15px;text-decoration:none;text-shadow:0 1px 8px rgba(60,20,50,.75);padding:6px 12px;border-radius:999px}#bGal:focus-visible{outline:3px solid #fff}#start iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#start{position:fixed;inset:0;z-index:30;background:linear-gradient(180deg,#f6c9b8 0%,#e9b7d2 45%,#9fb0e6 100%)}#start[hidden]{display:none}#help{z-index:40;padding:0}#help iframe{width:100%;height:100%;border:0;background:var(--bg)}#help.one,#help.one iframe{background:none}#bGal{border:0;background:none;font-family:inherit;cursor:pointer;position:absolute;left:50%;bottom:max(2.2vh,8px);transform:translateX(-50%);white-space:nowrap;color:#fff;font-weight:700;font-size:15px;text-decoration:none;text-shadow:0 1px 8px rgba(60,20,50,.75);padding:6px 12px;border-radius:999px}#bGal:focus-visible{outline:3px solid #fff}#start iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 #bPlay{white-space:nowrap;position:absolute;left:50%;bottom:max(7vh,28px);transform:translateX(-50%);min-height:56px;padding:0 44px;font-size:20px;letter-spacing:.06em;border-radius:999px;box-shadow:0 8px 30px rgba(70,30,60,.35)}
 #bStart{display:block;min-height:34px;font-size:13.5px;padding:0 12px}.lobTop{display:flex;justify-content:space-between;gap:8px;margin:0 0 10px}#bLobSet{display:inline-flex;align-items:center;gap:6px;min-height:34px;font-size:13.5px;padding:0 12px}#bLobSet .i{width:16px;height:16px}
 .ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:light-dark(rgba(243,234,219,.86),rgba(31,27,39,.88));z-index:5;overflow:auto}
@@ -166,6 +166,8 @@ body.v3.snow{background:linear-gradient(180deg,#d9e2ef 0%,#e9eef5 45%,#f4f1ee 10
 .v3 #cur3{display:block;width:100%;height:100%}
 #lbl3{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .lb3{position:fixed;left:0;top:0;pointer-events:none;white-space:nowrap;will-change:transform}
+.sp3{box-sizing:border-box;min-width:28px;height:28px;padding:0 5px;border:2px solid #fff;border-radius:999px;color:#fff;font:700 14px/1 system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(80,40,50,.35);text-shadow:0 1px 2px rgba(0,0,0,.35);cursor:pointer;pointer-events:auto}
+.sp3.spi{font:italic 800 17px/1 Georgia,'Times New Roman',serif}.sp3::before{content:'';position:absolute;inset:-9px}.lb3.sp3{position:fixed}#curI.sp3{position:absolute;top:-6px;left:-8px;z-index:2}#curI[hidden]{display:none}.sp3:focus-visible{outline:3px solid var(--pink,#e2789a);outline-offset:2px}
 .wish3{background:#fbf6ee;color:#3a2f33;border:3px solid;border-radius:999px;font:700 12px/1 "Zen Maru Gothic",sans-serif;padding:4px 7px;box-shadow:0 3px 8px rgba(80,40,50,.25)}
 .flag3{color:#fff;border:2px solid #fff;border-radius:9px;font:700 15px/1 system-ui,sans-serif;padding:3px 6px 4px;box-shadow:0 3px 8px rgba(80,40,50,.35);text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .mpl0{}#mpl{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
@@ -214,7 +216,7 @@ body.v3.snow{background:linear-gradient(180deg,#d9e2ef 0%,#e9eef5 45%,#f4f1ee 10
 <div id="taskCard" hidden><img id="taskIc" alt=""><div><b id="taskH"></b><span id="taskS"></span></div></div>
 <div class="dock" id="dock" hidden>
   <button class="btn ic" id="bRotL" type="button" aria-label="Nach links drehen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5.59 8.30 A7.4 7.4 0 1 0 15.13 5.29"/><path d="M12.23 3.94 L17.25 2.64 L14.46 8.62 Z" fill="currentColor" stroke-width="1"/></svg></button>
-  <div class="cur"><canvas id="curCv" width="184" height="184"></canvas><canvas id="cur3"></canvas><span id="left">noch 40</span><span id="leftT" title="Übrige Auftragsplättchen"></span></div>
+  <div class="cur"><canvas id="curCv" width="184" height="184"></canvas><canvas id="cur3"></canvas><button id="curI" type="button" hidden></button><span id="left">noch 40</span><span id="leftT" title="Übrige Auftragsplättchen"></span></div>
   <button class="btn ic" id="bRotR" type="button" aria-label="Nach rechts drehen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18.41 8.30 A7.4 7.4 0 1 1 8.87 5.29"/><path d="M11.77 3.94 L9.54 8.62 L6.75 2.64 Z" fill="currentColor" stroke-width="1"/></svg></button>
   <div class="acts">
   <button class="btn pri" id="bPlace" type="button" disabled>Setzen</button>
@@ -409,6 +411,15 @@ const NODEINFO={
 const ACH=['pagode','mond','bluete','herz6','m_S','m_R','m_D','m_P','m_W'];
 const DIRECT=['truhe1','truhe2','matsuri','speicher','steg','moench','hirsch','burgstadt','dorftor','gaertnerin','bauernhof','bluetentunnel','huegel','wolke'];
 const DBLF=['hanami','ernte','burg','pilger','boot'];// je Landschaft S,R,D,P,W
+/* Sonderplättchen: Zeichen am Stapel und auf dem Brett; antippen öffnet ihre Seite in plaettchen.html (k = deren Schlüssel).
+   Zeichen mit Wirkung zeigen sie (×2, +2 …), die übrigen ein i. Farbe: Landschaft (Buchstabe) oder Farbwert. */
+const SPEC={hanami:['×2','S'],ernte:['×2','R'],burg:['×2','D'],pilger:['×2','P'],boot:['×2','W'],moench:['+2','P'],gaertnerin:['+1','#8d8a84'],huegel:['+2','#4a4468'],drache:['+2','#4a4468'],matsuri:['+10','#4a4468'],shrine:['+5','#4a4468'],pagode:['+1','S']};
+const SPECN={moench:'Wandermönch',gaertnerin:'Bonsai-Gärtnerin',huegel:'Aussichtshügel',drache:'Glücksdrache',matsuri:'Matsuri-Bühne',shrine:'Schrein',pagode:'Pagode',hanami:'Hanami-Picknick',ernte:'Reisernte-Fest',burg:'Burgturm',pilger:'Pilgerzug',boot:'Fischerboot',
+  hirsch:'Sika-Hirsch',burgstadt:'Burgstadt',bauernhof:'Minka-Hof',steg:'Reisfeld-Steg',dorftor:'Dorftor',bluetentunnel:'Blütentunnel',wolke:'Wolkeninsel',hokora:'Hokora am Pfadende',p2:'Teich im Dorf',p3:'Banner Kirschhain',p4:'Banner Reisfeld',p5:'Banner Dorf'};
+function specOf(t){if(!t)return null;const id=t.id;let k=t.feat;if(id===2000)k='hokora';else if(id===2001)k='p2';else if(id>=2002&&id<=2004)k='p'+(id-1999);
+  if(!k||!SPECN[k])return null;const s=SPEC[k]||['i','#4a4468'],c=s[1][0]==='#'?s[1]:(HBArt.TASKCOL[s[1]]||'#4a4468');return{k,g:s[0],c,name:SPECN[k]}}
+function openSpec(k){if(SPECN[k])showHelp({p:'plaettchen',k},true,true)}
+function specBtn(b,sp){b.className='sp3'+(sp.g==='i'?' spi':'');b.textContent=sp.g;b.style.background=sp.c;b.title=sp.name+': antippen für Infos';b.setAttribute('aria-label','Infos zum Sonderplättchen „'+sp.name+'“')}
 const rewardOf=a=>(NODEINFO[a]&&NODEINFO[a].reward)||a;
 const achFor=id=>ACH.find(a=>rewardOf(a)===id&&a!==id)||(ACH.includes(id)?id:null);
 // Kampagnenkarte nach dem Aufbau des Originalplans: drei Spuren mit Querwegen, die Felder sind Ziele, die Punkte dazwischen die Schritte
@@ -733,6 +744,7 @@ function refresh(){
   $('score').textContent=G.score;$('roundTxt').textContent=G.camp.round;$('left').textContent=G.done?'leer':'noch '+Math.max(0,G.lOrder.length-G.li);{const nt=Math.max(0,G.tOrder.length-G.ti);$('leftT').textContent=G.done?'':'Aufträge '+nt}
   $('taskTxt').textContent=openTasks(G)+'/'+(G.mods.maxOpen||3);
   miniTile($('curCv'),cur,rot);
+  {const sp=specOf(cur),b=$('curI');b.hidden=!sp;if(sp){specBtn(b,sp);b.onclick=()=>openSpec(sp.k)}}
   try{const w=cur&&cur.wish,tc=$('taskCard');tc.hidden=!w;if(w){tc.style.borderColor=HBArt.TASKCOL[w.t];$('taskIc').src=HBArt.iconURL(w.t,76);$('taskH').textContent='Auftrag: '+NAME[w.t]+' · genau '+w.n;
     $('taskS').textContent=(w.t==='P'||w.t==='W'?'Dieser '+(w.t==='P'?'Pfad':'Fluss')+' muss genau ':'Dieses '+NAME[w.t]+'-Gebiet muss genau ')+w.n+' Plättchen groß werden'}}catch(e){$('taskCard').hidden=true}
   $('bDiscard').hidden=canMove||!cur;
@@ -1022,8 +1034,8 @@ $('codeChip').onclick=async()=>{const link=location.origin+location.pathname+'#'
    damit Neuladen, Zurück-Taste und geteilte Links dort landen. Die Adresse davor (z. B. #CODE einer Runde) wird beim Schließen wiederhergestellt. */
 const helpRoute=h=>{const m=/^#(regeln|plaettchen)(?:\/([\w-]+))?$/.exec(h||'');return m?{p:m[1],k:m[2]||''}:null};
 let helpPrev='',helpPushed=false;
-function showHelp(route,push){const h=$('help'),r=route&&route.p?route:{p:'regeln',k:''};
-  if(!h.firstChild){const f=el('iframe');f.title='Spielregeln';f.src=(r.p==='plaettchen'?'plaettchen.html?from=regeln&in=1&v=__BUILD__'+(r.k?'#'+r.k:''):'regeln.html?in=1&v=__BUILD__');h.append(f)}
+function showHelp(route,push,one){const h=$('help'),r=route&&route.p?route:{p:'regeln',k:''};
+  if(!h.firstChild){h.classList.toggle('one',!!one);const f=el('iframe');f.title=r.p==='plaettchen'?'Sonderplättchen':'Spielregeln';f.src=(r.p==='plaettchen'?'plaettchen.html?'+(one?'one=1':'from=regeln')+'&in=1&v=__BUILD__'+(r.k?'#'+r.k:''):'regeln.html?in=1&v=__BUILD__');h.append(f)}
   if(h.hidden&&push!==false){helpPrev=helpRoute(location.hash)?'':location.hash;try{history.pushState(null,'',location.pathname+location.search+'#'+r.p+(r.k?'/'+r.k:''));helpPushed=true}catch(e){}}
   h.hidden=false}
 function hideHelp(){const h=$('help');if(h.hidden)return;h.hidden=true;h.replaceChildren()}
@@ -1070,12 +1082,14 @@ const HB={
   stackLeft:()=>G?Math.max(0,G.lOrder.length-G.li):0,
   check(q,r){const t=curTile();return t?evalPlace(board,t,rot,q,r):{ok:false,marks:[]}},
   preview:(q,r)=>previewText(q,r),
+  specInfo:k=>openSpec(k),specBtn,
   // Schildchen über den Plättchen: offene Aufträge (Fortschritt) und unvollendete Schreine (belegte Nachbarn)
   markers(){if(!G)return[];const k=G.seed+':'+(G.rev||0)+':'+G.placed.length;if(k===mkKey)return mkList;mkKey=k;mkList=[];
     for(const p of board.values()){const w=p.tile.wish,id=p.tile.id;
       if(w&&!G.taskDone.includes(id)&&!G.taskFail.includes(id))mkList.push({type:'task',q:p.q,r:p.r,t:w.t,txt:reg(p.q,p.r,w.t)+'/'+w.n,title:'Auftrag: '+NAME[w.t]});
       if((G.heartOn||[]).includes(id))mkList.push({type:'heart',q:p.q,r:p.r});
       if(p.tile.flag&&p.tile.e.includes(p.tile.flag))mkList.push({type:'flag',q:p.q,r:p.r,t:p.tile.flag});
+      {const sp=specOf(p.tile);if(sp)mkList.push({type:'spec',q:p.q,r:p.r,...sp,w:!!p.tile.wish,fl:!!(p.tile.flag&&p.tile.e.includes(p.tile.flag))})}
       if(['shrine','pagode','teehaus','matsuri'].includes(p.tile.feat)&&!G.blessed.includes(id))mkList.push({type:'feat',q:p.q,r:p.r,ring:DIRS.map(([a,b])=>board.has(key(p.q+a,p.r+b)))})}
     return mkList},
   lastPlaced(){const l=G&&G.placed.length?G.placed[G.placed.length-1]:null;if(!l)return null;const pl=(G.players||{})[l[4]];return{q:l[0],r:l[1],color:pl?PCOL[(+pl.c||0)%PCOL.length]:'#e2789a'}},

@@ -18,7 +18,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<script>// ?one=1: aus dem Spiel heraus nur ein Plättchen zeigen (Antippen des Sonderplättchen-Zeichens); Schließen führt zurück ins Spiel
+if(/[?&]one=1/.test(location.search)&&parent!==window){const d=document.documentElement;d.className='one';try{d.style.colorScheme=getComputedStyle(parent.document.documentElement).colorScheme}catch(e){}}</script>
 <style>
+html.one,html.one body{background:transparent}html.one header,html.one main,html.one footer,html.one .nav>#bPrev,html.one .nav>#bNext{display:none}
 :root{color-scheme:light dark;--bg:light-dark(#f3eadb,#1f1b27);--ink:light-dark(#2f2930,#f3e9ec);--paper:light-dark(#fbf6ee,#2b2634);--line:light-dark(#dccab4,#4a4157);--muted:light-dark(#7d6f74,#b8aab3);--pink:#e2789a;--pinkd:light-dark(#b9506f,#f0a3bb)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Maru Gothic",system-ui,sans-serif}
@@ -129,7 +132,7 @@ const GROUPS=[
   [4,'Banner Reisfeld','RRRRDD','','R','Ein weiteres Banner: Wird das Reisfeld mit dem Banner abgeschlossen, gibt es 1 Punkt für jedes Plättchen des Gebiets.','Zweite Truhe'],
   [5,'Banner Dorf','DDDDSS','','D','Ein weiteres Banner: Wird das Dorf mit dem Banner abgeschlossen, gibt es 1 Punkt für jedes Plättchen des Gebiets.','Zweite Truhe']]]];
 const $=id=>document.getElementById(id),ALL=[],pad=n=>String(n).padStart(2,'0'),img=n=>'img/sonder/'+pad(n)+'.jpg';
-const main=$('main'),QS=new URLSearchParams(location.search),IN=QS.has('in')&&parent!==window;
+const main=$('main'),QS=new URLSearchParams(location.search),IN=QS.has('in')&&parent!==window,ONE=IN&&QS.get('one')==='1';
 // Zurück dorthin, wo man herkam: von den Spielregeln aus zurück zu ihnen, sonst zum Spiel.
 if(QS.get('from')==='regeln'){const a=$('back');a.href='regeln.html'+(IN?'?in=1':'');a.textContent='‹ Zurück zu den Spielregeln';if(IN)a.onclick=e=>{e.preventDefault();location.replace(a.href)}}
 else if(IN)$('back').onclick=e=>{e.preventDefault();parent.postMessage('hb-close',location.origin)};
@@ -172,10 +175,10 @@ $('b3d').onclick=()=>{const t=ALL[cur],f=document.createElement('iframe');f.titl
   f.src='atmos.html?view=1&tile='+(t.feat==='wolke'?'ZZZZZZ':t.e)+'&id='+(40+t.n)+(t.feat?'&feat='+t.feat:'')+(t.flag?'&flag='+t.flag:'')+'&cam=0.6,0.75,36';
   $('dPic').querySelector('img').after(f);$('b3d').hidden=true;$('dHint').textContent='Ziehen dreht, Zwei-Finger-Geste oder Mausrad zoomt.'};
 $('bX').onclick=()=>dlg.close();$('bPrev').onclick=()=>step(-1);$('bNext').onclick=()=>step(1);
-dlg.addEventListener('close',()=>{$('dPic').replaceChildren();history.replaceState(null,'',location.pathname+location.search);route()});
+dlg.addEventListener('close',()=>{$('dPic').replaceChildren();if(ONE){parent.postMessage('hb-close',location.origin);return}history.replaceState(null,'',location.pathname+location.search);route()});
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
-addEventListener('keydown',e=>{if(!dlg.open){if(IN&&e.key==='Escape')parent.postMessage('hb-close',location.origin);return}if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
-{const h=location.hash.slice(1),i=ALL.findIndex(t=>key(t)===h);if(h&&i>=0&&isOpen(ALL[i]))show(i);else{if(h)history.replaceState(null,'',location.pathname+location.search);route()}}
+addEventListener('keydown',e=>{if(ONE&&!dlg.open&&e.key==='Escape'){parent.postMessage('hb-close',location.origin);return}if(!dlg.open){if(IN&&e.key==='Escape')parent.postMessage('hb-close',location.origin);return}if(ONE)return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
+{const h=location.hash.slice(1),i=ALL.findIndex(t=>key(t)===h);if(h&&i>=0&&(isOpen(ALL[i])||ONE))show(i);else{if(h)history.replaceState(null,'',location.pathname+location.search);route()}}
 </script>
 </body>
 </html>
