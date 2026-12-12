@@ -611,7 +611,8 @@ function evalPlace(m,tile,rot,q,r){
 }
 function anyMove(m,tile){for(const[,[q,r]]of slotsOf(m))for(let o=0;o<6;o++)if(evalPlace(m,tile,o,q,r).ok)return true;return false}
 const openTasks=S=>S.placed.filter(a=>isTaskId(a[2])&&!S.taskDone.includes(a[2])&&!S.taskFail.includes(a[2])).length;
-function curId(S){if(!S||S.done)return null;if(S.store!=null&&S.useStore)return S.store;const mo=(S.mods&&S.mods.maxOpen)||3,op=openTasks(S),tl=S.ti<S.tOrder.length;
+function curId(S){if(!S||S.done)return null;if(S.store!=null&&S.useStore)return S.store;if(S.lPri&&S.li<S.lOrder.length)return S.lOrder[S.li];// aus dem Speicher zurückgelegt: kommt sofort dran, auch vor einem Auftrag
+  const mo=(S.mods&&S.mods.maxOpen)||3,op=openTasks(S),tl=S.ti<S.tOrder.length;
   if(S.li<S.lOrder.length){if(op<mo&&tl)return S.tOrder[S.ti];return S.lOrder[S.li]}
   if(S.cont&&op<mo&&tl)return S.tOrder[S.ti];return S.store!=null?S.store:null}
 // Rote Herzen: nach dem Legen eines normalen Landschaftsplättchens (kein Auftrag, kein Banner, kein Sonderplättchen) darf ein Herz darauf
@@ -639,7 +640,7 @@ function sheetOf(S){
   return{task,nTask,flag,flagMax,nFlags,long,bonus:bon,big,total:sum(task)+sum(flag)+sum(long)+sum(bon)}}
 function applyPlace(S,mv){
   const N=JSON.parse(JSON.stringify(S)),cid=curId(S);if(cid==null)return null;
-  const tile=getTile(cid),task=isTaskId(cid),fromStore=S.store!=null&&cid===S.store,adv=()=>{if(fromStore){N.store=null;N.useStore=false}else if(task)N.ti++;else N.li++};
+  const tile=getTile(cid),task=isTaskId(cid),fromStore=S.store!=null&&cid===S.store,adv=()=>{N.lPri=false;if(fromStore){N.store=null;N.useStore=false}else if(task)N.ti++;else N.li++};
   const m0=makeBoard(S.placed);let txt='',changed=false;
   if(mv.k==='skip'){if(anyMove(m0,tile))return null;adv();txt='legt ein unpassendes Plättchen ab'}
   else{
@@ -689,8 +690,8 @@ function applyAction0(S,mv){
   if(mv.k==='heart'){if(S.done||mv.n!==S.n||!canHeart(S))return null;const N=JSON.parse(JSON.stringify(S)),id=S.placed[S.placed.length-1][2];N.heartOn=[...(S.heartOn||[]),id];N.n=S.n+1;
     N.score=sheetOf(N).total;N.log=[...(S.log||[]),{u:mv.u,nm:mv.nm,id:(S.rev||0)+1,t:'legt ein rotes Herz auf das Plättchen'}].slice(-8);return N}
   if(mv.k==='keep'||mv.k==='usestore'){if(S.done||mv.n!==S.n)return null;const N=JSON.parse(JSON.stringify(S));let t;
-    if(mv.k==='keep'){if(!canKeep(S))return null;N.store=curId(S);N.li++;t='legt ein Plättchen in den Speicher'}
-    else{if(S.store==null)return null;N.lOrder.splice(S.li,0,S.store);N.store=null;N.useStore=false;t='legt das Plättchen aus dem Speicher zurück auf den Stapel'}// kein Tausch: das gespeicherte Plättchen kommt oben auf den Stapel, der Speicher ist leer
+    if(mv.k==='keep'){if(!canKeep(S))return null;N.store=curId(S);N.li++;N.lPri=false;t='legt ein Plättchen in den Speicher'}
+    else{if(S.store==null)return null;N.lOrder.splice(S.li,0,S.store);N.store=null;N.useStore=false;N.lPri=true;t='legt das Plättchen aus dem Speicher zurück auf den Stapel'}// kein Tausch: das gespeicherte Plättchen kommt oben auf den Stapel, der Speicher ist leer
     N.n=S.n+1;N.log=[...(S.log||[]),{u:mv.u,nm:mv.nm,id:(S.rev||0)+1,t}].slice(-8);return N}
   if(mv.k==='next'){if(!S.done||mv.round!==S.camp.round)return null;const c=JSON.parse(JSON.stringify(S.camp));c.round+=1;return newRound(S.code,c,S.players,S.host,S.rev)}
   return null;
@@ -716,7 +717,7 @@ function clean(d,deep){ // geteilte und geladene Daten sind nicht vertrauenswür
   for(const b of MODB)mods[b]=!!dm[b];mods.lin=!!dm.lin;mods.cross=dm.cross===2?2:!!dm.cross;mods.mono=!!dm.mono;mods.few=!!dm.few;mods.flag1=!!dm.flag1;mods.bend=!!dm.bend;mods.dbl=arr(dm.dbl).filter(t=>TT.includes(t));
   const players={};if(d.players&&typeof d.players==='object')for(const[k,v]of Object.entries(d.players).slice(0,16))players[str(k)]={name:str(v&&v.name,16)||'Gast',c:num(v&&v.c)};
   const bonus=nmap(d.bonus,['shrine','pagode','teehaus']),marks={};if(d.marks&&typeof d.marks==='object')for(const[k,v]of Object.entries(d.marks))marks[num(k)]=Math.min(7,Math.max(4,num(v)));
-  return{v:4,code:str(d.code,5),host:str(d.host),turn:str(d.turn),seed:num(d.seed),n:num(d.n),lOrder:arr(d.lOrder).slice(0,80).map(num),li:num(d.li),tOrder:arr(d.tOrder).slice(0,40).map(num),ti:num(d.ti),marks,cont:!!d.cont,store:d.store==null?null:num(d.store),prev:!deep&&d.prev?clean(d.prev,1):null,prevBy:str(d.prevBy),useStore:!!d.useStore,dbl:arr(d.dbl).map(num),heartOn:arr(d.heartOn).slice(0,8).map(num),
+  return{v:4,code:str(d.code,5),host:str(d.host),turn:str(d.turn),seed:num(d.seed),n:num(d.n),lOrder:arr(d.lOrder).slice(0,80).map(num),li:num(d.li),tOrder:arr(d.tOrder).slice(0,40).map(num),ti:num(d.ti),marks,cont:!!d.cont,store:d.store==null?null:num(d.store),prev:!deep&&d.prev?clean(d.prev,1):null,prevBy:str(d.prevBy),useStore:!!d.useStore,lPri:!!d.lPri,dbl:arr(d.dbl).map(num),heartOn:arr(d.heartOn).slice(0,8).map(num),
     score:num(d.score),bonus:{shrine:bonus.shrine||0,pagode:bonus.pagode||0,teehaus:bonus.teehaus||0},
     placed:d.placed.filter(a=>Array.isArray(a)).map(a=>[num(a[0]),num(a[1]),num(a[2]),((num(a[3])%6)+6)%6,str(a[4])]),
     taskDone:arr(d.taskDone).map(num),taskFail:arr(d.taskFail).map(num),blessed:arr(d.blessed).map(num),
