@@ -121,7 +121,7 @@ details .btn{margin-top:8px}
 @media(max-width:700px){.cgrid{grid-template-columns:minmax(0,1fr)}}
 .mapbox{border-radius:20px;background:linear-gradient(180deg,#f7dfe7,#f3ecdc 55%,#e6efd6);padding:6px;color:#3a2f33}
 .map{width:100%;height:auto;display:block}
-.map .dt{fill:#fffaf4;stroke:#c9b8a3;stroke-width:2}.map .dt.on{fill:#d9577e;stroke:#b9506f}.map .dt.nx{stroke:#d9577e;stroke-width:3.5}
+.map .dt path{fill:#fffaf4;stroke:#c9b8a3;stroke-width:1.3;stroke-linejoin:round}.map .dt circle{fill:#e6d8c6}.map .dt.on path{fill:#d9577e;stroke:#b9506f}.map .dt.on circle{fill:#f7d27a}.map .dt.nx path{stroke:#d9577e;stroke-width:2.4}
 .map .hz.on{fill:#c8423a}.map text.hz{fill:#d3bfc3}.map text.hz.on{fill:#c8423a}
 .mapbox.mini{max-width:330px;margin:6px auto 12px}
 .map .pon{fill:none;stroke:#d9577e;stroke-width:5;stroke-linecap:round;stroke-dasharray:0 11}
@@ -440,9 +440,11 @@ function migrateProg(c){const o=c.prog||{};if(!Object.keys(OLDSEGS).some(k=>o[k]
   for(const[k,[,t,n]]of Object.entries(OLDSEGS)){const v=+o[k]||0;if(v>=n)reached.add(t);else back+=v}
   for(const sg of SEGS)if(sg.id.length>1&&reached.has(sg.t)&&!SEGS.some(x=>x.t===sg.t&&np[x.id]>=x.n))np[sg.id]=sg.n;
   c.prog=np;c.petals=(+c.petals||0)+back}
-const RANKS=[[0,'Wanderin',1],[60,'Teepflückerin',2],[80,'Reisbauer',3],[100,'Fischerin',3],[115,'Laternenträger',4],[130,'Gärtnerin',5],[145,'Töpfer',6],[160,'Kalligraphin',7],[175,'Teemeister',8],[190,'Mönch',9],[205,'Hofdichterin',10],[220,'Samurai',11],[240,'Daimyō',12],[260,'Hofdame',13],[285,'Shōgun',14],[320,'Kaiserin',15]];
+// Rangleiter (Kurve wie im Original: bis 99 ein Blatt, ab 100 zwei, dann alle 20 Punkte eins mehr bis 15 ab 350; eigene Namen)
+const RANKS=[[0,'Wanderin',1],[100,'Reisträger',2],[110,'Fischerin',3],[120,'Laternenträger',3],[130,'Teepflückerin',4],[140,'Reisbauer',4],[150,'Töpferin',5],[160,'Holzfäller',5],[170,'Weberin',6],[180,'Fährmann',6],[190,'Gärtnerin',7],[200,'Schmied',7],[210,'Kalligraphin',8],[220,'Zimmermann',8],[230,'Teemeisterin',9],[240,'Mönch',9],[250,'Händlerin',10],[260,'Dorfältester',10],[270,'Hofdichterin',11],[280,'Rōnin',11],[290,'Schreinpriesterin',12],[300,'Samurai',12],[310,'Hofdame',13],[320,'Daimyō',13],[330,'Fürstin',14],[340,'Shōgun',14],[350,'Kammerherr',15],[375,'Prinz',15],[400,'Kaiserin',15]];
 const rankIdx=s=>{let i=0;RANKS.forEach(([a],j)=>{if(s>=a)i=j});return i};
 const rankName=s=>RANKS[rankIdx(s)][1];
+const petN=n=>n+(n===1?' Blütenblatt':' Blütenblätter');
 const COLS=['S','R','D','P','W'];
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fmtDate=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?(+m[3])+'.'+(+m[2])+'.'+m[1]:'–'};
@@ -649,7 +651,7 @@ function spendPetals(S,mv){const c=S.camp,seg=SEGS.find(s=>s.id===mv.seg);if(!S.
     else if(t==='truhe2'){nc.unlocked.push({id:t,...d});nc.ach.push({id:'bluete',...d});msgs.push('die Zweite Truhe')}
     else if(DIRECT.includes(t)){nc.unlocked.push({id:t,...d});msgs.push('„'+NODEINFO[t].name+'“')}
     else if(ACH.includes(t)){nc.ach.push({id:t,...d});msgs.push('den Erfolg „'+NODEINFO[t].name+'“')}}
-  N.log=[...N.log,{u:mv.u,nm:mv.nm,id:(S.rev||0)+1,t:'setzt '+k+' Blütenblätter'+(msgs.length?' und erreicht '+msgs.join(' und '):'')}].slice(-8);return N}
+  N.log=[...N.log,{u:mv.u,nm:mv.nm,id:(S.rev||0)+1,t:'setzt '+petN(k)+(msgs.length?' und erreicht '+msgs.join(' und '):'')}].slice(-8);return N}
 const snap=S=>{const c=JSON.parse(JSON.stringify(S));delete c.prev;delete c.prevBy;return c};
 function applyAction(S,mv){const N=applyAction0(S,mv);if(!N)return null;
   if(['place','skip','keep','usestore','heart'].includes(mv.k)){N.prev=snap(S);N.prevBy=mv.u}else if(mv.k!=='undo'){N.prev=null;N.prevBy=''}
@@ -775,7 +777,7 @@ function drawPlayers(){const pl=$('players');pl.textContent='';const ps=Object.e
 const UNLS=['truhe1','truhe2','speicher','matsuri','steg','moench','hirsch','dorftor','gaertnerin','burgstadt','bauernhof','bluetentunnel','huegel','wolke','pagode','mond','drache','paket4',...DBLF];
 const achOpen=(c,id)=>c.ach.some(x=>x.id===id)&&!hasU(c,rewardOf(id));
 function progressEl(c){const d=el('div'),fr=frontier(c),left=SEGS.reduce((a,s)=>a+s.n-(c.prog[s.id]||0),0);
-  d.append(el('p','small',c.petals>0?'Ihr habt '+c.petals+' Blütenblätter zu setzen.':left?'Gesamt '+c.total+' Punkte · '+c.unlocked.length+' von '+UNLS.length+' Zusätzen freigeschaltet'+(c.ach.some(a=>achOpen(c,a.id))?' · offene Erfolge: '+c.ach.filter(a=>achOpen(c,a.id)).map(a=>NODEINFO[a.id].name).join(', '):''):'Der ganze Weg ist gegangen. Alle Zusätze sind freigeschaltet.'));
+  d.append(el('p','small',c.petals>0?'Ihr habt '+petN(c.petals)+' zu setzen.':left?'Gesamt '+c.total+' Punkte · '+c.unlocked.length+' von '+UNLS.length+' Zusätzen freigeschaltet'+(c.ach.some(a=>achOpen(c,a.id))?' · offene Erfolge: '+c.ach.filter(a=>achOpen(c,a.id)).map(a=>NODEINFO[a.id].name).join(', '):''):'Der ganze Weg ist gegangen. Alle Zusätze sind freigeschaltet.'));
   if(c.petals>0&&!fr.length)d.lastChild.textContent='Gesamt '+c.total+' Punkte. Der Weg ist zu Ende gegangen.';return d}
 const iconCache={};
 function iconURL(t){if(!iconCache[t]){const c=document.createElement('canvas');c.width=c.height=72;const g=c.getContext('2d');g.translate(36,38);drawTile(g,{id:'icon'+t,e:[t,t,t,t,t,t]},0,28);iconCache[t]=c.toDataURL()}return iconCache[t]}
@@ -793,7 +795,7 @@ function sheetEl(sh,score){const d=el('div','sheet');
   const b=sh.bonus||{},items=[['Rote Herzen',b.herz],['Glücksdrache',b.drache],['Matsuri-Bühne',b.matsuri],['Wandermönch',b.moench],['Bonsai-Gärtnerin',b.gaertnerin],['Aussichtshügel',b.huegel],['Doppelte Aufträge',b.doppelt],['Schreine',b.shrine],['Pagoden',b.pagode],['Teehäuser',b.teehaus]].filter(x=>x[1]);
   if(items.length){const bon=el('div','bon');items.forEach(([a,x])=>{const s=el('span');s.append(el('span','',a),el('b','',String(x)));bon.append(s)});d.append(bon)}
   const tot=el('div','total');tot.append(el('span','','Ergebnis der Runde'),el('b','',String(score)));
-  const ri=rankIdx(score);d.append(tot,el('p','rank','Rang: '+RANKS[ri][1]+' · '+RANKS[ri][2]+' Blütenblätter'));return d}
+  const ri=rankIdx(score);d.append(tot,el('p','rank','Rang: '+RANKS[ri][1]+' · '+petN(RANKS[ri][2])));return d}
 const NR=id=>id==='start'?26:36;
 // Schrittpunkte liegen nur im freien Stück zwischen den Feldern, gleichmäßig verteilt (die Felder selbst sind keine Schritte)
 function segPts(s){const a=NODES[s.f],b=NODES[s.t],side=(s.id.charCodeAt(0)%2?1:-1),mx=(a.x+b.x)/2,my=(a.y+b.y)/2,dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1,
@@ -804,8 +806,9 @@ function mapSvg(c){
   const esc=x=>String(x).replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';');
   const hex=(x,y,r)=>[0,1,2,3,4,5].map(k=>{const a=(30+60*k)*Math.PI/180;return(x+Math.cos(a)*r).toFixed(1)+','+(y+Math.sin(a)*r).toFixed(1)}).join(' ');
   const fr=new Set(frontier(c).map(s=>s.id));let dots='',nodes='';
-  for(const s of SEGS){const pr=c.prog[s.id]||0;segPts(s).forEach(([x,y],i)=>{const on=i<pr,next=!on&&i===pr&&fr.has(s.id)&&c.petals>0,heart=s.h.includes(i+1);
-    dots+=heart?'<text class="hz'+(on?' on':'')+'" x="'+x.toFixed(1)+'" y="'+(y+5).toFixed(1)+'">♥</text>':'<circle class="dt'+(on?' on':next?' nx':'')+'" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="5.5"/>'})}
+  const PET='M0,0L-0.7,-1.0Q-3.5,-6.0 0.0,-5.1Q3.5,-6.0 0.7,-1.0ZM0,0L0.7,-0.9Q4.6,-5.1 4.9,-1.6Q6.8,1.4 1.2,0.3ZM0,0L1.1,0.4Q6.3,2.8 3.0,4.2Q0.7,6.9 0.0,1.2ZM0,0L-0.0,1.2Q-0.7,6.9 -3.0,4.2Q-6.3,2.8 -1.1,0.4ZM0,0L-1.2,0.3Q-6.8,1.4 -4.9,-1.6Q-4.6,-5.1 -0.7,-0.9Z';
+  for(const s of SEGS){const pr=c.prog[s.id]||0,ps=segPts(s);ps.forEach(([x,y],i)=>{const on=i<pr,next=!on&&i===pr&&fr.has(s.id)&&c.petals>0,heart=s.h.includes(i+1);
+    dots+=heart?'<text class="hz'+(on?' on':'')+'" x="'+x.toFixed(1)+'" y="'+(y+5).toFixed(1)+'">♥</text>':'<g class="dt'+(on?' on':next?' nx':'')+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+')"><path d="'+PET+'"/><circle r="1.4"/></g>'})}
   for(const[id,p]of Object.entries(NODES)){const u=NODEINFO[id],got=c.unlocked.find(x=>x.id===rewardOf(id)),op=ACH.includes(id)&&achOpen(c,id),st=id==='start';
     const cls=st||got?'nc':op?'np':'nl',name=st?'Start':u.name,w=name.replace(/-/g,'- ').split(' '),l1=w.length>1?w[0]:name,l2=w.length>1?w.slice(1).join(' '):'',fs=x=>x.length>9?' style="font-size:'+(x.length>10?9.5:11)+'px"':'',r=NR(id);
     const sub=st?fmtDate(c.started):got?'Runde '+got.round:op?'Erfolg offen':'',ty=p.y-(l2?7:2)-(sub?4:0);
@@ -817,7 +820,7 @@ function mapSvg(c){
       (bl?'<circle class="'+(bd?'ok':'ak')+'" cx="'+(p.x-r*.78)+'" cy="'+(p.y-r*.62)+'" r="9"/><text class="okt" x="'+(p.x-r*.78)+'" y="'+(p.y-r*.62+4)+'">'+(bd?'✓':'★')+'</text>':'')+'</g>'}
   return'<svg class="map" viewBox="0 0 360 1350" role="img" aria-label="Weg der Zusätze">'+dots+nodes+'</svg>'}
 function spendButtons(){const c=G.camp,box=$('spend');box.textContent='';const fr=c.petals>0?frontier(c):[];box.hidden=!fr.length;if(!fr.length)return;
-  box.append(el('h3','','Ihr habt '+c.petals+' Blütenblätter. Wohin führt euer Weg?'));
+  box.append(el('h3','','Ihr habt '+petN(c.petals)+'. Wohin führt euer Weg?'));
   const os=el('div','opts');fr.forEach(s=>{const free=s.n-(c.prog[s.id]||0),k=Math.min(free,c.petals),u=NODEINFO[s.t],b=el('button','opt');b.type='button';
     b.append(el('b','','Richtung '+u.name),el('span','',k+' von '+free+' Punkten auf diesem Abschnitt'+(k===free?(u.ach?' · öffnet den Erfolg: '+u.ach+' Belohnung: '+u.desc:' · ihr erhaltet: '+u.desc):'')));b.onclick=()=>act({k:'spend',seg:s.id});os.append(b)});
   box.append(os)}
@@ -836,7 +839,7 @@ function renderCamp(){const c=G.camp;$('cRound').textContent=c.round;$('cTotal')
   const n=$('cNext');n.textContent='';n.append(progressEl(c));
   $('cMap').innerHTML=mapSvg(c);
   const rk=$('cRanks');rk.textContent='';const cnt=RANKS.map(()=>0);c.history.forEach(h=>cnt[rankIdx(h.score)]++);
-  for(let i=RANKS.length-1;i>=0;i--){const l=li(RANKS[i][0]+'+ '+RANKS[i][1]+' · '+RANKS[i][2]+' ✿',cnt[i]?'Runde '+c.history.filter(h=>rankIdx(h.score)===i).map(h=>h.round).join(', '):'');if(cnt[i])l.className='hit';rk.append(l)}
+  for(let i=RANKS.length-1;i>=0;i--){const l=li((i?RANKS[i][0]+'+':'0–'+(RANKS[1][0]-1))+' '+RANKS[i][1]+' · '+RANKS[i][2]+' ✿',cnt[i]?'Runde '+c.history.filter(h=>rankIdx(h.score)===i).map(h=>h.round).join(', '):'');if(cnt[i])l.className='hit';rk.append(l)}
   const ul=$('cUnlList');ul.textContent='';
   UNLS.forEach(id=>{const u=NODEINFO[id],g=c.unlocked.find(x=>x.id===id),ak=achFor(id),o=ak&&c.ach.find(x=>x.id===ak);
     const l=li((g?'✓ ':o?'★ ':'○ ')+u.name,g?'Runde '+g.round+' · '+fmtDate(g.date):o?'Erfolg offen seit Runde '+o.round:'gesperrt');
