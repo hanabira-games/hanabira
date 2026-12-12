@@ -46,7 +46,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Zen Maru Goth
 #leftT{position:absolute;top:-6px;right:-10px;bottom:auto;left:auto;transform:none;background:var(--paper);border:1px solid var(--line);color:var(--ink,#3a2f33);font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 7px;white-space:nowrap;box-shadow:0 2px 6px rgba(80,40,50,.12)}#leftT:empty{display:none}
 .acts{display:contents}.menu{display:contents}#bMenu{display:none}.ml{display:none}
 /* Handy: Stapel groß in der Mitte über dem Spielfeld, Drehknöpfe daneben; nur Setzen, Laterne und Zurück auf einer Karte darunter. Oben ein Menü für Mitspieler, Einstellungen, Hilfe, Lobby */
-@media(max-width:600px){.dock{flex-wrap:wrap;justify-content:center;row-gap:10px;width:calc(100vw - 16px);box-sizing:border-box;background:none;border:none;box-shadow:none;padding:0}
+.dock.done>#bRotL,.dock.done>#bRotR,.dock.done>.cur{display:none}
+/* Handy: die Leiste selbst ist durchsichtig, nur ihre Knöpfe und Karten nehmen Berührungen an; der Rest geht ans Spielbrett */
+@media(max-width:600px){.dock{pointer-events:none}.dock>*{pointer-events:auto}.dock{flex-wrap:wrap;justify-content:center;row-gap:10px;width:calc(100vw - 16px);box-sizing:border-box;background:none;border:none;box-shadow:none;padding:0}
   .dock .acts{display:flex;flex-basis:100%;justify-content:center;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:8px 10px;box-shadow:0 8px 28px rgba(80,40,50,.18)}
   #bRotL,#bRotR{width:54px;height:54px;font-size:24px;border-radius:50%;box-shadow:0 4px 14px rgba(80,40,50,.2)}.dock>.cur,.dock>.cur canvas{width:112px!important;height:112px!important}#bRotL{margin-right:14px}#bRotR{margin-left:14px}#bPlace{min-width:120px}
   #bMenu{display:inline-flex;flex:none;align-items:center;justify-content:center;width:36px;min-width:36px;aspect-ratio:1;height:36px;min-height:36px;padding:0;font-size:19px;line-height:1;border-radius:50%;box-shadow:0 2px 8px rgba(80,40,50,.1)}.menu{display:none;position:absolute;top:calc(100% - 2px);right:8px;flex-direction:column;align-items:stretch;gap:6px;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:8px;box-shadow:0 8px 28px rgba(80,40,50,.2);min-width:200px}
@@ -792,7 +794,8 @@ function refresh(){
     const sp=specOf(lies),own=sp&&(lies.wish||(lies.flag&&lies.e.includes(lies.flag))),ki=$('kuraI');ki.hidden=!sp||!!own;if(sp&&!own){specBtn(ki,sp);ki.removeAttribute('title');ki.setAttribute('aria-hidden','true')}// höchstens ein Zeichen pro Plättchen
     const can=st==null?canKeep(G):true;bk.disabled=!can||!isMyTurn();
     bk.title='Kura-Speicher: '+(st==null?'aktuelles Plättchen hier ablegen':'Plättchen zurück oben auf den Stapel legen');bk.setAttribute('aria-label',bk.title)}
-  $('bEndOpen').hidden=!G.done;
+  $('bEndOpen').hidden=!G.done;$('dock').classList.toggle('done',!!G.done);// nach Rundenende: Stapel und Drehpfeile weg, damit sie nichts verdecken und keine Berührung abfangen
+  
   if(!isMyTurn())$('bDiscard').hidden=true
   {const tk=G.seed+':'+G.n+':'+G.turn;if(mode==='online'&&tk!==turnKey&&!G.done){if(turnKey&&G.turn===uid)toast('Du bist am Zug.');else if(G.turn!==uid&&!hintShown){hintShown=true;toast(turnName()+' ist am Zug. Tippe ein Feld an und drehe, um einen Vorschlag zu zeigen.')}}turnKey=tk}
   if(sel&&!slots.has(key(sel[0],sel[1])))sel=null;
