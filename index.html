@@ -178,7 +178,7 @@ body.v3.snow{background:linear-gradient(180deg,#d9e2ef 0%,#e9eef5 45%,#f4f1ee 10
 .cpy{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-left:6px;flex:none}.sel{display:flex;align-items:center;gap:8px;font-weight:700}.sel select{flex:1;min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font:inherit;padding:0 8px;min-width:0}.mpn.bub{pointer-events:auto;cursor:pointer}.mpn canvas{width:48px;height:48px;margin:-6px -4px -6px -6px}.mpn.act{color:#fff}
 .mpa{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;border:2px solid #fff;color:#fff;border-radius:999px;padding:5px 10px 5px 8px;font:700 12.5px/1 inherit;display:flex;align-items:center;gap:6px;box-shadow:0 4px 12px rgba(80,40,50,.3);white-space:nowrap;min-height:32px}
 .mpa i{display:flex;width:15px;height:15px;flex:none}.mpa i svg{width:100%;height:100%;display:block}
-.feat3{width:30px;height:30px;filter:drop-shadow(0 2px 3px rgba(80,40,50,.3))}.feat3 svg{display:block;width:100%;height:100%}.flag3{pointer-events:auto;cursor:pointer}.flag3.on{outline:3px solid #fff;outline-offset:1px}
+.feat3{width:30px;height:30px;filter:drop-shadow(0 2px 3px rgba(80,40,50,.3))}.feat3 svg{display:block;width:100%;height:100%}.flag3{pointer-events:auto;cursor:pointer}.flag3.on,.wish3.on{outline:3px solid #fff;outline-offset:1px}
 .lan3{background:linear-gradient(#f0a13a,#d8572f);color:#fff;border:2px solid #fff;border-radius:999px;font:800 12px/1 system-ui,sans-serif;padding:3px 6px;box-shadow:0 3px 8px rgba(80,40,50,.3);text-shadow:0 1px 2px rgba(0,0,0,.3)}.lan3.pop{animation:lanPop .6s ease-out}@keyframes lanPop{0%{scale:1}35%{scale:1.45}100%{scale:1}}
 #bCenter{position:fixed;right:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 124px);background:var(--paper);box-shadow:0 4px 14px rgba(80,40,50,.18);border-radius:50%}
 @media(min-width:900px){#bCenter{bottom:24px;right:16px}}
@@ -1114,7 +1114,7 @@ const settings={view:'3d',petals:true};
 try{Object.assign(settings,JSON.parse(localStorage.getItem('hb_settings')||'{}'))}catch(e){}
 if(!settings.anim2){delete settings.anim;settings.anim2=1}// Animation ist jetzt ein Haken unter 3D und standardmäßig an (früher eigene Ansicht, meist aus)
 let mkKey='',mkList=[],hiA=null,hiRev=0,hiK='',hiL=null;
-function hiArea(){if(!G||!hiA)return null;const p0=board.get(key(hiA.q,hiA.r));if(!p0||p0.tile.flag!==hiA.t){hiA=null;hiRev++;return null}const k=G.seed+':'+G.placed.length+':'+hiRev;if(k===hiK)return hiL;hiK=k;
+function hiArea(){if(!G||!hiA)return null;const p0=board.get(key(hiA.q,hiA.r));if(!p0||!p0.tile.e.includes(hiA.t)){hiA=null;hiRev++;return null}const k=G.seed+':'+G.placed.length+':'+hiRev;if(k===hiK)return hiL;hiK=k;
   const t=hiA.t,k0=nodeOf(p0,t),seen=new Set([k0]),st=[[p0,k0]],edges=[];
   while(st.length){const[p,kk]=st.pop();for(let j=0;j<6;j++){if(edgeOf(p,j)!==t||nodeOf(p,t,j)!==kk)continue;const nb=board.get(key(p.q+DIRS[j][0],p.r+DIRS[j][1]));edges.push({q:p.q,r:p.r,i:j,open:!nb});
     if(nb&&edgeOf(nb,j+3)===t){const k2=nodeOf(nb,t,j+3);if(!seen.has(k2)){seen.add(k2);st.push([nb,k2])}}}}
@@ -1149,8 +1149,11 @@ const HB={
       else if(sp)mkList.push({type:'spec',q:p.q,r:p.r,...sp})}
     return mkList},
   // Banner antippen: Umriss des ganzen Gebiets (alle Kanten dieser Landschaft im Gebiet, offene hell) ein- und ausblenden
-  get area(){return hiArea()},flagTap(q,r){const p=board.get(key(q,r));if(!p||!p.tile.flag)return;const t=p.tile.flag;if(hiA&&hiA.q===q&&hiA.r===r){hiA=null;hiRev++;return}
-    hiA={q,r,t};hiRev++;const a=hiArea();if(a){const n=new Set(a.edges.map(e=>e.q+','+e.r)).size,o=a.edges.filter(e=>e.open).length;toast('Banner-Gebiet '+NAME[t]+': '+n+' Plättchen · '+(o?o+(o===1?' offene Kante':' offene Kanten'):'geschlossen'))}},
+  get area(){return hiArea()},flagTap(q,r){const p=board.get(key(q,r));if(p&&p.tile.flag)HB.areaTap(q,r,p.tile.flag)},
+  // Banner oder offenen Auftrag antippen: Gebietsrand ein-/ausblenden (Bannerfarbe am Rand = dort noch offen)
+  areaTap(q,r,t){const p=board.get(key(q,r));if(!p||!p.tile.e.includes(t))return;if(hiA&&hiA.q===q&&hiA.r===r){hiA=null;hiRev++;return}
+    hiA={q,r,t};hiRev++;const a=hiArea();if(!a)return;const n=new Set(a.edges.map(e=>e.q+','+e.r)).size,o=a.edges.filter(e=>e.open).length,os=o?o+(o===1?' offene Kante':' offene Kanten'):'geschlossen',w=p.tile.wish;
+    toast(w&&w.t===t?'Auftrag '+NAME[t]+': '+n+' von genau '+w.n+' Plättchen · '+os:'Banner-Gebiet '+NAME[t]+': '+n+' Plättchen · '+os)},
   get areaRev(){return hiRev},
   lastPlaced(){const l=G&&G.placed.length?G.placed[G.placed.length-1]:null;if(!l)return null;const pl=(G.players||{})[l[4]];return{q:l[0],r:l[1],color:pl?PCOL[(+pl.c||0)%PCOL.length]:'#e2789a'}},
   // Feld angetippt: erst auswählen, beim zweiten Tippen (oder direkt mit der Maus) setzen
