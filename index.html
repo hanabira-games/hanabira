@@ -121,7 +121,7 @@ details .btn{margin-top:8px}
 @media(max-width:700px){.cgrid{grid-template-columns:minmax(0,1fr)}}
 .mapbox{border-radius:20px;background:linear-gradient(180deg,#f7dfe7,#f3ecdc 55%,#e6efd6);padding:6px;color:#3a2f33}
 .map{width:100%;height:auto;display:block}
-.map .dt{fill:#fffaf4;stroke:#c9b8a3;stroke-width:1.6;stroke-linejoin:round}.map .dt.on{fill:#d9577e;stroke:#b9506f}.map .dt.nx{stroke:#d9577e;stroke-width:3.5}
+.map .dt path{fill:#fffaf4;stroke:#c9b8a3;stroke-width:1.3;stroke-linejoin:round}.map .dt circle{fill:#e6d8c6}.map .dt.on path{fill:#d9577e;stroke:#b9506f}.map .dt.on circle{fill:#f7d27a}.map .dt.nx path{stroke:#d9577e;stroke-width:2.4}
 .map .hz.on{fill:#c8423a}.map text.hz{fill:#d3bfc3}.map text.hz.on{fill:#c8423a}
 .mapbox.mini{max-width:330px;margin:6px auto 12px}
 .map .pon{fill:none;stroke:#d9577e;stroke-width:5;stroke-linecap:round;stroke-dasharray:0 11}
@@ -792,9 +792,9 @@ function mapSvg(c){
   const esc=x=>String(x).replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';');
   const hex=(x,y,r)=>[0,1,2,3,4,5].map(k=>{const a=(30+60*k)*Math.PI/180;return(x+Math.cos(a)*r).toFixed(1)+','+(y+Math.sin(a)*r).toFixed(1)}).join(' ');
   const fr=new Set(frontier(c).map(s=>s.id));let dots='',nodes='';
-  const PET='M0,5.8C-4.8,4.2 -6.4,-1.6 -3.3,-6.2L0,-3.8L3.3,-6.2C6.4,-1.6 4.8,4.2 0,5.8Z';
-  for(const s of SEGS){const pr=c.prog[s.id]||0,ps=segPts(s);ps.forEach(([x,y],i)=>{const q=ps[i+1]||[2*x-ps[i-1][0],2*y-ps[i-1][1]],ang=Math.atan2(q[1]-y,q[0]-x)*180/Math.PI+90;const on=i<pr,next=!on&&i===pr&&fr.has(s.id)&&c.petals>0,heart=s.h.includes(i+1);
-    dots+=heart?'<text class="hz'+(on?' on':'')+'" x="'+x.toFixed(1)+'" y="'+(y+5).toFixed(1)+'">♥</text>':'<path class="dt'+(on?' on':next?' nx':'')+'" d="'+PET+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+ang.toFixed(0)+')"/>'})}
+  const PET='M0,0L-0.7,-1.0Q-3.5,-6.0 0.0,-5.1Q3.5,-6.0 0.7,-1.0ZM0,0L0.7,-0.9Q4.6,-5.1 4.9,-1.6Q6.8,1.4 1.2,0.3ZM0,0L1.1,0.4Q6.3,2.8 3.0,4.2Q0.7,6.9 0.0,1.2ZM0,0L-0.0,1.2Q-0.7,6.9 -3.0,4.2Q-6.3,2.8 -1.1,0.4ZM0,0L-1.2,0.3Q-6.8,1.4 -4.9,-1.6Q-4.6,-5.1 -0.7,-0.9Z';
+  for(const s of SEGS){const pr=c.prog[s.id]||0,ps=segPts(s);ps.forEach(([x,y],i)=>{const on=i<pr,next=!on&&i===pr&&fr.has(s.id)&&c.petals>0,heart=s.h.includes(i+1);
+    dots+=heart?'<text class="hz'+(on?' on':'')+'" x="'+x.toFixed(1)+'" y="'+(y+5).toFixed(1)+'">♥</text>':'<g class="dt'+(on?' on':next?' nx':'')+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+')"><path d="'+PET+'"/><circle r="1.4"/></g>'})}
   for(const[id,p]of Object.entries(NODES)){const u=NODEINFO[id],got=c.unlocked.find(x=>x.id===rewardOf(id)),op=ACH.includes(id)&&achOpen(c,id),st=id==='start';
     const cls=st||got?'nc':op?'np':'nl',name=st?'Start':u.name,w=name.replace(/-/g,'- ').split(' '),l1=w.length>1?w[0]:name,l2=w.length>1?w.slice(1).join(' '):'',fs=x=>x.length>9?' style="font-size:'+(x.length>10?9.5:11)+'px"':'',r=NR(id);
     const sub=st?fmtDate(c.started):got?'Runde '+got.round:op?'Erfolg offen':'',ty=p.y-(l2?7:2)-(sub?4:0);
