@@ -605,7 +605,8 @@ function sheetOf(S){
   const seen=new Set();
   for(const p of m.values()){
     const t=p.tile.flag;
-    if(t&&p.tile.e.includes(t)){const root=rg.root(p.q,p.r,t);if(!seen.has(root)){seen.add(root);if(isClosed(m,p.q,p.r,t)){const z=rg(p.q,p.r,t);flag[t]=(flag[t]||0)+z*(mods.mond?2:1);nFlags++;flagMax[t]=Math.max(flagMax[t]||0,z)}}}
+    // jedes Banner zählt einzeln: zwei Banner im selben geschlossenen Gebiet bringen das Gebiet zweimal (nFlags zählt Gebiete, für Mondschein)
+    if(t&&p.tile.e.includes(t)&&isClosed(m,p.q,p.r,t)){const root=rg.root(p.q,p.r,t),z=rg(p.q,p.r,t);flag[t]=(flag[t]||0)+z*(mods.mond?2:1);flagMax[t]=Math.max(flagMax[t]||0,z);if(!seen.has(root)){seen.add(root);nFlags++}}
     if(p.tile.feat==='heart'||(S.heartOn||[]).includes(p.tile.id))for(let i=0;i<6;i++){const nb=m.get(key(p.q+DIRS[i][0],p.r+DIRS[i][1]));if(nb&&edgeOf(nb,i+3)===edgeOf(p,i))bon.herz++}
     if(p.tile.feat==='moench'){const root=rg.root(p.q,p.r,'P');for(const o of m.values())if(o!==p&&o.tile.e.includes('P')&&(isCross(o.tile)||o.tile.feat==='steg'||o.tile.feat==='dorftor')&&rg.root(o.q,o.r,'P')===root)bon.moench+=2}
     if(p.tile.feat==='gaertnerin'){const seen2=new Set([key(p.q,p.r)]),st=[[p.q,p.r]];while(st.length){const[q,r]=st.pop();for(const[a,b]of DIRS){const k2=key(q+a,r+b),o=m.get(k2);if(o&&!seen2.has(k2)&&o.tile.bonsai){seen2.add(k2);bon.gaertnerin++;st.push([q+a,r+b])}}}}
