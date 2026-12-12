@@ -845,21 +845,23 @@ let petals;{const n=LOW?300:700,g=new THREE.PlaneGeometry(.075,.075),a=new Float
         vL=.75+.45*abs(sin(r1));gl_Position=projectionMatrix*viewMatrix*vec4(c+p*(.7+a1.z)*(1.+snow*.3),1.);}`,
     fragmentShader:`uniform sampler2D map;uniform float snow;uniform vec3 tint;varying vec2 vU;varying float vL;void main(){if(snow>.5){float d=length(vU-.5)*2.;if(d>1.)discard;gl_FragColor=vec4(vec3(.93,.96,1.)*(1.25-.35*d)*(.85+.25*vL)*tint,1.);return;}vec4 c=texture2D(map,vU);if(c.a<.5)discard;gl_FragColor=vec4(pow(c.rgb,vec3(2.2))*vL*1.5*tint,1.);}`}),n);petals.frustumCulled=false;scene.add(petals)}
 
-/* ---------- Kamera: drehen (ziehen), verschieben (rechte Taste, Umschalt oder zwei Finger), zoomen ---------- */
+/* ---------- Kamera wie im 3D-Modus: ziehen verschiebt; rechte Taste/Umschalt dreht und neigt; zwei Finger zoomen, drehen und neigen ---------- */
 const camera=new THREE.PerspectiveCamera(30,1,.5,900);camera.layers.enable(1);
 const camT=new V3(0,1.5,0),orb={az:.95,el:.42,d:62,taz:.95,tel:.42,td:62,tx:0,tz:0,last:-1e9};
 if(Q.get('cam')){const c=Q.get('cam').split(',').map(Number);orb.az=orb.taz=c[0];orb.el=orb.tel=c[1];orb.d=orb.td=c[2];orb.tx=c[3]||0;orb.tz=c[4]||0;camT.x=orb.tx;camT.z=orb.tz}
 let reloading=false,BR=30,resK=1,dofMax=6,fastWas=Q.has('fast')||Q.get('perf')==='s';const COARSE=matchMedia('(pointer:coarse)').matches;
 {const cv=renderer.domElement,pts=new Map();let pinch=0,pc=null;cv.style.touchAction='none';cv.style.cursor='grab';cv.addEventListener('contextmenu',e=>e.preventDefault());
   const zoom=f=>{orb.td=clamp(orb.td*f,4.5,GAME?260:190);orb.last=performance.now()};
-  const pan=(dx,dz)=>{const s=orb.d*.0016,ca=Math.cos(orb.az),sa=Math.sin(orb.az);orb.tx=clamp(orb.tx-(dx*ca+dz*sa)*s,-BR,BR);orb.tz=clamp(orb.tz-(-dx*sa+dz*ca)*s,-BR,BR);orb.last=performance.now()};
+  const pan=(dx,dz)=>{const s=orb.d*.54/Math.max(300,cv.clientHeight||innerHeight);dz/=Math.max(.35,Math.sin(orb.el));const ca=Math.cos(orb.az),sa=Math.sin(orb.az);orb.tx=clamp(orb.tx-(dx*ca+dz*sa)*s,-BR,BR);orb.tz=clamp(orb.tz-(-dx*sa+dz*ca)*s,-BR,BR);orb.last=performance.now()};
   cv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY,e.button===2||e.shiftKey,e.clientX,e.clientY,e.button,pts.size>0]);if(pts.size>1)for(const q of pts.values())q[6]=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}cv.style.cursor='grabbing';pinch=0;pc=null});
   cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p){if(gfx&&e.pointerType==='mouse')gfx.hover(e);return}const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;if(Math.hypot(p[0]-p[3],p[1]-p[4])>7)p[6]=true;if(GAME&&!p[6])return;orb.last=performance.now();
-    if(pts.size===1){if(p[2])pan(dx,dy);else{orb.taz-=dx*.006;orb.tel=clamp(orb.tel+dy*.004,.06,1.35)}}
-    else if(pts.size===2){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2;if(pinch)zoom(pinch/d);pinch=d;if(pc)pan(cx-pc[0],cy-pc[1]);pc=[cx,cy]}});
+    if(pts.size===1){if(p[2]){orb.taz-=dx*.006;orb.tel=clamp(orb.tel+dy*.004,.06,1.35)}else pan(dx,dy)}
+    else if(pts.size===2){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),cy=(a[1]+b[1])/2,an=Math.atan2(b[1]-a[1],b[0]-a[0]);
+      /* wie im 3D-Modus: auseinander/zusammen zoomt, Drehen der Finger dreht die Landschaft mit; zusätzlich neigt Wischen mit zwei Fingern nach oben/unten den Blick */
+      if(pinch)zoom(pinch/d);pinch=d;if(!pc)pc={an,taz:orb.taz,cy};else{let da=an-pc.an;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)>.12||pc.rot){pc.rot=true;orb.taz=pc.taz+da}orb.tel=clamp(orb.tel+(cy-pc.cy)*.004,.06,1.35);pc.cy=cy}}});
   const up=e=>{const p=pts.get(e.pointerId);if(gfx&&p&&!p[6]&&pts.size===1&&e.type==='pointerup')gfx.tap(e,p[5]);pts.delete(e.pointerId);pinch=0;pc=null;if(!pts.size)cv.style.cursor='grab'};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
   cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.0012))},{passive:false});
-  addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(GAME){try{parent.dispatchEvent(new KeyboardEvent('keydown',{key:e.key}))}catch(_){}if(k==='c')center()}if(k==='arrowleft')orb.taz-=.12;else if(k==='arrowright')orb.taz+=.12;else if(k==='arrowup')orb.tel=clamp(orb.tel+.06,.06,1.35);else if(k==='arrowdown')orb.tel=clamp(orb.tel-.06,.06,1.35);
+  addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(GAME){try{parent.dispatchEvent(new KeyboardEvent('keydown',{key:e.key}))}catch(_){}if(k==='c')center()}if(k==='q')orb.taz+=Math.PI/6;else if(k==='w')orb.taz-=Math.PI/6;else if(k==='arrowleft')orb.taz-=.12;else if(k==='arrowright')orb.taz+=.12;else if(k==='arrowup')orb.tel=clamp(orb.tel+.06,.06,1.35);else if(k==='arrowdown')orb.tel=clamp(orb.tel-.06,.06,1.35);
     else if(k==='+'||k==='=')zoom(.88);else if(k==='-')zoom(1.14);else if(k==='w')pan(0,60);else if(k==='s')pan(0,-60);else if(k==='a')pan(60,0);else if(k==='d')pan(-60,0);else return;orb.last=performance.now()})}
 window.__orb=orb;
 function center(){const P=[];for(const t of TILES.values())P.push([t.x,t.z]);if(GAME&&GAME.G)for(const[,[q,r]]of GAME.slots)P.push([2*A*(q+r*.5),1.5*R*r]);if(!P.length)P.push([0,0]);
