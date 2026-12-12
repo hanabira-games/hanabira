@@ -1118,7 +1118,12 @@ function hiArea(){if(!G||!hiA)return null;const p0=board.get(key(hiA.q,hiA.r));i
   const t=hiA.t,k0=nodeOf(p0,t),seen=new Set([k0]),st=[[p0,k0]],edges=[];
   while(st.length){const[p,kk]=st.pop();for(let j=0;j<6;j++){if(edgeOf(p,j)!==t||nodeOf(p,t,j)!==kk)continue;const nb=board.get(key(p.q+DIRS[j][0],p.r+DIRS[j][1]));edges.push({q:p.q,r:p.r,i:j,open:!nb});
     if(nb&&edgeOf(nb,j+3)===t){const k2=nodeOf(nb,t,j+3);if(!seen.has(k2)){seen.add(k2);st.push([nb,k2])}}}}
-  return hiL={t,q:hiA.q,r:hiA.r,edges,rev:hiRev+':'+G.placed.length}}
+  // Außenrand: alle Plättchen des Gebiets; jede Kante, hinter der kein Plättchen des Gebiets liegt, in ihrer echten Kantenfarbe
+  const tl=new Set(edges.map(e=>key(e.q,e.r))),rim=[];for(const k of tl){const p=board.get(k);const sep=p.tile.e.includes('W')?'W':p.tile.e.includes('P')?'P':'Z';
+    for(let j=0;j<6;j++){const nb=board.get(key(p.q+DIRS[j][0],p.r+DIRS[j][1]));if(tl.has(key(p.q+DIRS[j][0],p.r+DIRS[j][1])))continue;let c=edgeOf(p,j);
+      // Bannerfarbe nur dort, wo das Gebiet wirklich noch offen ist; sonst zeigt die Kante, was es dort abschließt (Nachbarkante bzw. Fluss/Pfad, der das Gebiet teilt)
+      if(c===t&&!(!nb&&nodeOf(p,t,j)===nodeOf(p,t,edges.find(e=>e.q===p.q&&e.r===p.r).i)))c=nb?edgeOf(nb,j+3):sep;if(c===t&&nb)c='Z';rim.push({q:p.q,r:p.r,i:j,c})}}
+  return hiL={t,q:hiA.q,r:hiA.r,edges,rim,rev:hiRev+':'+G.placed.length}}
 const HB={
   perfAuto(){if(settings.aPerf||settings.aPerfAuto)return;settings.aPerfAuto=1;saveSettings();renderSettings();toast('Bildrate niedrig: Darstellung auf „Geschwindigkeit“ umgestellt. Ändern unter Einstellungen.')},
   SQ3,DIRS,key,settings,

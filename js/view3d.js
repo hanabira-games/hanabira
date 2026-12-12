@@ -391,9 +391,9 @@ if(uSnow>0.){vec3 snN0=inverseTransformDirection(normal,viewMatrix);vec3 snG=nor
   /* Abgleich mit dem Spielzustand */
   const tiles=new Map();let seed=null,bkey='',skey='',drops=[];
   function clearBoard(){for(const g of tiles.values())boardG.remove(g);tiles.clear();for(const L of texCache.values()){L.tex.dispose();L.bump&&L.bump.dispose();L.mat.dispose();L.geo&&L.geo.dispose();L.top.dispose()}texCache.clear();clearLabels();slotMesh.count=0;okRing.count=0;ring.visible=false;ghost.clear();ghostId=null}
-  // angetipptes Banner: alle Kanten seines Gebiets als Streifen in der Bannerfarbe (offene Kanten weiß)
-  const lanN=new Map(),arS=new T.InstancedMesh(new T.PlaneGeometry(.9,.11).rotateX(-Math.PI/2),stripMat(),420);arS.count=0;arS.renderOrder=11;arS.frustumCulled=false;scene.add(arS);
-  function areaSync(){const A=HB.area;let n=0;if(A){const col=C((Art.TASKCOL||{})[A.t]||Art.edgeCol(A.t)),wh=C('#ffffff');for(const e of A.edges){if(n>=420)break;const[x,z]=hx(e.q,e.r),a=-e.i*Math.PI/3;E3.set(0,-a-Math.PI/2,0);Q.setFromEuler(E3);V.set(x+Math.cos(a)*.8,TH+.035,z+Math.sin(a)*.8);S3.set(1,1,1);M4.compose(V,Q,S3);arS.setMatrixAt(n,M4);arS.setColorAt(n,e.open?wh:col);n++}}
+  // angetipptes Banner: Außenrand aller Plättchen des Gebiets, jede Kante in ihrer echten Farbe
+  const lanN=new Map(),arS=new T.InstancedMesh(new T.PlaneGeometry(1.02,.1).rotateX(-Math.PI/2),stripMat(),600);arS.count=0;arS.renderOrder=11;arS.frustumCulled=false;scene.add(arS);
+  function areaSync(){const A=HB.area;let n=0;if(A&&A.rim)for(const e of A.rim){if(n>=600)break;const[x,z]=hx(e.q,e.r),a=-e.i*Math.PI/3;E3.set(0,-a-Math.PI/2,0);Q.setFromEuler(E3);V.set(x+Math.cos(a)*.82,TH+.035,z+Math.sin(a)*.82);S3.set(1,1,1);M4.compose(V,Q,S3);arS.setMatrixAt(n,M4);arS.setColorAt(n,C(Art.edgeCol(e.c)));n++}
     arS.count=n;arS.instanceMatrix.needsUpdate=true;if(arS.instanceColor)arS.instanceColor.needsUpdate=true}
   function syncBoard(){
     if(G.seed!==seed){clearBoard();seed=G.seed;center()}

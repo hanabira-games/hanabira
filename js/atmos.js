@@ -1033,9 +1033,9 @@ if(GAME){const Art=parent.HBAtmos.Art,Y=.7,hexX=(q,r)=>2*A*(q+r*.5),hexZ=r=>1.5*
         const lk=m.q+','+m.r;d.className='lb3 lan3';d.textContent='+'+(m.n||0);d.title=m.title||'';if(lanN.has(lk)&&m.n>lanN.get(lk))d.classList.add('pop');lanN.set(lk,m.n||0);mk(d,m.q,m.r,5.4)}
       else if(m.type==='feat'){d.className='lb3 feat3';d.innerHTML=Art.ringSVG?Art.ringSVG(m.ring):'';if(m.k)lnk(d,m.k,SPECNM(m));mk(d,m.q,m.r,8.2)}}
     areaSync()}
-  /* angetipptes Banner: alle Kanten seines Gebiets als Streifen in der Bannerfarbe (offene Kanten weiß) */
-  const lanN=new Map(),arS=new THREE.InstancedMesh(flat(new THREE.PlaneGeometry(R*.97,1.5)),bm({opacity:.95,side:THREE.DoubleSide,depthTest:false,toneMapped:false}),420);arS.count=0;arS.frustumCulled=false;arS.layers.set(2);arS.renderOrder=5.4;scene.add(arS);
-  function areaSync(){const AR=GAME.area;let n=0;if(AR){const col=ecol(AR.t);for(const e of AR.edges){if(n>=420)break;const x=hexX(e.q,e.r),z=hexZ(e.r),a=-e.i*Math.PI/3;M4.makeRotationY(-a-Math.PI/2).setPosition(x+Math.cos(a)*(A*.97-.8),1.1,z+Math.sin(a)*(A*.97-.8));arS.setMatrixAt(n,M4);arS.setColorAt(n,CC.set(e.open?'#ffffff':col));n++}}
+  /* angetipptes Banner: Außenrand aller Plättchen des Gebiets, jede Kante in ihrer echten Farbe */
+  const lanN=new Map(),arS=new THREE.InstancedMesh(flat(new THREE.PlaneGeometry(R*1.02,2)),bm({opacity:.95,side:THREE.DoubleSide,depthTest:false,toneMapped:false}),600);arS.count=0;arS.frustumCulled=false;arS.layers.set(2);arS.renderOrder=5.4;scene.add(arS);
+  function areaSync(){const AR=GAME.area;let n=0;if(AR&&AR.rim)for(const e of AR.rim){if(n>=600)break;const x=hexX(e.q,e.r),z=hexZ(e.r),a=-e.i*Math.PI/3;M4.makeRotationY(-a-Math.PI/2).setPosition(x+Math.cos(a)*(A*.97-.65),1.1,z+Math.sin(a)*(A*.97-.65));arS.setMatrixAt(n,M4);arS.setColorAt(n,CC.set(ecol(e.c)));n++}
     arS.count=n;arS.instanceMatrix.needsUpdate=true;if(arS.instanceColor)arS.instanceColor.needsUpdate=true;orb.last=performance.now()}
   function lastRing(){const l=GAME.lastPlaced(),t=l&&TILES.get(key(l.q,l.r)),k=l&&t&&t.built?l.q+','+l.r+l.color:'';if(k===ringK)return;ringK=k;ring.visible=!!k;if(!k)return;const pos=[],idx=[],N=96;
     for(let i=0;i<=N;i++){const s=(i%N)/N*6,c=Math.floor(s),f=s-c,a0=Math.PI/6+c*Math.PI/3,a1=a0+Math.PI/3,lx=mix(Math.cos(a0),Math.cos(a1),f)*R,lz=mix(Math.sin(a0),Math.sin(a1),f)*R;for(const sc of[.9,.97]){const x=t.x+lx*sc,z=t.z+lz*sc;pos.push(x,Math.max(height(x,z),WL)+.5,z)}if(i<N)idx.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2)}

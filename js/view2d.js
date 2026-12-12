@@ -44,10 +44,9 @@
         Art.hexPath(cx,HS*cam.z*.9,x,y);cx.fillStyle=ok?(dark?'rgba(226,120,154,.16)':'rgba(226,120,154,.12)'):'rgba(140,120,120,.06)';cx.fill();cx.setLineDash([4,5]);cx.strokeStyle=ok?'rgba(185,80,111,.55)':'rgba(140,120,120,.3)';cx.lineWidth=1.2;cx.stroke();cx.setLineDash([])}
       const list=[...board.values()].sort((a,b)=>a.r-b.r||a.q-b.q);
       for(const p of list){const[x,y]=w2s(p.q,p.r);if(x<-120||y<-120||x>W+120||y>H+140)continue;cx.drawImage(tileImg(p.tile,p.rot),x-CW/2*sc,y-CW/2*sc,CW*sc,CW*sc)}
-      // angetipptes Banner: alle Kanten seines Gebiets in der Bannerfarbe, offene Kanten hell gestrichelt
-      {const A=HB.area;if(A){const col=(Art.TASKCOL||{})[A.t]||Art.edgeCol(A.t);cx.save();cx.lineCap='round';for(const e of A.edges){const[sx,sy]=w2s(e.q,e.r),a0=(30-60*e.i)*Math.PI/180,a1=(-30-60*e.i)*Math.PI/180,rr=HS*k*.88,sh=.06,p0=[sx+Math.cos(a0)*rr,sy+Math.sin(a0)*rr],p1=[sx+Math.cos(a1)*rr,sy+Math.sin(a1)*rr];
-        const ln=()=>{cx.beginPath();cx.moveTo(p0[0]+(p1[0]-p0[0])*sh,p0[1]+(p1[1]-p0[1])*sh);cx.lineTo(p1[0]+(p0[0]-p1[0])*sh,p1[1]+(p0[1]-p1[1])*sh);cx.stroke()};
-        cx.setLineDash([]);cx.strokeStyle='#fff';cx.lineWidth=7.5*k;ln();cx.strokeStyle=col;cx.lineWidth=4.5*k;if(e.open)cx.setLineDash([5*k,5*k]);ln()}cx.restore()}}
+      // angetipptes Banner: Außenrand aller Plättchen des Gebiets, jede Kante in ihrer echten Farbe
+      {const A=HB.area;if(A&&A.rim){cx.save();cx.lineCap='round';const rr=HS*k*.93;for(const e of A.rim){const[sx,sy]=w2s(e.q,e.r),a0=(30-60*e.i)*Math.PI/180,a1=(-30-60*e.i)*Math.PI/180;cx.beginPath();cx.moveTo(sx+Math.cos(a0)*rr,sy+Math.sin(a0)*rr);cx.lineTo(sx+Math.cos(a1)*rr,sy+Math.sin(a1)*rr);
+        cx.strokeStyle='rgba(60,30,40,.4)';cx.lineWidth=7*k;cx.stroke();cx.strokeStyle=Art.edgeCol(e.c);cx.lineWidth=4.5*k;cx.stroke()}cx.restore()}}
       spHits.length=0;
       for(const m of HB.markers()){const[x,y]=w2s(m.q,m.r);
         if(m.type==='spec'){spec(x+20*k,y-14*k,k*1.1,m);continue}
