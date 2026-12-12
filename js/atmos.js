@@ -956,10 +956,16 @@ if(Q.get('cam')){const c=Q.get('cam').split(',').map(Number);orb.az=orb.taz=c[0]
 let reloading=false,BR=30,resK=1,dofMax=6,fastWas=Q.has('fast')||Q.get('perf')==='s';const COARSE=matchMedia('(pointer:coarse)').matches;
 {const cv=renderer.domElement,pts=new Map();let pinch=0,pc=null;cv.style.touchAction='none';cv.style.cursor='grab';cv.addEventListener('contextmenu',e=>e.preventDefault());
   const zoom=f=>{orb.td=clamp(orb.td*f,4.5,GAME?260:190);orb.last=performance.now()};
+  /* Ziehen wie im 3D-Modus: der Punkt der Landschaft unter dem Finger bleibt unter dem Finger, und die Kamera folgt sofort statt nachzugleiten */
+  const pRay=new THREE.Raycaster(),pPl=new THREE.Plane(new V3(0,1,0),0),pH=new V3(),pN=new THREE.Vector2();
+  const gAt=(x,y)=>{const r=cv.getBoundingClientRect();pN.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);pRay.setFromCamera(pN,camera);if(pRay.ray.direction.y>-.04)return null;pPl.constant=-camT.y;return pRay.ray.intersectPlane(pPl,pH)?[pH.x,pH.z]:null};
+  const grab=(x0,y0,x1,y1)=>{camera.updateMatrixWorld();const a=gAt(x0,y0),b=gAt(x1,y1);if(!a||!b){pan(x1-x0,y1-y0);return}
+    let mx=a[0]-b[0],mz=a[1]-b[1];const L=Math.hypot(mx,mz),mxL=orb.d*1.5;if(L>mxL){mx*=mxL/L;mz*=mxL/L}
+    const nx=clamp(orb.tx+mx,-BR,BR),nz=clamp(orb.tz+mz,-BR,BR),sx=nx-camT.x,sz=nz-camT.z;orb.tx=camT.x=nx;orb.tz=camT.z=nz;camera.position.x+=sx;camera.position.z+=sz;orb.last=performance.now()};
   const pan=(dx,dz)=>{const s=orb.d*.54/Math.max(300,cv.clientHeight||innerHeight);dz/=Math.max(.35,Math.sin(orb.el));const ca=Math.cos(orb.az),sa=Math.sin(orb.az);orb.tx=clamp(orb.tx-(dx*ca+dz*sa)*s,-BR,BR);orb.tz=clamp(orb.tz-(-dx*sa+dz*ca)*s,-BR,BR);orb.last=performance.now()};
   cv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY,e.button===2||e.shiftKey,e.clientX,e.clientY,e.button,pts.size>0]);if(pts.size>1)for(const q of pts.values())q[6]=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}cv.style.cursor='grabbing';pinch=0;pc=null});
-  cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p){if(gfx&&e.pointerType==='mouse')gfx.hover(e);return}const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;if(Math.hypot(p[0]-p[3],p[1]-p[4])>7)p[6]=true;if(GAME&&!p[6])return;orb.last=performance.now();
-    if(pts.size===1){if(p[2]){orb.taz-=dx*.006;orb.tel=clamp(orb.tel+dy*.004,.06,1.35)}else pan(dx,dy)}
+  cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p){if(gfx&&e.pointerType==='mouse')gfx.hover(e);return}let x0=p[0],y0=p[1];const was=p[6];p[0]=e.clientX;p[1]=e.clientY;if(Math.hypot(p[0]-p[3],p[1]-p[4])>7)p[6]=true;if(GAME&&!p[6])return;if(GAME&&!was){x0=p[3];y0=p[4]}/* die ersten Pixel bis zur Ziehschwelle nicht verschlucken */const dx=p[0]-x0,dy=p[1]-y0;orb.last=performance.now();
+    if(pts.size===1){if(p[2]){orb.taz-=dx*.006;orb.tel=clamp(orb.tel+dy*.004,.06,1.35)}else grab(x0,y0,p[0],p[1])}
     else if(pts.size===2){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),cy=(a[1]+b[1])/2,an=Math.atan2(b[1]-a[1],b[0]-a[0]);
       /* wie im 3D-Modus: auseinander/zusammen zoomt, Drehen der Finger dreht die Landschaft mit; zusätzlich neigt Wischen mit zwei Fingern nach oben/unten den Blick */
       if(pinch)zoom(pinch/d);pinch=d;if(!pc)pc={an,taz:orb.taz,cy};else{let da=an-pc.an;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)>.12||pc.rot){pc.rot=true;orb.taz=pc.taz+da}orb.tel=clamp(orb.tel+(cy-pc.cy)*.004,.06,1.35);pc.cy=cy}}});
@@ -1203,7 +1209,8 @@ function frame(){if(GAME){gsync();opt.fog=GAME.settings.aFog!==false;snowT=GAME.
     skyMat.uniforms.win.value=w;petals.material.uniforms.snow.value=w>.5?1:0;TOD.force=1}/* Winterfarben mischt applyTod() über die Farben der Tageszeit */
   todTick();bloom.strength=TOD.bloom;
 const t=SHOT?T0:Q.has('step')?T0+frames*.07:T0+clock.getElapsedTime();uTime.value=t;if(water)water.material.uniforms.time.value=t*.35;
-  const lk=capFps()?.26:.14;orb.az+=(orb.taz-orb.az)*lk;orb.el+=(orb.tel-orb.el)*lk;orb.d+=(orb.td-orb.d)*lk;camT.x+=(orb.tx-camT.x)*lk;camT.z+=(orb.tz-camT.z)*lk;
+  /* Nachgleiten nach Zeit statt pro Bild: bei niedriger Bildrate (schwache Grafik, Drosselung) hinkt die Kamera sonst lange hinterher; 9/s entspricht dem bisherigen Gefühl bei 30 und 60 Bildern/s */
+  const camNow=performance.now(),camDt=Math.min(.25,Math.max(0,(camNow-(frame.camT||camNow))/1000));frame.camT=camNow;const lk=SHOT||Q.has('step')?.14:1-Math.exp(-9*(camDt||1/60));orb.az+=(orb.taz-orb.az)*lk;orb.el+=(orb.tel-orb.el)*lk;orb.d+=(orb.td-orb.d)*lk;camT.x+=(orb.tx-camT.x)*lk;camT.z+=(orb.tz-camT.z)*lk;
   const idle=SHOT?0:sstep(2500,7000,performance.now()-orb.last),a=orb.az+Math.sin(t*.07)*.05*idle,el=orb.el,ce=Math.cos(el);{const th=tileAt(camT.x,camT.z)?Math.max(height(camT.x,camT.z),WL):0;camT.y+=(th+1.2-camT.y)*.08}
   camera.position.set(camT.x+Math.sin(a)*ce*orb.d,camT.y+Math.sin(el)*orb.d,camT.z+Math.cos(a)*ce*orb.d);{const cx=camera.position.x,cz=camera.position.z;if(tileAt(cx,cz))camera.position.y=Math.max(camera.position.y,Math.max(height(cx,cz),WL)+1.1)}camera.lookAt(camT);
   sky.position.copy(camera.position);petals.material.uniforms.ctr.value.copy(camT);
