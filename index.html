@@ -99,7 +99,9 @@ input{display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;paddin
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 10px;text-align:center}.stats div{background:var(--bg);border-radius:14px;padding:8px 4px}
 .stats b{display:block;font:800 24px/1.1 "Shippori Mincho",serif;color:var(--pinkd)}.stats span{font-size:12px;color:var(--muted)}
 h3{font-size:15px;margin:14px 0 4px}
-.lst{list-style:none;margin:0;padding:0;font-size:14px;max-height:180px;overflow:auto}.lst li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}.lst li span:last-child{color:var(--muted);text-align:right}
+.lst{list-style:none;margin:0;padding:0;font-size:14px;max-height:180px;overflow:auto}.lst li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}.lst li span:last-child{color:var(--muted);text-align:right;min-width:min-content}.lst li span:first-child{flex:1;overflow-wrap:anywhere}
+/* aufklappbare Abschnitte mit Überschrift (Eure Ränge, Freigeschaltet; auf dem Handy erst zu) */
+details.fold{margin:0}details.fold>summary{list-style:none;display:flex;align-items:center;gap:6px;padding:0;min-height:0}details.fold>summary::-webkit-details-marker{display:none}details.fold>summary h3{margin:14px 0 4px}details.fold>summary::after{content:'▸';color:var(--muted);font-size:13px;margin-top:10px;transition:transform .15s}details.fold[open]>summary::after{transform:rotate(90deg)}
 .card.wide{width:min(520px,100%)}
 textarea{display:block;width:100%;min-height:70px;font:12px/1.4 ui-monospace,monospace;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:inherit;padding:8px;-webkit-user-select:text;user-select:text;resize:vertical}
 details{margin-top:6px;font-size:14px}summary{cursor:pointer;font-weight:700;min-height:32px;padding:4px 0}
@@ -356,7 +358,7 @@ window.HBidle=(function(){var IDLE=/[?&]idle=(\d+)/.exec(location.search),ms=IDL
     <div id="cNext"></div>
     <div class="cgrid">
       <div><h3>Weg der Zusätze</h3><div class="mapbox" id="cMap"></div></div>
-      <div><h3>Eure Ränge</h3><ul class="lst ladder" id="cRanks"></ul><h3>Freigeschaltet</h3><ul class="lst" id="cUnlList"></ul><h3>Rundenblätter</h3><div id="cHist"></div></div>
+      <div><details class="fold" id="cRanksBox" open><summary><h3>Eure Ränge</h3></summary><ul class="lst ladder" id="cRanks"></ul></details><details class="fold" id="cUnlBox" open><summary><h3>Freigeschaltet</h3></summary><ul class="lst" id="cUnlList"></ul></details><h3>Rundenblätter</h3><div id="cHist"></div></div>
     </div>
     <h3>Sicherheitskopie</h3>
     <p class="small" style="margin-top:0">Alles wird automatisch in diesem Browser gespeichert. Für ein anderes Gerät oder zur Sicherheit kopierst du diesen Text und lädst ihn später in der Lobby.</p>
@@ -1080,6 +1082,7 @@ $('bHelp').onclick=()=>showHelp();$('bGal').onclick=()=>showHelp();
 addEventListener('message',e=>{if(e.origin!==location.origin)return;if(e.data==='hb-close')closeHelp();
   else if(e.data&&e.data.hb==='route'&&!$('help').hidden&&/^(regeln|plaettchen)(\/[\w-]+)?$/.test(e.data.r))try{history.replaceState(null,'',location.pathname+location.search+'#'+e.data.r)}catch(x){}});
 {const r=helpRoute(location.hash);if(r)showHelp(r,false)}
+if(matchMedia('(max-width:700px)').matches)$('cRanksBox').open=$('cUnlBox').open=false;// Handy: Ränge und Freigeschaltet erst zugeklappt
 $('bCamp').onclick=()=>{renderCamp();$('camp').hidden=false};$('bScore').onclick=()=>{if(G&&G.done){endHidden=-1;$('end').hidden=false;return}renderScore();$('scoreOv').hidden=false};$('bScoreX').onclick=()=>{$('scoreOv').hidden=true};$('scoreOv').onclick=e=>{if(e.target===e.currentTarget)$('scoreOv').hidden=true};$('bTasks').onclick=()=>{renderTasks();$('tasks').hidden=false};$('bTasksX').onclick=()=>{$('tasks').hidden=true};$('tasks').onclick=e=>{if(e.target===e.currentTarget)$('tasks').hidden=true};$('bCampX').onclick=()=>{$('camp').hidden=true};
 $('bExp').onclick=async()=>{const t=exportText();$('expTxt').value=t;try{await navigator.clipboard.writeText(t);toast('Spielstand kopiert. Bewahre den Text gut auf.')}catch(e){$('expTxt').select();toast('Markiere den Text und kopiere ihn.')}};
 $('bReset').onclick=()=>{const b=$('bReset');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich? Alles von vorn. Nochmal tippen';setTimeout(()=>{b.dataset.sure='';b.textContent='Neue Kampagne beginnen'},4000);return}
