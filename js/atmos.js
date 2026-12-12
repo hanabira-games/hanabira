@@ -170,7 +170,7 @@ let LCUR=null,poolDirty=true;
 
 /* Himmel */
 /* Mondtextur: Mondmeere, Hochland, Krater nach Größenverteilung, Strahlenkrater (Tycho, Copernicus, Kepler).
-   Das Zeichnen kostet spürbar Zeit (auf dem Handy über eine Sekunde), deshalb erst, wenn der Mond am Himmel steht oder die Landschaft fertig gebaut ist; bis dahin ein dunkles Pixel */
+   Das Zeichnen kostet spürbar Zeit (auf dem Handy über eine Sekunde), deshalb erst, wenn der Mond am Himmel steht, bei mitlaufender Uhr auch vorab nach dem Aufbau; bei Standard und fester Tageszeit ohne Mond nie. Bis dahin ein dunkles Pixel */
 let moonTex=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);moonTex.needsUpdate=true;let moonOK=false;
 function moonUse(){if(moonOK)return;moonOK=true;moonTex=drawMoon();skyMat.uniforms.moonT.value=moonTex}
 const drawMoon=()=>{const N=512,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),im=g.createImageData(N,N),d=im.data,r=rng(77);
@@ -1128,7 +1128,7 @@ const clock=new THREE.Clock(),T0=+Q.get('t')||0,sv=new V3(),cp=new V3();let fram
 const queue=[...TILES.values()].sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z));let building=false,qTotal=queue.length,qDone=0,gkey='-',firstSync=true;if(queue.length)BR=Math.max(...queue.map(t=>Math.hypot(t.x,t.z)))+R;
 function loadMsg(txt){const l=$('load');if(txt){l.style.display='';l.classList.remove('done');l.textContent=txt}else if(!l.classList.contains('done')){l.classList.add('done');setTimeout(()=>{if(l.classList.contains('done'))l.style.display='none'},1500)}}
 function step(){if(queue.length){const t=queue.shift();qDone++;if(TILES.get(key(t.q,t.r))===t){if(t.late){t.late=false;plan(t);pads(t)}buildTile(t);t.built=true}if(qTotal>1)loadMsg(`Die Landschaft erblüht … ${qDone} von ${qTotal}`);shDirty=2;setTimeout(step,0)}
-  else{building=false;qTotal=qDone=0;lifeDirty=true;if(!GAME)finalize();else if(tileObjs.filter(o=>o.tmp.length&&!o.t.cloud).length>3){finalize(tileObjs[tileObjs.length-1]);if(BATCH.length>45)compact()}syncWater();shDirty=4;ready=true;loadMsg('');if(!moonOK)setTimeout(moonUse,400)}}
+  else{building=false;qTotal=qDone=0;lifeDirty=true;if(!GAME)finalize();else if(tileObjs.filter(o=>o.tmp.length&&!o.t.cloud).length>3){finalize(tileObjs[tileObjs.length-1]);if(BATCH.length>45)compact()}syncWater();shDirty=4;ready=true;loadMsg('');/* mitlaufende Uhr (echt/schnell): Mond vorab zeichnen, damit die Nacht später nicht ruckelt. Feste Zeit oder Standard (Nachmittag): nur wenn applyTod() ihn wirklich braucht */if(!moonOK){const m=GAME?GAME.settings.aTodM:todUI.m;if(m==='echt'||m==='schnell')setTimeout(moonUse,400)}}}
 function kick(){if(!building){building=true;setTimeout(step,GAME?0:30)}}
 /* Spielstand abgleichen: neue Plättchen bauen, zurückgenommene entfernen; bei einer neuen Runde alles neu */
 function gsync(){const G=GAME.G,B=G?GAME.board:null,k=G?G.seed+':'+B.size+':'+(G.rev||0)+':'+G.placed.length:'';if(k===gkey)return;gkey=k;orb.last=performance.now();lifeDirty=true;
