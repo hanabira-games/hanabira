@@ -913,7 +913,7 @@ function renderTasks(){if(!G)return;const pos=new Map(G.placed.map(a=>[a[2],a]))
           td.title=NAME[t]+' '+n+': '+k+' im Stapel'+(d?', '+d+' erfüllt':'')+(f?', '+f+' gescheitert':'')+(o?', '+o+' offen':'');tr.append(td)}
         tb.append(tr)}
       body.append(tb,el('p','tlleg','Große Zahl: noch im Stapel. ✓ erfüllt, ✗ gescheitert, ○ offen.'))}}
-  for(const[kind,ids,h,none]of[['open',open,'Offen','Gerade ist kein Auftrag offen.'],['done',done,'Erfüllt','Noch kein Auftrag erfüllt.'],['fail',fail,'Gescheitert','Kein Auftrag gescheitert.']]){
+  for(const[kind,ids,h,none]of[['open',open,'Offen','Gerade ist kein Auftrag offen.']]){
     if(kind==='open'&&!ids.length&&G.done)continue;const h3=el('h3','',h+' ');h3.append(el('span','n','('+ids.length+')'));body.append(h3);
     if(!ids.length){body.append(el('p','none',none));continue}const ul=el('ul','tll '+kind);for(const id of ids){const li=item(id,kind);if(li)ul.append(li)}body.append(ul)}
   const nt=Math.max(0,G.tOrder.length-G.ti);$('tlNote').textContent=(G.done?'':'Noch '+nt+' Auftr'+(nt===1?'ag':'äge')+' im Stapel. ')+'Antippen zeigt das Plättchen auf dem Spielbrett.'}
