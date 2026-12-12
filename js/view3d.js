@@ -412,7 +412,7 @@ if(uSnow>0.){vec3 snN0=inverseTransformDirection(normal,viewMatrix);vec3 snG=nor
       else if(m.type==='flag'){const d=el('div','lb3 flag3','⚑'),A=HB.area;d.style.background=(Art.TASKCOL||{})[m.t]||'#e0648c';d.title='Antippen: Gebiet dieses Banners zeigen';if(A&&A.q===m.q&&A.r===m.r)d.classList.add('on');d.onclick=()=>HB.flagTap(m.q,m.r);addLabel(d,x-.28,TH+.75,z)}// Banner antippen zeigt sein Gebiet
       else if(m.type==='spec'&&HB.specBtn){const d=el('button');d.type='button';HB.specBtn(d,m);d.classList.add('lb3');d.onclick=()=>HB.specInfo(m.k);addLabel(d,x+.3,TH+.75,z)}
       else if(m.type==='heart'&&Art.lantern3){const L=Art.lantern3(T),y0=TH+.62;L.scale.setScalar(.36);L.position.set(x,y0,z);L.userData.y0=y0;L.userData.ph=x*1.7+z*.9;L.rotation.y=L.userData.ph;lantG.add(L);// Himmelslaterne schwebt über dem Plättchen, darunter ihre Punkte (+X zählt mit jeder passenden Nachbarkante hoch)
-        const lk=m.q+','+m.r,d=el('div','lb3 lan3','+'+(m.n||0));d.title=m.title||'';if(lanN.has(lk)&&m.n>lanN.get(lk))d.classList.add('pop');lanN.set(lk,m.n||0);addLabel(d,x+.66,TH+.42,z+.1)}
+        const lk=m.q+','+m.r,d=el('div','lb3 lan3','+'+(m.n||0));d.title=m.title||'';if(lanN.has(lk)&&m.n>lanN.get(lk))d.classList.add('pop');lanN.set(lk,m.n||0);addLabel(d,x+.5,TH+.42,z+.1)}
       else if(m.type==='feat'){const d=el('div','lb3 feat3');d.innerHTML=Art.ringSVG?Art.ringSVG(m.ring):'';if(m.title)d.title=m.title;lnk(d,m);addLabel(d,x+.3,TH+.75,z)}}
     areaSync()
   }
