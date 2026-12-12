@@ -52,7 +52,7 @@
         if(m.type==='spec'){spec(x+20*k,y-14*k,k*1.1,m);continue}
         if(m.type==='task'){const q=m.q,r=m.r,t=m.t;spHits.push({x,y,r:26*k,fn:()=>HB.areaTap(q,r,t)})}else if(m.type==='flag'){const q=m.q,r=m.r;spHits.push({x:x-20*k,y:y-28*k,r:16*k,fn:()=>HB.flagTap(q,r)})}else if(m.k&&m.type==='feat')spHits.push({x:x+20*k,y:y-14*k,r:18*k,k:m.k});// Schilder von Sonderplättchen führen zu den Infos, Banner zeigen ihr Gebiet
         if(m.type==='task')Art.badge(cx,x,y,k*1.1,m.t,m.txt);
-        else if(m.type==='flag'&&Art.flagMark)Art.flagMark(cx,x-20*k,y-18*k,k*1.1,m.t);
+        else if(m.type==='flag'&&Art.flagMark){if(HB.areaOn(m.q,m.r)){cx.beginPath();cx.arc(x-20*k,y-26*k,17*k,0,7);cx.fillStyle='rgba(255,255,255,.85)';cx.fill()}Art.flagMark(cx,x-20*k,y-18*k,k*1.1,m.t)}// ausgewählte Banner (alle im Gebiet) mit hellem Hof
         else if(m.type==='heart'&&Art.lanternMark){Art.lanternMark(cx,x+22*k,y-16*k,k*1.1);lanChip(x+36*k,y-2*k,k,'+'+(m.n||0));const q=m.q,r=m.r;spHits.push({x:x+30*k,y:y-8*k,r:20*k,fn:()=>HB.lanTap(q,r)})}// Himmelslaterne mit hochzählendem +X
         else if(m.type==='feat'&&Art.ringMark)Art.ringMark(cx,x+20*k,y-14*k,k*1.05,m.ring)}
       const last=HB.lastPlaced();
