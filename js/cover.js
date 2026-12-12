@@ -422,7 +422,10 @@ if(Q.has('title'))document.getElementById('title').hidden=false;
 
 const clock=new THREE.Clock(),T0=+Q.get('t')||0,sv=new V3();let frames=0;
 const CAP=!SHOT&&!Q.has('step')&&matchMedia('(pointer:coarse)').matches;let lastF=0;
-function frame(now){if(CAP&&frames>3&&now-lastF<1000/30-3){requestAnimationFrame(frame);return}lastF=now;const t=SHOT?T0:Q.has('step')?T0+frames*.07:T0+clock.getElapsedTime();uTime.value=t;water.material.uniforms.time.value=t*.35;
+/* Als Startbild im Spiel: im Ruhemodus des Spiels (Tab verborgen, 2 Minuten ohne Eingabe) nicht mehr zeichnen */
+const IDL=(()=>{try{return parent!==window&&parent.HBidle||null}catch(e){return null}})();let looping=true;
+if(IDL){const wk=()=>{if(!looping){looping=true;requestAnimationFrame(frame)}};parent.addEventListener('hb-wake',wk);addEventListener('pagehide',()=>{try{parent.removeEventListener('hb-wake',wk)}catch(e){}});for(const e of['pointerdown','pointermove','wheel','keydown','touchstart'])addEventListener(e,()=>IDL.wake(),{capture:true,passive:true})}
+function frame(now){if(IDL&&frames>3&&IDL.sleeping()){looping=false;return}if(CAP&&frames>3&&now-lastF<1000/30-3){requestAnimationFrame(frame);return}lastF=now;const t=SHOT?T0:Q.has('step')?T0+frames*.07:T0+clock.getElapsedTime();uTime.value=t;water.material.uniforms.time.value=t*.35;
   orb.az+=(orb.taz-orb.az)*.14;orb.el+=(orb.tel-orb.el)*.14;orb.d+=(orb.td-orb.d)*.14;const idle=SHOT?0:sstep(1500,5000,performance.now()-orb.last),a=orb.az+Math.sin(t*.07)*.07*idle,el=orb.el+Math.sin(t*.11)*.008*idle,ce=Math.cos(el);
   camera.position.set(camT.x+Math.sin(a)*ce*orb.d,camT.y+Math.sin(el)*orb.d,camT.z+Math.cos(a)*ce*orb.d);{const cx=camera.position.x,cz=camera.position.z;if(hexD(cx,cz)>-1.5)camera.position.y=Math.max(camera.position.y,Math.max(height(cx,cz),WL)+1.1)}camera.lookAt(camT);
   const fd=Math.max(4,camera.position.distanceTo(camT)-1);dof.uniforms.focus.value=fd;dof.uniforms.range.value=fd*.5;dof.uniforms.near.value=camera.near;dof.uniforms.far.value=camera.far;

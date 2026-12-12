@@ -1190,10 +1190,16 @@ const t=SHOT?T0:Q.has('step')?T0+frames*.07:T0+clock.getElapsedTime();uTime.valu
 function capFps(){if(SHOT||Q.has('step'))return 0;if(GAME){/* Qualität läuft immer unbegrenzt, die anderen Stufen begrenzen, solange das Häkchen nicht abgewählt ist */if(!LOW&&!opt.fast)return 0;return GAME.settings.aCap===false?0:30}return+Q.get('fps')||0}
 /* Ruhe sparen: bei offenem Dialog oder Startbild fast stehen, ohne Eingabe nach 15 s auf 20 und nach 60 s auf 12 Bilder/s */
 let lastF=0,pChk=0,paused=false,curCap=0,needRes=false,capT=0,lowN=0;addEventListener('pointerdown',()=>{orb.last=performance.now()},true);addEventListener('pointermove',()=>{orb.last=performance.now()},true);
-function loop(now){let cap=capFps();if(GAME&&ready&&!SHOT&&!Q.has('step')){if(now-pChk>400){pChk=now;try{paused=!!parent.document.querySelector('.ov:not([hidden]),#start:not([hidden])')}catch(e){paused=false}}
+/* Ruhemodus des Spiels (Tab verborgen oder 2 Minuten ohne Eingabe): gar nicht mehr zeichnen, bis HB wieder weckt */
+let looping=true;const asleep=()=>{try{return!!(GAME&&ready&&!building&&!queue.length&&!SHOT&&!Q.has('step')&&parent.HBidle&&parent.HBidle.sleeping())}catch(e){return false}};
+function wake(){if(looping)return;looping=true;lastF=0;fpsT=performance.now();fpsN=0;slow=fast=lowN=0;pChk=0;requestAnimationFrame(loop)}
+function loop(now){if(asleep()){looping=false;return}let cap=capFps();if(GAME&&ready&&!SHOT&&!Q.has('step')){if(now-pChk>400){pChk=now;try{paused=!!parent.document.querySelector('.ov:not([hidden]),#start:not([hidden])')}catch(e){paused=false}}
     if(paused)cap=2;else if(cap&&!building&&!queue.length){const idle=now-orb.last;if(idle>60000)cap=12;else if(idle>15000)cap=20}}
   if(cap!==curCap){curCap=cap;capT=now;fpsT=now;fpsN=0}
   if(cap&&now-lastF<1000/cap-3){requestAnimationFrame(loop);return}lastF=now;if(needRes){needRes=false;resize()}/* Größe erst unmittelbar vor dem Zeichnen ändern: sonst bleibt die geleerte Fläche bis zum nächsten Bild schwarz */frame()}
 requestAnimationFrame(loop);
 window.__cover={scene,camera,renderer,frame,stat};
+if(window.__atmos)window.__atmos.wake=wake;
+/* Eingaben im Rahmen erreichen das Spiel nicht von selbst: an den Ruhemodus weitergeben */
+if(GAME)for(const e of['pointerdown','pointermove','wheel','keydown','touchstart'])addEventListener(e,()=>{try{parent.HBidle&&parent.HBidle.wake()}catch(_){}},{capture:true,passive:true});
 
