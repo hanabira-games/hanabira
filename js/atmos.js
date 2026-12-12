@@ -74,7 +74,37 @@ function addTile(q,r,e,id){const x=2*A*(q+r*.5),z=2*A*r*.8660254,rr=rng(id*977+1
     if(t.houses.some(h=>Math.hypot(h.lx-lx,h.lz-lz)<6.2))continue;const k=rr(),v=k<.34?0:k<.72?1:2;t.houses.push({lx,lz,v,ry:Math.atan2(-lx,-lz)+(rr()-.5)*.9+(rad<2?rr()*6:0),seed:Math.floor(rr()*1e6)})}
   TILES.set(key(q,r),t);return t}
 function polyD(list,lx,lz){let m=1e9;for(const p of list)for(let i=0;i<p.length-1;i++){const ax=p[i][0],az=p[i][1],dx=p[i+1][0]-ax,dz=p[i+1][1]-az,s=clamp(((lx-ax)*dx+(lz-az)*dz)/(dx*dx+dz*dz),0,1),d=Math.hypot(lx-ax-dx*s,lz-az-dz*s);if(d<m)m=d}return m}
-function pads(t){for(const h of t.houses){const x=t.x+h.lx,z=t.z+h.lz;h.x=x;h.z=z;t.pads.push({x,z,r:h.v>=2?1.9:2.8,y:baseH(x,z)*.4+.47})}}
+function pads(t){for(const h of t.houses){const x=t.x+h.lx,z=t.z+h.lz;h.x=x;h.z=z;t.pads.push({x,z,r:h.v>=2?1.9:2.8,y:baseH(x,z)*.4+.47})}trails(t)}
+/* Trampelpfade im Dorf: von Haustür zu Haustür, von dort zu jeder Dorfkante (der Nachbar läuft auf denselben Punkt zu, so geht der Pfad nahtlos weiter)
+   und zu einem angrenzenden Gebiet, wo er im Gras ausläuft. Jeder Pfad ist eine Bézierkurve, deren Bogen den Häusern und dem Fluss ausweicht */
+const NODORF=Q.has('nodorf');
+function trails(t){t.trail=[];if(Q.has('notrail'))return;const H=t.houses,HW=[4.4,3.5,2.3,2],HD=[3,2.7,2,1.7],hr=h=>Math.max(HW[h.v],HD[h.v])*.5+.45,dEdge=[];t.e.forEach((c,i)=>{if(c==='D')dEdge.push(i)});
+  if(!H.length&&dEdge.length<2)return;const r=rng(t.id*311+9),doors=H.map(h=>{const f=HD[h.v]*.5+.95;return[h.lx+Math.sin(h.ry)*f,h.lz+Math.cos(h.ry)*f]});
+  const route=(a,b,w,fade)=>{const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l;let best=null,bs=-1e9;
+    for(const k of[0,1.2,-1.2,2.4,-2.4,3.6,-3.6,5,-5]){const cx=mx+nx*k+(r()-.5)*.6,cz=mz+nz*k+(r()-.5)*.6,p=[];let cl=9,pen=0;
+      for(let i=0;i<=16;i++){const s=i/16,u=1-s,x=u*u*a[0]+2*u*s*cx+s*s*b[0],z=u*u*a[1]+2*u*s*cz+s*s*b[1];p.push([x,z]);if(s<.08||s>.92)continue;
+        for(const h of H)cl=Math.min(cl,Math.hypot(x-h.lx,z-h.lz)-hr(h));if(t.riv.length&&riverD(t,x,z)<2.3)pen+=2;if(hexDl(x,z)<.4&&s<.85)pen+=1}
+      const sc=Math.min(cl,1.1)*4-Math.abs(k)*.18-pen;if(sc>bs){bs=sc;best=p}}
+    let L=0;const cum=[0];for(let i=1;i<best.length;i++){L+=Math.hypot(best[i][0]-best[i-1][0],best[i][1]-best[i-1][1]);cum.push(L)}t.trail.push({p:best,cum,L,w,f:fade})};
+  /* Häuser untereinander: kürzeste Verbindungen (Prim) */
+  if(doors.length>1){const inT=[0];while(inT.length<doors.length){let bd=1e9,bi=-1,bj=-1;for(const i of inT)for(let j=0;j<doors.length;j++){if(inT.includes(j))continue;const d=Math.hypot(doors[i][0]-doors[j][0],doors[i][1]-doors[j][1]);if(d<bd){bd=d;bi=i;bj=j}}inT.push(bj);route(doors[bi],doors[bj],.74,false)}}
+  /* zu jeder Dorfkante: ein fester Punkt auf der Kante, seitlich der Mitte (die Seite hängt nur von der Weltlage ab, beide Nachbarn wählen dieselbe) */
+  const ePts=dEdge.map(i=>{const mx=DIR[i][0]*A,mz=DIR[i][1]*A;let tx=-DIR[i][1],tz=DIR[i][0];if(tx<-1e-6||(Math.abs(tx)<1e-6&&tz<0)){tx=-tx;tz=-tz}
+    const wx=Math.round((t.x+mx)*2),wz=Math.round((t.z+mz)*2),sd=rng(wx*7919+wz*104729+3)()<.5?-1:1;return[mx+tx*2.5*sd+DIR[i][0]*.3,mz+tz*2.5*sd+DIR[i][1]*.3]});
+  if(doors.length)for(const e of ePts){let bd=1e9,b=null;for(const d of doors){const dd=Math.hypot(d[0]-e[0],d[1]-e[1]);if(dd<bd){bd=dd;b=d}}route(b,e,.7,false)}
+  else for(let i=1;i<ePts.length;i++)route(ePts[i-1],ePts[i],.7,false);
+  /* hinaus in ein Nachbargebiet (Reisfeld, Wiese, Wald, Zengarten): läuft dort im Gras aus */
+  if(doors.length){const pref={R:4,S:2,M:2,P:2,Z:1};let best=null,bs=-1e9;t.e.forEach((c,i)=>{if(!pref[c])return;const ex=DIR[i][0]*7.6,ez=DIR[i][1]*7.6;if(t.riv.length&&riverD(t,ex,ez)<3)return;let bd=1e9,b=null;for(const d of doors){const dd=Math.hypot(d[0]-ex,d[1]-ez);if(dd<bd){bd=dd;b=d}}const sc=pref[c]-bd*.25+r()*.5;if(sc>bs){bs=sc;best=[b,[ex,ez]]}});
+    if(best)route(best[0],best[1],.62,true)}}
+/* wie stark der Boden an einer Stelle Erde/Kies statt Gras ist (0 … 1): Pfade, Hofplatz um die Häuser, lichte Stellen im Dorf */
+let ET=0;/* ET: Anteil Trampelpfad an dieser Stelle (heller, festgetretener Boden) */
+function earthV(t,lx,lz,x,z,wD){ET=0;if(NODORF)return 0;let e=0;const n=fbm(x*.9+21,z*.9,2),n2=fbm(x*2.6-7,z*2.6,2);
+  for(const tr of t.trail){const p=tr.p;let m=1e9,ms=0;for(let i=0;i<p.length-1;i++){const ax=p[i][0],az=p[i][1],dx=p[i+1][0]-ax,dz=p[i+1][1]-az,s=clamp(((lx-ax)*dx+(lz-az)*dz)/(dx*dx+dz*dz),0,1),d=Math.hypot(lx-ax-dx*s,lz-az-dz*s);if(d<m){m=d;ms=tr.cum[i]+s*(tr.cum[i+1]-tr.cum[i])}}
+    if(m>1.6)continue;const w=tr.w*(.7+.4*n+.35*n2);let v=sstep(w,w*.3,m);if(tr.f)v*=sstep(tr.L,tr.L*.7,ms)*.9;if(v>e)e=v;if(v>ET)ET=v}
+  for(const h of t.houses){const rr=[2.2,1.75,1.15,1][h.v]+.75+1.3*(n-.4)+.4*(n2-.5),d=Math.hypot(lx-h.lx,lz-h.lz);if(d<rr+.8){const v=sstep(rr+.8,rr-.5,d)*.85;if(v>e)e=v}}
+  if(wD>.1){const v=sstep(.15,.85,wD)*(.5+.32*sstep(.4,.68,fbm(x*.4+11,z*.4-3,2))+.15*n2);if(v>e)e=v}
+  return e}
+
 function riverD(t,lx,lz){let m=1e9;for(const p of t.riv)for(let i=0;i<p.length-1;i++){const ax=p[i][0],az=p[i][1],dx=p[i+1][0]-ax,dz=p[i+1][1]-az,s=clamp(((lx-ax)*dx+(lz-az)*dz)/(dx*dx+dz*dz),0,1),d=Math.hypot(lx-ax-dx*s,lz-az-dz*s);if(d<m)m=d}
   if(t.pond)m=Math.min(m,Math.hypot(lx-t.pond.x,lz-t.pond.z)-(t.pond.r-1.2));if(t.bay)for(const b of t.bay){const ux=lx-b.x,uz=lz-b.z;m=Math.min(m,Math.hypot(ux,uz)-(b.r-1.2+.3*Math.sin(3*Math.atan2(uz,ux)+b.p)))}return m}
 let lastT=null;
@@ -104,6 +134,7 @@ function normalAt(x,z,e=.07){return new V3(height(x-e,z)-height(x+e,z),2*e,heigh
 /* Probebrett: Mitte und sechs Nachbarn, alle Kanten passen zusammen */
 /* ?tile=SSDDWW zeigt ein einzelnes Plättchen (Kanten im Uhrzeigersinn ab rechts), z. B. für Vorschaubilder */
 if(!GAME&&Q.get('tile')){const t=addTile(0,0,Q.get('tile').toUpperCase().padEnd(6,'S').slice(0,6).split(''),+Q.get('id')||7);t.feat=Q.get('feat')||null;t.flag=Q.get('flag')||null;t.late=true;if(Q.get('cn')){t.cn=[...Q.get('cn')].map(c=>c==='1');t.cn.forEach((v,i)=>{if(v)addTile(NB[i][0],NB[i][1],[...'ZZZZZZ'],90+i)})}}
+else if(!GAME&&Q.get('board')){/* ?board=q,r,KANTEN,id;… baut ein kleines Brett nach Wunsch (Testbilder) */for(const s of Q.get('board').split(';')){const[q,rr,e,id]=s.split(',');addTile(+q,+rr,e.toUpperCase().split(''),+id||7)}for(const t of TILES.values()){t.cn=NB.map(n=>TILES.has(key(t.q+n[0],t.r+n[1])));pads(t)}}
 else if(!GAME){const C=['W','D','D','W','S','S'],s=['D','D','R','S','S','Z'],out=[['W','D','Z'],['D','D','R'],['R','R','R'],['W','S','R'],['S','S','S'],['Z','Z','S']];
   addTile(0,0,C,1);for(let i=0;i<6;i++){const e=[];e[(i+3)%6]=C[i];e[(i+2)%6]=s[i];e[(i+4)%6]=s[(i+5)%6];e[i]=out[i][0];e[(i+1)%6]=out[i][1];e[(i+5)%6]=out[i][2];addTile(NB[i][0],NB[i][1],e,2+i)}
   if(Q.get('n')){const n=+Q.get('n'),r=rng(5),L='SSRDDZ';let k=20;const cand=[];for(let q=-5;q<=5;q++)for(let rr=-5;rr<=5;rr++)if(Math.abs(q+rr)<=5)cand.push([q,rr]);const hd=c=>Math.max(Math.abs(c[0]),Math.abs(c[1]),Math.abs(c[0]+c[1]));cand.sort((a,b)=>hd(a)-hd(b));for(const[q,rr]of cand)if(TILES.size<n&&!TILES.has(key(q,rr))){const e=[];for(let i=0;i<6;i++){const nb=TILES.get(key(q+NB[i][0],rr+NB[i][1]));e[i]=nb?(nb.e[(i+3)%6]==='W'?'W':nb.e[(i+3)%6]):L[Math.floor(r()*6)]}addTile(q,rr,e,k++)}}
@@ -362,10 +393,10 @@ const quadG=new THREE.PlaneGeometry(1,1),petalG=(()=>{const g=new THREE.PlaneGeo
 const rockOf=dt=>[0,1,2].map(k=>{const g=new THREE.IcosahedronGeometry(1,dt),p=g.attributes.position,o=k*31.7;for(let i=0;i<p.count;i++){const vx=p.getX(i),vy=p.getY(i),vz=p.getZ(i),s=.72+.5*fbm(vx*1.3+o,vy*1.3+vz*1.3,3)+.12*fbm(vx*5+o,vz*5+vy*3,2);p.setXYZ(i,vx*s,vy*s*.7,vz*s)}g.computeVertexNormals();return g}),rockG=rockOf(LOW?2:3),rockL=rockOf(1),rockF=rockOf(0);
 const HOUSES=[{w:4.4,d:3,h:2.05,kind:'thatch',engawa:true,front:['W','d','d','W'],side:'wpW',rh:2.1},{w:3.5,d:2.7,h:2.0,kind:'tile',front:['W','d','w'],side:'Wpw',noren:-.02,chim:.9},{w:2.3,d:2,h:1.75,kind:'tile',front:['d','W'],side:'pWp',rh:1,lx:.15},{w:2,d:1.7,h:1.5,kind:'thatch',front:['d','W'],side:'pWp',rh:1.15}];
 const tileObjs=[],M4=new THREE.Matrix4(),QT=new THREE.Quaternion(),EU=new THREE.Euler(),SC=new V3(),PS=new V3(),CL=new THREE.Color(),UP=new V3(0,1,0);
-const stat={grass:0,bloss:0,ms:0},GA=new THREE.Color(.5,.52,.2),GB=new THREE.Color(.5,.54,.22);
+const stat={grass:0,bloss:0,ms:0},GA=new THREE.Color(.5,.52,.2),GB=new THREE.Color(.5,.54,.22),GD=new THREE.Color(.48,.46,.24);
 /* Raster je Plättchen: Höhe und Anteile von Wald und Zen einmal berechnen, danach nur noch nachschlagen */
 const GN=LOW?97:129;
-function gridOf(t){const h=new Float32Array(GN*GN),s=new Float32Array(GN*GN),zz=new Float32Array(GN*GN),gr=new Float32Array(GN*GN);for(let j=0;j<GN;j++)for(let i=0;i<GN;i++){const lx=-A+2*A*i/(GN-1),lz=-R+2*R*j/(GN-1),k=j*GN+i,x=t.x+lx,z=t.z+lz;h[k]=height(x,z);if(hexDl(lx,lz)>=-.2){const w=weights(t,lx,lz,x,z);s[k]=w[0];zz[k]=w[3];gr[k]=w[1]}}t.gh=h;t.gs=s;t.gz=zz;t.gr=gr;lastT=t}
+function gridOf(t){const h=new Float32Array(GN*GN),s=new Float32Array(GN*GN),zz=new Float32Array(GN*GN),gr=new Float32Array(GN*GN),ge=new Float32Array(GN*GN),gt=new Float32Array(GN*GN),tl=!!(t.trail&&(t.trail.length||t.houses.length||t.e.includes('D')));for(let j=0;j<GN;j++)for(let i=0;i<GN;i++){const lx=-A+2*A*i/(GN-1),lz=-R+2*R*j/(GN-1),k=j*GN+i,x=t.x+lx,z=t.z+lz;h[k]=height(x,z);if(hexDl(lx,lz)>=-.2){const w=weights(t,lx,lz,x,z);s[k]=w[0];zz[k]=w[3];gr[k]=w[1];if(tl){ge[k]=earthV(t,lx,lz,x,z,w[2]);gt[k]=ET}}}t.ge=ge;t.gt=gt;t.gh=h;t.gs=s;t.gz=zz;t.gr=gr;lastT=t}
 function gs(arr,lx,lz){const fx=clamp((lx+A)/(2*A),0,1)*(GN-1),fz=clamp((lz+R)/(2*R),0,1)*(GN-1),i=Math.min(GN-2,fx|0),j=Math.min(GN-2,fz|0),u=fx-i,v=fz-j,k=j*GN+i;return(arr[k]*(1-u)+arr[k+1]*u)*(1-v)+(arr[k+GN]*(1-u)+arr[k+GN+1]*u)*v}
 /* Baumvorlagen: einmal wachsen lassen, dann gedreht und skaliert wiederverwenden */
 const PROTO=[],PH=4.6;
@@ -709,10 +740,11 @@ function buildTile(t){const T0=performance.now(),g=new THREE.Group(),r=rng(t.id*
         c2.setRGB(.83,.79,.68).multiplyScalar(.9+.15*k2);c.r+=c2.r*wZ;c.g+=c2.g*wZ;c.b+=c2.b*wZ;
         c2.setRGB(.27,.4,.14).lerp(CL.setRGB(.42,.42,.18),k*.6);c.r+=c2.r*wM;c.g+=c2.g*wM;c.b+=c2.b*wM}
       if(t.cloud){const rr=Math.hypot(lx,lz);if(rr<4.8){c.lerp(c2.setRGB(.58,.54,.52).multiplyScalar(.75+.5*k2),sstep(4.8,3.6,rr));c.lerp(c2.setRGB(.3,.43,.17),sstep(1.9,1.2,rr))}}
+      const ev=t.ge?gs(t.ge,lx,lz):0;if(ev>.01&&y>WL+.03&&d>=2.05){const et=gs(t.gt,lx,lz);c2.setRGB(.5,.41,.29).lerp(CL.setRGB(.62,.57,.49),sstep(.5,.78,k2)*.8).lerp(CL.setRGB(.68,.59,.45),et*.75).multiplyScalar(.88+.24*k);c.lerp(c2,Math.min(1,ev*1.3))}
       if(dp<1.1&&y>WL+.03&&d>=2.05)c.lerp(c2.setRGB(.62,.52,.37).multiplyScalar(.8+.4*k2),sstep(1.1,.7,dp));
       if(nn.y<.8)c.lerp(c2.setRGB(.38,.33,.28),sstep(.8,.6,nn.y));
       pos.push(x,y,z);nor.push(nn.x,nn.y,nn.z);col.push(c.r,c.g,c.b);uv.push(x*.5,z*.5);az.push(y>WL&&dp>1.1?wZ*sstep(.75,.95,nn.y):0);
-      /* wo Gras wächst: dort nimmt der Boden in der Ferne dessen Grün an */{let g=y>WL+.1?(1-clamp(wZ*1.6,0,1))*sstep(.7,1.15,dp)*sstep(1.75,2.4,d):0;if(g>0)for(const p of t.pads){const pd=Math.hypot(x-p.x,z-p.z);if(pd<p.r*.9)g*=sstep(p.r*.7,p.r*.9,pd)}if(t.cloud){const rr=Math.hypot(lx,lz);if(rr<4.7&&rr>1.6)g=0}ag.push(g)}{let m=3;for(const o of t.zr){const dd=Math.hypot(lx-o[0],lz-o[1])-o[2]*.8;if(dd<m)m=dd}ar.push(m)}};
+      /* wo Gras wächst: dort nimmt der Boden in der Ferne dessen Grün an */{let g=y>WL+.1?(1-clamp(wZ*1.6,0,1))*sstep(.7,1.15,dp)*sstep(1.75,2.4,d):0;if(g>0)for(const p of t.pads){const pd=Math.hypot(x-p.x,z-p.z);if(pd<p.r*.9)g*=sstep(p.r*.7,p.r*.9,pd)}if(t.cloud){const rr=Math.hypot(lx,lz);if(rr<4.7&&rr>1.6)g=0}g*=1-Math.min(1,ev*1.15);ag.push(g)}{let m=3;for(const o of t.zr){const dd=Math.hypot(lx-o[0],lz-o[1])-o[2]*.8;if(dd<m)m=dd}ar.push(m)}};
     for(let s=0;s<6;s++){const a0=Math.PI/6+s*Math.PI/3,a1=a0+Math.PI/3,bx=Math.cos(a0)*R,bz=Math.sin(a0)*R,cx=Math.cos(a1)*R,cz=Math.sin(a1)*R,base=pos.length/3,id=(i,j)=>base+i*(n+1)-i*(i-1)/2+j;
       for(let i=0;i<=n;i++)for(let j=0;j<=n-i;j++)P(bx*i/n+cx*j/n,bz*i/n+cz*j/n);
       for(let i=0;i<n;i++)for(let j=0;j<n-i;j++){idx.push(id(i,j),id(i,j+1),id(i+1,j));if(j<n-i-1)idx.push(id(i+1,j),id(i,j+1),id(i+1,j+1))}}
@@ -759,9 +791,9 @@ function buildTile(t){const T0=performance.now(),g=new THREE.Group(),r=rng(t.id*
         fr=mg(L.map(q=>q.userData.only?q:q.userData.lf!==undefined?q.userData.lf:q.userData.lo!==undefined?q.userData.lo:q).filter(q=>q));lods=[md,fr]}
     keep(o,'b_'+k,hg,MAT[k],k!=='paper'&&k.slice(0,4)!=='lamp',lods);delete BK[k]}
   /* Sakura */
-  {const pl=[];let tries=0;const hk=t.hero?t.hero.k:0,thin=hk===1||hk===2||hk===11,maxT=Math.round((LOW?8:14)*(hk===1?.4:thin?.5:t.tun?.55:hk===7?1.5:1)),padM=thin?3.2:hk===7?2:1.5,gd=hk===7?[Math.cos(t.hero.dir),Math.sin(t.hero.dir)]:null;while(pl.length<maxT&&tries++<500){const lx=(r()-.5)*2*A,lz=(r()-.5)*2*R;if(hexDl(lx,lz)<1.5)continue;const x=t.x+lx,z=t.z+lz;if(weights(t,lx,lz,x,z)[0]<.62)continue;if(t.riv.length&&riverD(t,lx,lz)<(t.tun?3.7:2.5))continue;if(t.tun&&Math.hypot(lx-t.bridge.lx,lz-t.bridge.lz)<4.6)continue;if(t.path.length&&polyD(t.path,lx,lz)<1.8)continue;
+  {const pl=[];let tries=0;const hk=t.hero?t.hero.k:0,thin=hk===1||hk===2||hk===11,maxT=Math.round((LOW?8:14)*(hk===1?.4:thin?.5:t.tun?.55:hk===7?1.5:1)),padM=thin?3.2:hk===7?2:1.5,gd=hk===7?[Math.cos(t.hero.dir),Math.sin(t.hero.dir)]:null;while(pl.length<maxT&&tries++<500){const lx=(r()-.5)*2*A,lz=(r()-.5)*2*R;if(hexDl(lx,lz)<1.5)continue;const x=t.x+lx,z=t.z+lz;if(weights(t,lx,lz,x,z)[0]<.62)continue;if(t.riv.length&&riverD(t,lx,lz)<(t.tun?3.7:2.5))continue;if(t.tun&&Math.hypot(lx-t.bridge.lx,lz-t.bridge.lz)<4.6)continue;if(t.path.length&&polyD(t.path,lx,lz)<1.8)continue;if(gs(t.ge,lx,lz)>.2)continue;
       if(gd){const ux=lx-t.hero.lx,uz=lz-t.hero.lz,f=ux*gd[0]+uz*gd[1];if(f>0&&Math.abs(uz*gd[0]-ux*gd[1])<2.9+f*.1)continue}if(pl.some(p=>Math.hypot(p[0]-x,p[1]-z)<(hk===7?2:2.7))||t.pads.some(p=>Math.hypot(p.x-x,p.z-z)<p.r+padM)||(t.keep&&t.keep.some(p=>Math.hypot(p[0]-x,p[1]-z)<p[2])))continue;pl.push([x,z,hk===7?2.7+1.3*r():3.6+2.4*r()])}
-    if(t.e.includes('D')&&!t.e.includes('S')&&r()<.8){const h=t.houses[0];if(h)pl.push([h.x+Math.cos(h.ry)*3.6,h.z-Math.sin(h.ry)*3.6,3.4+r()])}
+    if(t.e.includes('D')&&!t.e.includes('S')&&r()<.8){const h=t.houses[0];if(h){const tx=h.x+Math.cos(h.ry)*3.6,tz=h.z-Math.sin(h.ry)*3.6;if(gs(t.ge,tx-t.x,tz-t.z)<.2)pl.push([tx,tz,3.4+r()])}}
     if(t.ty.includes(3))for(let k=0;k<80;k++){const lx=(r()-.5)*2*A,lz=(r()-.5)*2*R;if(hexDl(lx,lz)<2.4||(t.feat==='pilger'&&(Math.hypot(lx,lz)<5.4||polyD(t.path,lx,lz)<3.4))||weights(t,lx,lz,t.x+lx,t.z+lz)[3]<.85||(t.riv.length&&riverD(t,lx,lz)<2.6)||(t.path.length&&polyD(t.path,lx,lz)<1.8)||t.pads.some(p=>Math.hypot(p.x-t.x-lx,p.z-t.z-lz)<p.r+1.5))continue;pl.push([t.x+lx,t.z+lz,2.5+r(),1]);break}
     if(t.tun){const p=t.riv[0];for(const[i,sd]of[[6,-1],[18,1],[7,1],[17,-1]]){const dx=p[i+1][0]-p[i-1][0],dz=p[i+1][1]-p[i-1][1],l=Math.hypot(dx,dz);pl.push([t.x+p[i][0]-dz/l*3*sd,t.z+p[i][1]+dx/l*3*sd,4.2+.6*r()])}}
     if(t.hill)for(const a of[.7,2.9,4.6])pl.push([t.x+Math.cos(a)*5.2,t.z+Math.sin(a)*5.2,3+r()]);
@@ -776,11 +808,12 @@ function buildTile(t){const T0=performance.now(),g=new THREE.Group(),r=rng(t.id*
         EU.set(r()*6.28,r()*6.28,r()*6.28);QT.setFromEuler(EU);SC.setScalar(b.s);M4.compose(b.p,QT,SC);im.setMatrixAt(i,M4);if(b.m)CL.setRGB(1,.34,.16).lerp(C0,.12*b.t).lerp(CM,b.u*.6);else CL.copy(C0).lerp(C1,b.t).lerp(C2,b.u*b.u*.55);CL.multiplyScalar(mix(.6,1.05,sstep(.25,1.,dist+(.5+.5*nn.y)*.3)));im.setColorAt(i,CL)});
       im.castShadow=true;im.customDepthMaterial=mat.userData.dep;im.boundingSphere=BS;g.add(im);o.bl=im;o.blN=n;stat.bloss+=n}}
   /* Gras, Reis, Blumen, Blütenblätter */
-  {const N=t.lite?(LOW?12000:30000):LOW?22000:(+Q.get('grass')||110000),mat=grassMat(),im=new THREE.InstancedMesh(VEG?bladeG4:bladeG,mat,N),rice=[],fl=[],tr=o.trees||[],late=[];let i=0,guard=0;
-    while(i+late.length/2<N&&guard++<N*3){const lx=(r()-.5)*2*A,lz=(r()-.5)*2*R;if(hexDl(lx,lz)<.05)continue;const x=t.x+lx,z=t.z+lz,y=gs(t.gh,lx,lz);if(y<WL+.1)continue;const wS=gs(t.gs,lx,lz),wZ=gs(t.gz,lx,lz);
+  {const N=t.lite?(LOW?12000:30000):LOW?22000:(+Q.get('grass')||110000),mat=grassMat(),im=new THREE.InstancedMesh(VEG?bladeG4:bladeG,mat,N),rice=[],fl=[],tr=o.trees||[],late=[];let i=0,guard=0,bare=0;
+    while(i+late.length/2+bare<N&&guard++<N*3){const lx=(r()-.5)*2*A,lz=(r()-.5)*2*R;if(hexDl(lx,lz)<.05)continue;const x=t.x+lx,z=t.z+lz,y=gs(t.gh,lx,lz);if(y<WL+.1)continue;const wS=gs(t.gs,lx,lz),wZ=gs(t.gz,lx,lz);
       if(wZ>.35&&r()<wZ*1.3)continue;if(t.cloud&&Math.hypot(lx,lz)<4.7&&Math.hypot(lx,lz)>1.6)continue;if(y<WL+.4&&gs(t.gr,lx,lz)>.5&&r()<.9)continue;if(t.path.length&&polyD(t.path,lx,lz)<.8+.25*r())continue;if(wS>.5&&r()<.25)continue;const d=t.riv.length?riverD(t,lx,lz):9;if(d<1.75)continue;let inH=false;for(const p of t.pads)if(Math.hypot(x-p.x,z-p.z)<p.r*.78)inH=true;if(inH)continue;
-      const k=fbm(x*.8+4,z*.8,3),near=sstep(3,1.8,d),hgt=(wS>.5?.2+.22*r():.24+.3*r())*(.7+.7*k)+near*.35*r();EU.set((r()-.5)*.5,r()*6.28,(r()-.5)*.5);QT.setFromEuler(EU);SC.set(1+r(),hgt,1);PS.set(x,y-.02,z);M4.compose(PS,QT,SC);
-      if(wS>.5)CL.setRGB(.26,.42,.13).lerp(GA,k*.6+r()*.2);else CL.setRGB(.27,.46,.15).lerp(GB,k*.55+r()*.25);CL.multiplyScalar(.8+.3*r());
+      /* Dorf: auf Pfaden und Hofplatz bleibt der Boden frei; der Platz zählt mit, das Gras wandert nicht anderswohin */const ev=gs(t.ge,lx,lz);if(ev>.02&&r()<ev*1.12){bare++;continue}
+      const k=fbm(x*.8+4,z*.8,3),near=sstep(3,1.8,d),hgt=((wS>.5?.2+.22*r():.24+.3*r())*(.7+.7*k)+near*.35*r())*(1-.55*ev);EU.set((r()-.5)*.5,r()*6.28,(r()-.5)*.5);QT.setFromEuler(EU);SC.set(1+r(),hgt,1);PS.set(x,y-.02,z);M4.compose(PS,QT,SC);
+      if(wS>.5)CL.setRGB(.26,.42,.13).lerp(GA,k*.6+r()*.2);else CL.setRGB(.27,.46,.15).lerp(GB,k*.55+r()*.25);CL.multiplyScalar(.8+.3*r());if(ev>.02)CL.lerp(GD,ev*.6);
       if(r()<.012)fl.push([x,y+hgt*.9,z,r()]);let cv=false;for(const p of tr)if(Math.hypot(x-p[0],z-p[1])<p[2]*.42){cv=true;break}
       if(cv&&((i+late.length/2)%20)<11)late.push(M4.clone(),CL.clone());else{im.setMatrixAt(i,M4);im.setColorAt(i,CL);i++}}
     o.grassK=i;for(let k=0;k<late.length;k+=2){im.setMatrixAt(i,late[k]);im.setColorAt(i,late[k+1]);i++}
