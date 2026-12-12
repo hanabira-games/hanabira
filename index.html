@@ -121,7 +121,7 @@ details .btn{margin-top:8px}
 @media(max-width:700px){.cgrid{grid-template-columns:minmax(0,1fr)}}
 .mapbox{border-radius:20px;background:linear-gradient(180deg,#f7dfe7,#f3ecdc 55%,#e6efd6);padding:6px;color:#3a2f33}
 .map{width:100%;height:auto;display:block}
-.map .dt path{fill:#fffaf4;stroke:#c9b8a3;stroke-width:1.3;stroke-linejoin:round}.map .dt circle{fill:#e6d8c6}.map .dt.on path{fill:#d9577e;stroke:#b9506f}.map .dt.on circle{fill:#f7d27a}.map .dt.nx path{stroke:#d9577e;stroke-width:2.4}
+.map .dt path{fill:#fffaf4;stroke:#c9b8a3;stroke-width:1.3;stroke-linejoin:round}.map .dt circle{fill:#e6d8c6}.map .dt.on path{fill:#d9577e;stroke:#b9506f}.map .dt.on circle{fill:#f7d27a}.map .dt.nx path{stroke:#d9577e;stroke-width:2.4}.map .dt.dd{opacity:.35}
 .map .hz.on{fill:#c8423a}.map text.hz{fill:#d3bfc3}.map text.hz.on{fill:#c8423a}
 .mapbox.mini{max-width:330px;margin:6px auto 12px}
 .map .pon{fill:none;stroke:#d9577e;stroke-width:5;stroke-linecap:round;stroke-dasharray:0 11}
@@ -463,7 +463,13 @@ const COLS=['S','R','D','P','W'];
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fmtDate=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?(+m[3])+'.'+(+m[2])+'.'+m[1]:'–'};
 const nodeReached=(c,id)=>id==='start'||SEGS.some(s=>s.t===id&&(c.prog[s.id]||0)>=s.n);
-const frontier=c=>SEGS.filter(s=>nodeReached(c,s.f)&&(c.prog[s.id]||0)<s.n);
+// Führen mehrere Wege zum selben Ziel, steht nur der kürzeste zur Wahl (am wenigsten offene Schritte, bei Gleichstand der erste); ist das Ziel erreicht, keiner mehr
+const segLeft=(c,s)=>s.n-(c.prog[s.id]||0);
+const segDead=(c,s)=>segLeft(c,s)>0&&nodeReached(c,s.t);
+const frontier=c=>{const best={};for(const s of SEGS)if(nodeReached(c,s.f)&&segLeft(c,s)>0&&!nodeReached(c,s.t)&&(!best[s.t]||segLeft(c,s)<segLeft(c,best[s.t])))best[s.t]=s;
+  return SEGS.filter(s=>best[s.t]===s)};
+// angefangene Schritte auf Wegen, deren Ziel schon erreicht ist, kommen als Blütenblätter zurück
+function refundDead(c){let back=0;for(const s of SEGS)if((c.prog[s.id]||0)>0&&segDead(c,s)){back+=c.prog[s.id];delete c.prog[s.id]}c.petals=(+c.petals||0)+back;return back}
 const hasU=(c,id)=>c.unlocked.some(x=>x.id===id);
 const MODB=['truhe1','truhe2','drache','schrein','pagode','teehaus','mond','matsuri','speicher','steg','moench','hirsch','burgstadt','dorftor','gaertnerin','bauernhof','bluetentunnel','huegel','wolke'];
 function modsOf(c){const u=new Set(c.unlocked.map(x=>x.id));return{truhe1:u.has('truhe1'),truhe2:u.has('truhe2'),drache:u.has('drache'),schrein:u.has('drache'),hearts:Math.min(4,c.hearts.length),maxOpen:u.has('wunsch')?4:3,
@@ -666,6 +672,7 @@ function spendPetals(S,mv){const c=S.camp,seg=SEGS.find(s=>s.id===mv.seg);if(!S.
     else if(t==='truhe2'){nc.unlocked.push({id:t,...d});nc.ach.push({id:'bluete',...d});msgs.push('die Zweite Truhe')}
     else if(DIRECT.includes(t)){nc.unlocked.push({id:t,...d});msgs.push('„'+NODEINFO[t].name+'“')}
     else if(ACH.includes(t)){nc.ach.push({id:t,...d});msgs.push('den Erfolg „'+NODEINFO[t].name+'“')}}
+  const back=refundDead(nc);if(back)msgs.push(petN(back)+' von einem anderen Weg dorthin zurück');
   N.log=[...N.log,{u:mv.u,nm:mv.nm,id:(S.rev||0)+1,t:'setzt '+petN(k)+(msgs.length?' und erreicht '+msgs.join(' und '):'')}].slice(-8);return N}
 const snap=S=>{const c=JSON.parse(JSON.stringify(S));delete c.prev;delete c.prevBy;return c};
 function applyAction(S,mv){const N=applyAction0(S,mv);if(!N)return null;
@@ -700,6 +707,7 @@ function clean(d,deep){ // geteilte und geladene Daten sind nicht vertrauenswür
     hearts:arr(c.hearts).slice(0,10).map(dd)};
   // Kampagnenkarte v6 (7.12.2026): Blütentunnel/Aussichtshügel liegen jetzt dort, wo Pagoden/Mondschein lagen; wer sie schon erreicht hatte, behält beides
   for(const[sg,nd,old,sg2]of[['no','bluetentunnel','pagode','px'],['nr','huegel','mond','py']])if((prog[sg]||0)>=10&&!camp.unlocked.some(x=>x.id===nd)){camp.unlocked.push({id:nd,round:camp.round,date:today()});if(camp.ach.some(x=>x.id===old)||camp.unlocked.some(x=>x.id===old))prog[sg2]=6}
+  refundDead(camp);
   if(camp.unlocked.some(x=>x.id==='truhe1')&&!camp.ach.some(x=>x.id==='herz6'))camp.ach.push({id:'herz6',round:camp.round,date:today()});
   const dm=d.mods&&typeof d.mods==='object'?d.mods:modsOf(camp),mods={hearts:num(dm.hearts),maxOpen:Math.min(4,Math.max(3,num(dm.maxOpen)||3))};
   for(const b of MODB)mods[b]=!!dm[b];mods.lin=!!dm.lin;mods.cross=dm.cross===2?2:!!dm.cross;mods.mono=!!dm.mono;mods.few=!!dm.few;mods.flag1=!!dm.flag1;mods.bend=!!dm.bend;mods.dbl=arr(dm.dbl).filter(t=>TT.includes(t));
@@ -798,7 +806,7 @@ function drawPlayers(){const pl=$('players');pl.textContent='';const ps=Object.e
   ps.forEach(([id,p])=>{const d=el('span','dot');d.style.background=PCOL[(+p.c||0)%PCOL.length];d.style.opacity=on.has(id)?1:.3;d.title=p.name+(on.has(id)?'':' (offline)');pl.append(d);if(ps.length<=3){const s=el('span','',p.name+(id===uid?' (du)':''));s.style.opacity=on.has(id)?1:.5;pl.append(s)}})}
 const UNLS=['truhe1','truhe2','speicher','matsuri','steg','moench','hirsch','dorftor','gaertnerin','burgstadt','bauernhof','bluetentunnel','huegel','wolke','pagode','mond','drache','paket4',...DBLF];
 const achOpen=(c,id)=>c.ach.some(x=>x.id===id)&&!hasU(c,rewardOf(id));
-function progressEl(c){const d=el('div'),fr=frontier(c),left=SEGS.reduce((a,s)=>a+s.n-(c.prog[s.id]||0),0);
+function progressEl(c){const d=el('div'),fr=frontier(c),left=SEGS.some(s=>!nodeReached(c,s.t));
   d.append(el('p','small',c.petals>0?'Ihr habt '+petN(c.petals)+' zu setzen.':left?'Gesamt '+c.total+' Punkte · '+c.unlocked.length+' von '+UNLS.length+' Zusätzen freigeschaltet'+(c.ach.some(a=>achOpen(c,a.id))?' · offene Erfolge: '+c.ach.filter(a=>achOpen(c,a.id)).map(a=>NODEINFO[a.id].name).join(', '):''):'Der ganze Weg ist gegangen. Alle Zusätze sind freigeschaltet.'));
   if(c.petals>0&&!fr.length)d.lastChild.textContent='Gesamt '+c.total+' Punkte. Der Weg ist zu Ende gegangen.';return d}
 const iconCache={};
@@ -829,8 +837,8 @@ function mapSvg(c){
   const hex=(x,y,r)=>[0,1,2,3,4,5].map(k=>{const a=(30+60*k)*Math.PI/180;return(x+Math.cos(a)*r).toFixed(1)+','+(y+Math.sin(a)*r).toFixed(1)}).join(' ');
   const fr=new Set(frontier(c).map(s=>s.id));let dots='',nodes='';
   const PET='M0,0L-0.7,-1.0Q-3.5,-6.0 0.0,-5.1Q3.5,-6.0 0.7,-1.0ZM0,0L0.7,-0.9Q4.6,-5.1 4.9,-1.6Q6.8,1.4 1.2,0.3ZM0,0L1.1,0.4Q6.3,2.8 3.0,4.2Q0.7,6.9 0.0,1.2ZM0,0L-0.0,1.2Q-0.7,6.9 -3.0,4.2Q-6.3,2.8 -1.1,0.4ZM0,0L-1.2,0.3Q-6.8,1.4 -4.9,-1.6Q-4.6,-5.1 -0.7,-0.9Z';
-  for(const s of SEGS){const pr=c.prog[s.id]||0,ps=segPts(s);ps.forEach(([x,y],i)=>{const on=i<pr,next=!on&&i===pr&&fr.has(s.id)&&c.petals>0,heart=s.h.includes(i+1);
-    dots+=heart?'<text class="hz'+(on?' on':'')+'" x="'+x.toFixed(1)+'" y="'+(y+5).toFixed(1)+'">♥</text>':'<g class="dt'+(on?' on':next?' nx':'')+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+')"><path d="'+PET+'"/><circle r="1.4"/></g>'})}
+  for(const s of SEGS){const pr=c.prog[s.id]||0,ps=segPts(s),dead=segDead(c,s)?' dd':'';ps.forEach(([x,y],i)=>{const on=i<pr,next=!on&&i===pr&&fr.has(s.id)&&c.petals>0,heart=s.h.includes(i+1);
+    dots+=heart?'<text class="hz'+(on?' on':'')+'" x="'+x.toFixed(1)+'" y="'+(y+5).toFixed(1)+'">♥</text>':'<g class="dt'+(on?' on':next?' nx':dead)+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+')"><path d="'+PET+'"/><circle r="1.4"/></g>'})}
   for(const[id,p]of Object.entries(NODES)){const u=NODEINFO[id],got=c.unlocked.find(x=>x.id===rewardOf(id)),op=ACH.includes(id)&&achOpen(c,id),st=id==='start';
     const cls=st||got?'nc':op?'np':'nl',name=st?'Start':u.name,w=name.replace(/-/g,'- ').split(' '),l1=w.length>1?w[0]:name,l2=w.length>1?w.slice(1).join(' '):'',fs=x=>x.length>9?' style="font-size:'+(x.length>10?9.5:11)+'px"':'',r=NR(id);
     const sub=st?fmtDate(c.started):got?'Runde '+got.round:op?'Erfolg offen':'',ty=p.y-(l2?7:2)-(sub?4:0);
