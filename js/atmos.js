@@ -1025,12 +1025,18 @@ if(GAME){const Art=parent.HBAtmos.Art,Y=.7,hexX=(q,r)=>2*A*(q+r*.5),hexZ=r=>1.5*
     lb.textContent='';labels.length=0;lantG.clear();const mk=(d,q,r,y)=>{lb.append(d);labels.push([d,hexX(q,r),y,hexZ(r)])};
     const SPECNM=m=>{const p=GAME.board.get(key(m.q,m.r)),sp=p&&GAME.specOf&&GAME.specOf(p.tile);return sp?sp.name:''};
     const lnk=(d,k,nm)=>{if(k&&GAME.specInfo){d.classList.add('lnk');d.onclick=()=>GAME.specInfo(k);d.title=nm+': antippen für Infos'}};// Schild eines Sonderplättchens führt zu dessen Infos
-    for(const m of GAME.markers())if(m.type==='flag'){const p=GAME.board.get(key(m.q,m.r));if(!p)continue;const d=document.createElement('div');d.className='lb3 flag3';d.textContent='⚑';d.style.background=ecol(m.t);d.title='Banner';if(m.k)lnk(d,m.k,SPECNM(m));mk(d,p.q,p.r,8.2);labels[labels.length-1][4]=key(p.q,p.r)}// Banner nur, wo es das eine Schild des Plättchens ist
+    for(const m of GAME.markers())if(m.type==='flag'){const p=GAME.board.get(key(m.q,m.r));if(!p)continue;const d=document.createElement('div'),A=GAME.area;d.className='lb3 flag3'+(A&&A.q===m.q&&A.r===m.r?' on':'');d.textContent='⚑';d.style.background=ecol(m.t);d.title='Antippen: Gebiet dieses Banners zeigen';d.onclick=()=>GAME.flagTap(m.q,m.r);mk(d,p.q,p.r,8.2);labels[labels.length-1][4]=key(p.q,p.r)}// Banner nur, wo es das eine Schild des Plättchens ist
     for(const m of GAME.markers()){const d=document.createElement('div');
       if(m.type==='task'){d.className='lb3 wish3';d.textContent=m.txt;if(Art.iconURL){const im=new Image();im.src=Art.iconURL(m.t);im.alt='';d.prepend(im)}d.style.borderColor=(Art.TASKCOL||Art.DARKER)[m.t];d.title=m.title;if(m.k){d.classList.add('lnk');d.onclick=()=>GAME.specInfo(m.k)}mk(d,m.q,m.r,6.5)}
       else if(m.type==='spec'){if(!GAME.specBtn)continue;const sb=document.createElement('button');sb.type='button';GAME.specBtn(sb,m);sb.classList.add('lb3');sb.onclick=()=>GAME.specInfo(m.k);mk(sb,m.q,m.r,8.2)}// Sonderplättchen: Zeichen antippen öffnet die Infos
-      else if(m.type==='heart'){if(!Art.lantern3)continue;const L=Art.lantern3(THREE),x=hexX(m.q,m.r),z=hexZ(m.r);L.scale.setScalar(4.2);L.position.set(x,8.5,z);L.userData.ph=x*.17+z*.09;L.rotation.y=L.userData.ph;lantG.add(L)}// Himmelslaterne schwebt über dem Plättchen
-      else if(m.type==='feat'){d.className='lb3 feat3';for(const f of m.ring){const e=document.createElement('i');if(f)e.className='on';d.append(e)}if(m.k)lnk(d,m.k,SPECNM(m));mk(d,m.q,m.r,7.5)}}}
+      else if(m.type==='heart'){if(!Art.lantern3)continue;const L=Art.lantern3(THREE),x=hexX(m.q,m.r),z=hexZ(m.r);L.scale.setScalar(4.2);L.position.set(x,8.5,z);L.userData.ph=x*.17+z*.09;L.rotation.y=L.userData.ph;lantG.add(L);// Himmelslaterne schwebt über dem Plättchen, darunter ihre Punkte (+X zählt mit jeder passenden Nachbarkante hoch)
+        const lk=m.q+','+m.r;d.className='lb3 lan3';d.textContent='+'+(m.n||0);d.title=m.title||'';if(lanN.has(lk)&&m.n>lanN.get(lk))d.classList.add('pop');lanN.set(lk,m.n||0);mk(d,m.q,m.r,5.4)}
+      else if(m.type==='feat'){d.className='lb3 feat3';d.innerHTML=Art.ringSVG?Art.ringSVG(m.ring):'';if(m.k)lnk(d,m.k,SPECNM(m));mk(d,m.q,m.r,8.2)}}
+    areaSync()}
+  /* angetipptes Banner: alle Kanten seines Gebiets als Streifen in der Bannerfarbe (offene Kanten weiß) */
+  const lanN=new Map(),arS=new THREE.InstancedMesh(flat(new THREE.PlaneGeometry(R*.97,1.5)),bm({opacity:.95,side:THREE.DoubleSide,depthTest:false,toneMapped:false}),420);arS.count=0;arS.frustumCulled=false;arS.layers.set(2);arS.renderOrder=5.4;scene.add(arS);
+  function areaSync(){const AR=GAME.area;let n=0;if(AR){const col=ecol(AR.t);for(const e of AR.edges){if(n>=420)break;const x=hexX(e.q,e.r),z=hexZ(e.r),a=-e.i*Math.PI/3;M4.makeRotationY(-a-Math.PI/2).setPosition(x+Math.cos(a)*(A*.97-.8),1.1,z+Math.sin(a)*(A*.97-.8));arS.setMatrixAt(n,M4);arS.setColorAt(n,CC.set(e.open?'#ffffff':col));n++}}
+    arS.count=n;arS.instanceMatrix.needsUpdate=true;if(arS.instanceColor)arS.instanceColor.needsUpdate=true;orb.last=performance.now()}
   function lastRing(){const l=GAME.lastPlaced(),t=l&&TILES.get(key(l.q,l.r)),k=l&&t&&t.built?l.q+','+l.r+l.color:'';if(k===ringK)return;ringK=k;ring.visible=!!k;if(!k)return;const pos=[],idx=[],N=96;
     for(let i=0;i<=N;i++){const s=(i%N)/N*6,c=Math.floor(s),f=s-c,a0=Math.PI/6+c*Math.PI/3,a1=a0+Math.PI/3,lx=mix(Math.cos(a0),Math.cos(a1),f)*R,lz=mix(Math.sin(a0),Math.sin(a1),f)*R;for(const sc of[.9,.97]){const x=t.x+lx*sc,z=t.z+lz*sc;pos.push(x,Math.max(height(x,z),WL)+.5,z)}if(i<N)idx.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2)}
     ring.geometry.dispose();const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);ring.geometry=g;ring.material.color.set(l.color)}
@@ -1042,14 +1048,14 @@ if(GAME){const Art=parent.HBAtmos.Art,Y=.7,hexX=(q,r)=>2*A*(q+r*.5),hexZ=r=>1.5*
     let k='';oth.forEach((o,i)=>{const gh=gs[i];o.g.visible=!!gh;if(!gh)return;k+=gh.u+gh.q+','+gh.r+','+gh.rot+gh.kind+';';const act=gh.kind==='active',mp=plate.material.map;if(o.pl.material.map!==mp){o.pl.material.map=mp;o.pl.material.toneMapped=plate.material.toneMapped;o.pl.material.needsUpdate=true}
       o.pl.material.opacity=act?.8:.5;o.st.forEach((x,j)=>{x.material.color.set(ecol(cur.e[j]));x.material.opacity=act?.85:.55});o.rg.material.color.set(gh.color);o.g.position.set(hexX(gh.q,gh.r),(act?1.05:.8)+Math.sin(t*2.2+i)*.06,hexZ(gh.r));o.g.rotation.y=-gh.rot*Math.PI/3});
     if(k!==othK){othK=k;orb.last=performance.now()}}
-  gfx={pick,over:()=>ghost.visible||oth.some(o=>o.g.visible),
+  gfx={pick,over:()=>ghost.visible||arS.count>0||oth.some(o=>o.g.visible),
     tap(e,btn){if(!GAME.G)return;if(btn===2)GAME.rotate(1);else GAME.tap(pick(e.clientX,e.clientY),e.pointerType==='mouse')},
     hover(e){if(!GAME.G)return;const h=pick(e.clientX,e.clientY);GAME.hover=h&&GAME.slots.has(key(h[0],h[1]))?h:null;renderer.domElement.style.cursor=GAME.hover?'pointer':'grab'},
     proj(q,r){V.set(hexX(q,r),1,hexZ(r)).project(camera);return[(V.x+1)/2*innerWidth,(1-V.y)/2*innerHeight]},
     focus(q,r){orb.tx=hexX(q,r);orb.tz=hexZ(r);if(orb.td>110)orb.td=90;orb.last=performance.now()},
     frame(t){const G=GAME.G;if(!G){mini(null);oth.forEach(o=>o.g.visible=false);nbS.count=0;slotR.count=slotP.count=0;ghost.visible=ring.visible=false;marks.forEach(m=>m.visible=false);pe.hidden=true;if(skey){lb.textContent='';labels.length=0;skey=ringK=''}return}
       if(lantG.children.length){const ts=performance.now()/1000;for(const L of lantG.children){const u=L.userData;L.position.y=8.5+Math.sin(ts*1.2+u.ph)*.35;L.rotation.y=u.ph+ts*.15}}
-      const cur=GAME.curTile(),rot=GAME.rot,sk=gkey+'|'+rot+'|'+(cur?cur.id:'-')+'|'+G.done+'|'+GAME.slots.size;if(sk!==skey){skey=sk;slots();gk=''}lastRing();
+      const cur=GAME.curTile(),rot=GAME.rot,sk=gkey+'|'+rot+'|'+(cur?cur.id:'-')+'|'+G.done+'|'+GAME.slots.size+'|'+GAME.areaRev;if(sk!==skey){skey=sk;slots();gk=''}lastRing();
       const pv=GAME.sel||GAME.hover,show=!!(cur&&pv&&GAME.slots.has(key(pv[0],pv[1])));ghost.visible=show;if(!show){marks.forEach(m=>m.visible=false);pe.hidden=true;gk='';nbS.count=0}
       if(cur&&ready){const ck=G.seed+':'+cur.id,tx=pvTex(cur);if(ck!==curK){curK=ck;gx.setTransform(1,0,0,1,0,0);gx.clearRect(0,0,256,256);gx.translate(128,128);Art.drawTile(gx,cur,0,124);gt.needsUpdate=true;strips.forEach((m,i)=>m.material.color.set(ecol(cur.e[i])))}
         const mp=tx||gt;if(plate.material.map!==mp){plate.material.map=mp;plate.material.toneMapped=!!tx;plate.material.needsUpdate=true}mini(cur,rot,tx)}else mini(null)

@@ -445,5 +445,12 @@ const edgeCol=c=>c==='Z'?'#ebe1c3':TASKCOL[c]||'#ffffff';// Kantenfarben beim Au
 // Fahnen-Marker über Banner-Plättchen: farbiges Schild mit ⚑
 function flagMark(g,x,y,k,t){const w=20*k,h=18*k;g.save();g.shadowColor='rgba(80,40,50,.35)';g.shadowBlur=6*k;g.shadowOffsetY=2*k;g.fillStyle=TASKCOL[t]||'#e0648c';g.beginPath();g.roundRect(x-w/2,y-h,w,h,7*k);g.fill();g.restore();
   g.strokeStyle='#fff';g.lineWidth=1.8*k;g.beginPath();g.roundRect(x-w/2,y-h,w,h,7*k);g.stroke();g.fillStyle='#fff';g.font=`700 ${13*k}px system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('⚑',x,y-h/2+.5*k)}
-return{setSnow:b=>{SNOW=!!b},GROUND,DARKER,TASKCOL,edgeCol,flagMark,taskIcon,iconURL,heartMark,lanternMark,lanternSVG,lantern3,LANT,hexPath,corner,drawTile,miniTile,badge};
+// Ring-Zeichen (Matsuri-Bühne, Schrein, Pagode, Teehaus): kleines Sechseck, jede Seite leuchtet, sobald dort ein Nachbar liegt
+const RV=(i,r)=>{const a=(30-60*i)*Math.PI/180;return[Math.cos(a)*r,Math.sin(a)*r]},RON='#c8423a',ROFF='rgba(140,100,100,.32)';
+function ringSegs(r,sh){return[0,1,2,3,4,5].map(i=>{const p=RV(i,r),q=RV(i+1,r);return[p[0]+(q[0]-p[0])*sh,p[1]+(q[1]-p[1])*sh,q[0]+(p[0]-q[0])*sh,q[1]+(p[1]-q[1])*sh]})}
+function ringSVG(ring){const f=v=>v.toFixed(2),bg=[0,1,2,3,4,5].map(i=>(i?'L':'M')+RV(i,11.2).map(f).join(' ')).join('')+'Z';
+  return'<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="'+bg+'" fill="#fbf6ee" stroke="rgba(120,60,60,.25)" stroke-width=".8"/>'+ringSegs(7.6,.1).map((s,i)=>'<line x1="'+f(s[0])+'" y1="'+f(s[1])+'" x2="'+f(s[2])+'" y2="'+f(s[3])+'" stroke="'+(ring[i]?RON:ROFF)+'" stroke-width="3.6" stroke-linecap="round"/>').join('')+'</svg>'}
+function ringMark(g,x,y,k,ring){g.save();g.translate(x,y);g.scale(k,k);g.shadowColor='rgba(80,40,50,.3)';g.shadowBlur=5;g.shadowOffsetY=1.5;g.beginPath();for(let i=0;i<6;i++){const[a,b]=RV(i,11.2);i?g.lineTo(a,b):g.moveTo(a,b)}g.closePath();g.fillStyle='#fbf6ee';g.fill();g.shadowColor='transparent';g.strokeStyle='rgba(120,60,60,.25)';g.lineWidth=.8;g.stroke();
+  g.lineCap='round';g.lineWidth=3.6;ringSegs(7.6,.1).forEach((s,i)=>{g.strokeStyle=ring[i]?RON:ROFF;g.beginPath();g.moveTo(s[0],s[1]);g.lineTo(s[2],s[3]);g.stroke()});g.restore()}
+return{setSnow:b=>{SNOW=!!b},GROUND,DARKER,TASKCOL,edgeCol,flagMark,taskIcon,iconURL,heartMark,lanternMark,lanternSVG,ringSVG,ringMark,lantern3,LANT,hexPath,corner,drawTile,miniTile,badge};
 })();

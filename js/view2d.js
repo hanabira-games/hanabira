@@ -25,12 +25,14 @@
     cx.shadowColor='rgba(80,40,50,.35)';cx.shadowBlur=6*k;cx.shadowOffsetY=2*k;cx.fillStyle=m.c;cx.beginPath();cx.roundRect(x-w/2,y-h/2,w,h,h/2);cx.fill();cx.shadowColor='transparent';
     cx.strokeStyle='#fff';cx.lineWidth=2*k;cx.stroke();cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(m.g,x,y+(it?1:.5)*k);cx.restore();
     spHits.push({x,y,r:Math.max(w,h)/2+8,k:m.k})}
+  function lanChip(x,y,k,t){cx.save();cx.font=`800 ${11*k}px system-ui,sans-serif`;const h=17*k,w=Math.max(h,cx.measureText(t).width+10*k),gr=cx.createLinearGradient(0,y-h/2,0,y+h/2);gr.addColorStop(0,'#f0a13a');gr.addColorStop(1,'#d8572f');
+    cx.shadowColor='rgba(80,40,50,.3)';cx.shadowBlur=5*k;cx.shadowOffsetY=1.5*k;cx.fillStyle=gr;cx.beginPath();cx.roundRect(x-w/2,y-h/2,w,h,h/2);cx.fill();cx.shadowColor='transparent';cx.strokeStyle='#fff';cx.lineWidth=1.6*k;cx.stroke();cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(t,x,y+.5*k);cx.restore()}
   const spAt=(sx,sy)=>{for(let i=spHits.length-1;i>=0;i--){const h=spHits[i];if(Math.hypot(sx-h.x,sy-h.y)<h.r)return h}return null};
 
   function frame(t){
     if(!on||(window.HBidle&&HBidle.sleeping())){looping=false;return}requestAnimationFrame(frame);
     /* nur neu zeichnen, wenn sich etwas geändert hat; mit Blütenblättern höchstens 30 Bilder/s */
-    {const g=HB.G,c=g&&HB.curTile(),k=[cam.x,cam.y,cam.z,W,H,HB.rot,HB.sel,HB.hover,HB.dark,!!HB.settings.snow,g&&g.seed,g&&g.rev,g&&g.n,g&&g.placed&&g.placed.length,g&&HB.board.size,c&&c.id,g&&g.heartOn,g&&g.useStore,g&&g.turn,g&&HB.ghosts?HB.ghosts().map(e=>e.u+':'+e.q+','+e.r+','+e.rot+e.kind).join(';'):''].join('|'),pet=HB.settings.petals&&petals.length;
+    {const g=HB.G,c=g&&HB.curTile(),k=[cam.x,cam.y,cam.z,W,H,HB.rot,HB.sel,HB.hover,HB.dark,!!HB.settings.snow,g&&g.seed,g&&g.rev,g&&g.n,g&&g.placed&&g.placed.length,g&&HB.board.size,c&&c.id,g&&g.heartOn,HB.areaRev,g&&g.useStore,g&&g.turn,g&&HB.ghosts?HB.ghosts().map(e=>e.u+':'+e.q+','+e.r+','+e.rot+e.kind).join(';'):''].join('|'),pet=HB.settings.petals&&petals.length;
       if(k===drawKey&&t-lastDraw<(pet?30:500))return;drawKey=k;petK=Math.min(4,(t-lastDraw)/16.7);lastDraw=t}
     if(paperDark!==HB.dark||paperSnow!==!!HB.settings.snow)makePaper();
     cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle=paper||'#f3eadb';cx.fillRect(0,0,W,H);
@@ -42,14 +44,18 @@
         Art.hexPath(cx,HS*cam.z*.9,x,y);cx.fillStyle=ok?(dark?'rgba(226,120,154,.16)':'rgba(226,120,154,.12)'):'rgba(140,120,120,.06)';cx.fill();cx.setLineDash([4,5]);cx.strokeStyle=ok?'rgba(185,80,111,.55)':'rgba(140,120,120,.3)';cx.lineWidth=1.2;cx.stroke();cx.setLineDash([])}
       const list=[...board.values()].sort((a,b)=>a.r-b.r||a.q-b.q);
       for(const p of list){const[x,y]=w2s(p.q,p.r);if(x<-120||y<-120||x>W+120||y>H+140)continue;cx.drawImage(tileImg(p.tile,p.rot),x-CW/2*sc,y-CW/2*sc,CW*sc,CW*sc)}
+      // angetipptes Banner: alle Kanten seines Gebiets in der Bannerfarbe, offene Kanten hell gestrichelt
+      {const A=HB.area;if(A){const col=(Art.TASKCOL||{})[A.t]||Art.edgeCol(A.t);cx.save();cx.lineCap='round';for(const e of A.edges){const[sx,sy]=w2s(e.q,e.r),a0=(30-60*e.i)*Math.PI/180,a1=(-30-60*e.i)*Math.PI/180,rr=HS*k*.88,sh=.06,p0=[sx+Math.cos(a0)*rr,sy+Math.sin(a0)*rr],p1=[sx+Math.cos(a1)*rr,sy+Math.sin(a1)*rr];
+        const ln=()=>{cx.beginPath();cx.moveTo(p0[0]+(p1[0]-p0[0])*sh,p0[1]+(p1[1]-p0[1])*sh);cx.lineTo(p1[0]+(p0[0]-p1[0])*sh,p1[1]+(p0[1]-p1[1])*sh);cx.stroke()};
+        cx.setLineDash([]);cx.strokeStyle='#fff';cx.lineWidth=7.5*k;ln();cx.strokeStyle=col;cx.lineWidth=4.5*k;if(e.open)cx.setLineDash([5*k,5*k]);ln()}cx.restore()}}
       spHits.length=0;
       for(const m of HB.markers()){const[x,y]=w2s(m.q,m.r);
         if(m.type==='spec'){spec(x+20*k,y-14*k,k*1.1,m);continue}
-        if(m.k&&m.type==='task')spHits.push({x,y,r:26*k,k:m.k});else if(m.k&&m.type==='flag')spHits.push({x:x-20*k,y:y-28*k,r:16*k,k:m.k});else if(m.k&&m.type==='feat')spHits.push({x,y:y+8*k,r:34*k,k:m.k});// Schilder von Sonderplättchen führen zu den Infos
+        if(m.k&&m.type==='task')spHits.push({x,y,r:26*k,k:m.k});else if(m.type==='flag'){const q=m.q,r=m.r;spHits.push({x:x-20*k,y:y-28*k,r:16*k,fn:()=>HB.flagTap(q,r)})}else if(m.k&&m.type==='feat')spHits.push({x:x+20*k,y:y-14*k,r:18*k,k:m.k});// Schilder von Sonderplättchen führen zu den Infos, Banner zeigen ihr Gebiet
         if(m.type==='task')Art.badge(cx,x,y,k*1.1,m.t,m.txt);
         else if(m.type==='flag'&&Art.flagMark)Art.flagMark(cx,x-20*k,y-18*k,k*1.1,m.t);
-        else if(m.type==='heart'&&Art.lanternMark)Art.lanternMark(cx,x+22*k,y-16*k,k*1.1);
-        else if(m.type==='feat')m.ring.forEach((f,i)=>{const a=(-60*i)*Math.PI/180;cx.fillStyle=f?'#c8423a':'rgba(255,255,255,.75)';cx.strokeStyle='rgba(120,40,40,.5)';cx.lineWidth=1;cx.beginPath();cx.arc(x+Math.cos(a)*30*k,y+8*k+Math.sin(a)*30*k*.55,2.6*k,0,7);cx.fill();cx.stroke()})}
+        else if(m.type==='heart'&&Art.lanternMark){Art.lanternMark(cx,x+22*k,y-16*k,k*1.1);lanChip(x+22*k,y+4*k,k,'+'+(m.n||0))}// Himmelslaterne mit hochzählendem +X
+        else if(m.type==='feat'&&Art.ringMark)Art.ringMark(cx,x+20*k,y-14*k,k*1.05,m.ring)}
       const last=HB.lastPlaced();
       if(last){const[x,y]=w2s(last.q,last.r);Art.hexPath(cx,HS*cam.z*.97,x,y);cx.strokeStyle=last.color;cx.globalAlpha=.75;cx.lineWidth=2.5;cx.stroke();cx.globalAlpha=1}
       // Plättchen der Mitspieler: wer am Zug ist und Vorschläge (halbtransparent, Rand in Spielerfarbe)
@@ -83,7 +89,7 @@
     if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>7)drag.moved=true;if(drag.moved){cam.x=drag.cx+dx;cam.y=drag.cy+dy}}
     else if(e.pointerType==='mouse'&&HB.G){const h=s2h(e.clientX,e.clientY);HB.hover=HB.slots.has(key(h[0],h[1]))?h:null;cv.style.cursor=HB.hover||spAt(e.clientX,e.clientY)?'pointer':'grab'}});
   const endPtr=e=>{const was=drag;ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;
-    if(was&&!was.moved&&ptr.size===0&&e.type==='pointerup'){const sh=was.btn!==2&&HB.specInfo&&spAt(e.clientX,e.clientY);if(sh)HB.specInfo(sh.k);else if(was.btn===2)HB.rotate(1);else HB.tap(s2h(e.clientX,e.clientY),e.pointerType==='mouse')}
+    if(was&&!was.moved&&ptr.size===0&&e.type==='pointerup'){const sh=was.btn!==2&&HB.specInfo&&spAt(e.clientX,e.clientY);if(sh){if(sh.fn)sh.fn();else HB.specInfo(sh.k)}else if(was.btn===2)HB.rotate(1);else HB.tap(s2h(e.clientX,e.clientY),e.pointerType==='mouse')}
     drag=null};
   cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
   cv.addEventListener('contextmenu',e=>e.preventDefault());

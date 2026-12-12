@@ -391,6 +391,10 @@ if(uSnow>0.){vec3 snN0=inverseTransformDirection(normal,viewMatrix);vec3 snG=nor
   /* Abgleich mit dem Spielzustand */
   const tiles=new Map();let seed=null,bkey='',skey='',drops=[];
   function clearBoard(){for(const g of tiles.values())boardG.remove(g);tiles.clear();for(const L of texCache.values()){L.tex.dispose();L.bump&&L.bump.dispose();L.mat.dispose();L.geo&&L.geo.dispose();L.top.dispose()}texCache.clear();clearLabels();slotMesh.count=0;okRing.count=0;ring.visible=false;ghost.clear();ghostId=null}
+  // angetipptes Banner: alle Kanten seines Gebiets als Streifen in der Bannerfarbe (offene Kanten weiß)
+  const lanN=new Map(),arS=new T.InstancedMesh(new T.PlaneGeometry(.9,.11).rotateX(-Math.PI/2),stripMat(),420);arS.count=0;arS.renderOrder=11;arS.frustumCulled=false;scene.add(arS);
+  function areaSync(){const A=HB.area;let n=0;if(A){const col=C((Art.TASKCOL||{})[A.t]||Art.edgeCol(A.t)),wh=C('#ffffff');for(const e of A.edges){if(n>=420)break;const[x,z]=hx(e.q,e.r),a=-e.i*Math.PI/3;E3.set(0,-a-Math.PI/2,0);Q.setFromEuler(E3);V.set(x+Math.cos(a)*.8,TH+.035,z+Math.sin(a)*.8);S3.set(1,1,1);M4.compose(V,Q,S3);arS.setMatrixAt(n,M4);arS.setColorAt(n,e.open?wh:col);n++}}
+    arS.count=n;arS.instanceMatrix.needsUpdate=true;if(arS.instanceColor)arS.instanceColor.needsUpdate=true}
   function syncBoard(){
     if(G.seed!==seed){clearBoard();seed=G.seed;center()}
     // Zug zurückgenommen oder Feld neu belegt: Plättchen entfernen, die so nicht mehr auf dem Brett liegen (sonst bleibt ein altes Plättchen oder eine alte Drehung stehen)
@@ -405,10 +409,12 @@ if(uSnow>0.){vec3 snN0=inverseTransformDirection(normal,viewMatrix);vec3 snG=nor
     clearLabels();lantG.clear();
     for(const m of HB.markers()){const[x,z]=hx(m.q,m.r);
       if(m.type==='task'){const d=el('div','lb3 wish3',m.txt);if(Art.iconURL){const im=new Image();im.src=Art.iconURL(m.t);im.alt='';im.style.cssText='width:16px;height:16px;border-radius:50%;vertical-align:-4px;margin-right:4px';d.prepend(im)}d.style.borderColor=(Art.TASKCOL||Art.DARKER)[m.t];d.title=m.title;lnk(d,m);addLabel(d,x,TH+.55,z)}
-      else if(m.type==='flag'){const d=el('div','lb3 flag3','⚑');d.style.background=(Art.TASKCOL||{})[m.t]||'#e0648c';d.title=m.title||'Banner';lnk(d,m);addLabel(d,x-.28,TH+.75,z)}
+      else if(m.type==='flag'){const d=el('div','lb3 flag3','⚑'),A=HB.area;d.style.background=(Art.TASKCOL||{})[m.t]||'#e0648c';d.title='Antippen: Gebiet dieses Banners zeigen';if(A&&A.q===m.q&&A.r===m.r)d.classList.add('on');d.onclick=()=>HB.flagTap(m.q,m.r);addLabel(d,x-.28,TH+.75,z)}// Banner antippen zeigt sein Gebiet
       else if(m.type==='spec'&&HB.specBtn){const d=el('button');d.type='button';HB.specBtn(d,m);d.classList.add('lb3');d.onclick=()=>HB.specInfo(m.k);addLabel(d,x+.3,TH+.75,z)}
-      else if(m.type==='heart'&&Art.lantern3){const L=Art.lantern3(T),y0=TH+.62;L.scale.setScalar(.36);L.position.set(x,y0,z);L.userData.y0=y0;L.userData.ph=x*1.7+z*.9;L.rotation.y=L.userData.ph;lantG.add(L)}// Himmelslaterne schwebt über dem Plättchen
-      else if(m.type==='feat'){const d=el('div','lb3 feat3');for(const f of m.ring){const i=el('i');if(f)i.className='on';d.append(i)}if(m.title)d.title=m.title;lnk(d,m);addLabel(d,x,TH+.62,z)}}
+      else if(m.type==='heart'&&Art.lantern3){const L=Art.lantern3(T),y0=TH+.62;L.scale.setScalar(.36);L.position.set(x,y0,z);L.userData.y0=y0;L.userData.ph=x*1.7+z*.9;L.rotation.y=L.userData.ph;lantG.add(L);// Himmelslaterne schwebt über dem Plättchen, darunter ihre Punkte (+X zählt mit jeder passenden Nachbarkante hoch)
+        const lk=m.q+','+m.r,d=el('div','lb3 lan3','+'+(m.n||0));d.title=m.title||'';if(lanN.has(lk)&&m.n>lanN.get(lk))d.classList.add('pop');lanN.set(lk,m.n||0);addLabel(d,x,TH+1.18,z)}
+      else if(m.type==='feat'){const d=el('div','lb3 feat3');d.innerHTML=Art.ringSVG?Art.ringSVG(m.ring):'';if(m.title)d.title=m.title;lnk(d,m);addLabel(d,x+.3,TH+.75,z)}}
+    areaSync()
   }
   function syncSlots(){const cur=HB.curTile(),dark=HB.dark;let i=0,j=0;const c1=C(dark?'#5a4658':'#fffaf6'),c2=C(dark?'#3a2c40':'#efd0da');
     for(const[,[q,r]]of HB.slots){if(i>=600)break;const[x,z]=hx(q,r),ok=cur&&HB.check(q,r).ok;M4.makeTranslation(x,0,z);slotMesh.setMatrixAt(i,M4);slotMesh.setColorAt(i,ok?c1:c2);i++;if(ok){M4.makeTranslation(x,.024,z);okRing.setMatrixAt(j++,M4)}}
@@ -466,7 +472,7 @@ if(uSnow>0.){vec3 snN0=inverseTransformDirection(normal,viewMatrix);vec3 snG=nor
     if(!G){if(seed!==null){clearBoard();seed=null;bkey=skey='';force=true}if(force){force=false;placeCam();R.render(scene,camera)}return}
     let dirty=force;force=false;
     if(litDark!==HB.dark||litSnow!==!!HB.settings.snow){light();dirty=true}
-    const bk=G.seed+'|'+G.placed.length+'|'+(G.rev||0)+'|'+G.taskDone.length+'|'+G.taskFail.length+'|'+G.blessed.length;if(bk!==bkey){bkey=bk;syncBoard();skey='';dirty=true}
+    const bk=G.seed+'|'+G.placed.length+'|'+(G.rev||0)+'|'+G.taskDone.length+'|'+G.taskFail.length+'|'+G.blessed.length+'|'+HB.areaRev;if(bk!==bkey){bkey=bk;syncBoard();skey='';dirty=true}
     if(litSnow&&dirty)snowAll(scene);
     const cur=HB.curTile(),sk=bk+'|'+HB.rot+'|'+(cur?cur.id:'-')+'|'+G.done+'|'+HB.dark;if(sk!==skey){skey=sk;syncSlots();dirty=true}
     clampT();placeCam();
