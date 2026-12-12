@@ -88,7 +88,7 @@
     if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>7)drag.moved=true;if(drag.moved){cam.x=drag.cx+dx;cam.y=drag.cy+dy}}
     else if(e.pointerType==='mouse'&&HB.G){const h=s2h(e.clientX,e.clientY);HB.hover=HB.slots.has(key(h[0],h[1]))?h:null;cv.style.cursor=HB.hover||spAt(e.clientX,e.clientY)?'pointer':'grab'}});
   const endPtr=e=>{const was=drag;ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;
-    if(was&&!was.moved&&ptr.size===0&&e.type==='pointerup'){const sh=was.btn!==2&&HB.specInfo&&spAt(e.clientX,e.clientY);if(sh){if(sh.fn)sh.fn();else HB.specInfo(sh.k)}else if(was.btn===2)HB.rotate(1);else HB.tap(s2h(e.clientX,e.clientY),e.pointerType==='mouse')}
+    if(was&&!was.moved&&ptr.size===0&&e.type==='pointerup'){const sh=was.btn!==2&&HB.specInfo&&spAt(e.clientX,e.clientY);if(sh){if(sh.fn)sh.fn();else HB.specInfo(sh.k)}else if(was.btn===2)HB.rotate(1);else if(!(HB.iconTap&&HB.iconTap(e.clientX,e.clientY)))HB.tap(s2h(e.clientX,e.clientY),e.pointerType==='mouse')}
     drag=null};
   cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
   cv.addEventListener('contextmenu',e=>e.preventDefault());
