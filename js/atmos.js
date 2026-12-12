@@ -1013,6 +1013,7 @@ if(GAME){const Art=parent.HBAtmos.Art,Y=.7,hexX=(q,r)=>2*A*(q+r*.5),hexZ=r=>1.5*
     try{const S=256;outRT.setSize(S,S);outP.render(renderer,outRT,rt);renderer.setRenderTarget(pt);const buf=new Uint8Array(S*S*4);renderer.readRenderTargetPixels(outRT,0,0,S,S,buf);const cv=document.createElement('canvas');cv.width=cv.height=S;const id=new ImageData(S,S);for(let y=0;y<S;y++)id.data.set(buf.subarray((S-1-y)*S*4,(S-y)*S*4),y*S*4);for(let i=3;i<id.data.length;i+=4)id.data[i]=255;cv.getContext('2d').putImageData(id,0,0);rt.texture.userData.cv=cv}catch(e){}if(PV.size>6){const f=PV.keys().next().value;PV.get(f).userData.rt.dispose();PV.delete(f)}pvWait=performance.now()+250;return rt.texture}
   const MC={ok:0x4f9a5c,bad:0xd8463c,no:0xe3a948},marks=[0,1,2,3,4,5].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.42,14,10),new THREE.MeshBasicMaterial({fog:false,toneMapped:false}));m.visible=false;m.layers.set(2);m.renderOrder=7;scene.add(m);return m});
   const ring=new THREE.Mesh(new THREE.BufferGeometry(),bm({opacity:.9,side:THREE.DoubleSide,depthTest:false}));ring.visible=false;ring.layers.set(1);ring.renderOrder=5;ring.frustumCulled=false;scene.add(ring);
+  const lantG=new THREE.Group();scene.add(lantG);
   const lb=document.getElementById('lbl'),pe=document.createElement('div');pe.className='pts3 lb3';pe.hidden=true;lb.after(pe);const labels=[],V=new V3(),CC=new THREE.Color();
   const ray=new THREE.Raycaster(),gp=new THREE.Plane(new V3(0,1,0),-Y),hit=new V3(),nd=new THREE.Vector2();
   const pick=(sx,sy)=>{nd.set(sx/innerWidth*2-1,-(sy/innerHeight)*2+1);ray.setFromCamera(nd,camera);if(!ray.ray.intersectPlane(gp,hit))return null;const rf=hit.z/(1.5*R),qf=hit.x/(2*A)-rf/2,sf=-qf-rf;let q=Math.round(qf),r=Math.round(rf),s=Math.round(sf);
@@ -1021,14 +1022,14 @@ if(GAME){const Art=parent.HBAtmos.Art,Y=.7,hexX=(q,r)=>2*A*(q+r*.5),hexZ=r=>1.5*
   let skey='',gk='',gY=1.3,ringK='',curK='',gAng=0;
   function slots(){const cur=GAME.curTile();let i=0,j=0;for(const[,[q,r]]of GAME.slots){if(i>=MAXS)break;const x=hexX(q,r),z=hexZ(r),ok=cur&&GAME.check(q,r).ok;M4.makeTranslation(x,Y,z);slotR.setMatrixAt(i,M4);slotR.setColorAt(i,CC.set(ok?0xfff6dc:0xb98aa0));i++;if(ok){slotP.setMatrixAt(j++,M4)}}
     slotR.count=i;slotP.count=j;slotR.instanceMatrix.needsUpdate=slotP.instanceMatrix.needsUpdate=true;if(slotR.instanceColor)slotR.instanceColor.needsUpdate=true;
-    lb.textContent='';labels.length=0;const mk=(d,q,r,y)=>{lb.append(d);labels.push([d,hexX(q,r),y,hexZ(r)])};
+    lb.textContent='';labels.length=0;lantG.clear();const mk=(d,q,r,y)=>{lb.append(d);labels.push([d,hexX(q,r),y,hexZ(r)])};
     const SPECNM=m=>{const p=GAME.board.get(key(m.q,m.r)),sp=p&&GAME.specOf&&GAME.specOf(p.tile);return sp?sp.name:''};
     const lnk=(d,k,nm)=>{if(k&&GAME.specInfo){d.classList.add('lnk');d.onclick=()=>GAME.specInfo(k);d.title=nm+': antippen für Infos'}};// Schild eines Sonderplättchens führt zu dessen Infos
     for(const m of GAME.markers())if(m.type==='flag'){const p=GAME.board.get(key(m.q,m.r));if(!p)continue;const d=document.createElement('div');d.className='lb3 flag3';d.textContent='⚑';d.style.background=ecol(m.t);d.title='Banner';if(m.k)lnk(d,m.k,SPECNM(m));mk(d,p.q,p.r,8.2);labels[labels.length-1][4]=key(p.q,p.r)}// Banner nur, wo es das eine Schild des Plättchens ist
     for(const m of GAME.markers()){const d=document.createElement('div');
       if(m.type==='task'){d.className='lb3 wish3';d.textContent=m.txt;if(Art.iconURL){const im=new Image();im.src=Art.iconURL(m.t);im.alt='';d.prepend(im)}d.style.borderColor=(Art.TASKCOL||Art.DARKER)[m.t];d.title=m.title;if(m.k){d.classList.add('lnk');d.onclick=()=>GAME.specInfo(m.k)}mk(d,m.q,m.r,6.5)}
       else if(m.type==='spec'){if(!GAME.specBtn)continue;const sb=document.createElement('button');sb.type='button';GAME.specBtn(sb,m);sb.classList.add('lb3');sb.onclick=()=>GAME.specInfo(m.k);mk(sb,m.q,m.r,8.2)}// Sonderplättchen: Zeichen antippen öffnet die Infos
-      else if(m.type==='heart'){d.className='lb3 heart3';d.textContent='♥';mk(d,m.q,m.r,5)}
+      else if(m.type==='heart'){if(!Art.lantern3)continue;const L=Art.lantern3(THREE),x=hexX(m.q,m.r),z=hexZ(m.r);L.scale.setScalar(4.2);L.position.set(x,8.5,z);L.userData.ph=x*.17+z*.09;L.rotation.y=L.userData.ph;lantG.add(L)}// Himmelslaterne schwebt über dem Plättchen
       else if(m.type==='feat'){d.className='lb3 feat3';for(const f of m.ring){const e=document.createElement('i');if(f)e.className='on';d.append(e)}if(m.k)lnk(d,m.k,SPECNM(m));mk(d,m.q,m.r,7.5)}}}
   function lastRing(){const l=GAME.lastPlaced(),t=l&&TILES.get(key(l.q,l.r)),k=l&&t&&t.built?l.q+','+l.r+l.color:'';if(k===ringK)return;ringK=k;ring.visible=!!k;if(!k)return;const pos=[],idx=[],N=96;
     for(let i=0;i<=N;i++){const s=(i%N)/N*6,c=Math.floor(s),f=s-c,a0=Math.PI/6+c*Math.PI/3,a1=a0+Math.PI/3,lx=mix(Math.cos(a0),Math.cos(a1),f)*R,lz=mix(Math.sin(a0),Math.sin(a1),f)*R;for(const sc of[.9,.97]){const x=t.x+lx*sc,z=t.z+lz*sc;pos.push(x,Math.max(height(x,z),WL)+.5,z)}if(i<N)idx.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2)}
@@ -1047,6 +1048,7 @@ if(GAME){const Art=parent.HBAtmos.Art,Y=.7,hexX=(q,r)=>2*A*(q+r*.5),hexZ=r=>1.5*
     proj(q,r){V.set(hexX(q,r),1,hexZ(r)).project(camera);return[(V.x+1)/2*innerWidth,(1-V.y)/2*innerHeight]},
     focus(q,r){orb.tx=hexX(q,r);orb.tz=hexZ(r);if(orb.td>110)orb.td=90;orb.last=performance.now()},
     frame(t){const G=GAME.G;if(!G){mini(null);oth.forEach(o=>o.g.visible=false);nbS.count=0;slotR.count=slotP.count=0;ghost.visible=ring.visible=false;marks.forEach(m=>m.visible=false);pe.hidden=true;if(skey){lb.textContent='';labels.length=0;skey=ringK=''}return}
+      if(lantG.children.length){const ts=performance.now()/1000;for(const L of lantG.children){const u=L.userData;L.position.y=8.5+Math.sin(ts*1.2+u.ph)*.35;L.rotation.y=u.ph+ts*.15}}
       const cur=GAME.curTile(),rot=GAME.rot,sk=gkey+'|'+rot+'|'+(cur?cur.id:'-')+'|'+G.done+'|'+GAME.slots.size;if(sk!==skey){skey=sk;slots();gk=''}lastRing();
       const pv=GAME.sel||GAME.hover,show=!!(cur&&pv&&GAME.slots.has(key(pv[0],pv[1])));ghost.visible=show;if(!show){marks.forEach(m=>m.visible=false);pe.hidden=true;gk='';nbS.count=0}
       if(cur&&ready){const ck=G.seed+':'+cur.id,tx=pvTex(cur);if(ck!==curK){curK=ck;gx.setTransform(1,0,0,1,0,0);gx.clearRect(0,0,256,256);gx.translate(128,128);Art.drawTile(gx,cur,0,124);gt.needsUpdate=true;strips.forEach((m,i)=>m.material.color.set(ecol(cur.e[i])))}

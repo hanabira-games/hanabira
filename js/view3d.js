@@ -350,7 +350,7 @@ if(uSnow>0.){vec3 snN0=inverseTransformDirection(normal,viewMatrix);vec3 snG=nor
   const slotGeo=new T.CylinderGeometry(.86,.86,.02,6).translate(0,.01,0),slotMesh=new T.InstancedMesh(slotGeo,new T.MeshLambertMaterial({transparent:true,opacity:.75}),600);
   const okRing=new T.InstancedMesh(new T.RingGeometry(.74,.8,6,1).rotateX(-Math.PI/2).rotateY(Math.PI/6),new T.MeshBasicMaterial({color:'#e2789a',transparent:true,opacity:.6,depthWrite:false}),600);okRing.count=0;scene.add(okRing);
   slotMesh.receiveShadow=true;slotMesh.count=0;scene.add(slotMesh);
-  const boardG=new T.Group();scene.add(boardG);
+  const boardG=new T.Group();scene.add(boardG);const lantG=new T.Group();scene.add(lantG);
   const ring=new T.Mesh(new T.RingGeometry(.935,.995,6,1).rotateX(-Math.PI/2).rotateY(Math.PI/6),new T.MeshBasicMaterial({color:'#e2789a',transparent:true,opacity:.8,depthWrite:false,depthTest:false}));ring.visible=false;ring.renderOrder=10;scene.add(ring);
   const ghost=new T.Group();scene.add(ghost);let ghostId=null,gAng=0;
   const badPlate=new T.Mesh(new T.CylinderGeometry(.92,.92,.02,6),new T.MeshBasicMaterial({color:'#c8423a',transparent:true,opacity:.35,depthWrite:false}));badPlate.visible=false;scene.add(badPlate);
@@ -402,12 +402,12 @@ if(uSnow>0.){vec3 snN0=inverseTransformDirection(normal,viewMatrix);vec3 snG=nor
     tgtMin=[mnx-3,mnz-3];tgtMax=[mxx+3,mxz+3];
     const last=HB.lastPlaced();
     if(last){const[x,z]=hx(last.q,last.r);ring.position.set(x,TH+.02,z);ring.material.color.set(last.color);ring.visible=true}else ring.visible=false;
-    clearLabels();
+    clearLabels();lantG.clear();
     for(const m of HB.markers()){const[x,z]=hx(m.q,m.r);
       if(m.type==='task'){const d=el('div','lb3 wish3',m.txt);if(Art.iconURL){const im=new Image();im.src=Art.iconURL(m.t);im.alt='';im.style.cssText='width:16px;height:16px;border-radius:50%;vertical-align:-4px;margin-right:4px';d.prepend(im)}d.style.borderColor=(Art.TASKCOL||Art.DARKER)[m.t];d.title=m.title;lnk(d,m);addLabel(d,x,TH+.55,z)}
       else if(m.type==='flag'){const d=el('div','lb3 flag3','⚑');d.style.background=(Art.TASKCOL||{})[m.t]||'#e0648c';d.title=m.title||'Banner';lnk(d,m);addLabel(d,x-.28,TH+.75,z)}
       else if(m.type==='spec'&&HB.specBtn){const d=el('button');d.type='button';HB.specBtn(d,m);d.classList.add('lb3');d.onclick=()=>HB.specInfo(m.k);addLabel(d,x+.3,TH+.75,z)}
-      else if(m.type==='heart'){const d=el('div','lb3 heart3','♥');d.style.cssText+=';color:#c8423a;font-size:22px;text-shadow:0 1px 0 #fff,0 0 6px #fff';d.title='Rotes Herz';addLabel(d,x,TH+.45,z)}
+      else if(m.type==='heart'&&Art.lantern3){const L=Art.lantern3(T),y0=TH+.62;L.scale.setScalar(.36);L.position.set(x,y0,z);L.userData.y0=y0;L.userData.ph=x*1.7+z*.9;L.rotation.y=L.userData.ph;lantG.add(L)}// Himmelslaterne schwebt über dem Plättchen
       else if(m.type==='feat'){const d=el('div','lb3 feat3');for(const f of m.ring){const i=el('i');if(f)i.className='on';d.append(i)}if(m.title)d.title=m.title;lnk(d,m);addLabel(d,x,TH+.62,z)}}
   }
   function syncSlots(){const cur=HB.curTile(),dark=HB.dark;let i=0,j=0;const c1=C(dark?'#5a4658':'#fffaf6'),c2=C(dark?'#3a2c40':'#efd0da');
@@ -481,7 +481,7 @@ if(uSnow>0.){vec3 snN0=inverseTransformDirection(normal,viewMatrix);vec3 snG=nor
     const ambient=(animOn||petalsOn||(ghost.visible&&!reduceM))&&!document.querySelector('.ov:not([hidden])');
     if(!dirty&&!(ambient&&t-lastDraw>=(animOn&&!coarse?15:30))){drawMini();return}
     if(animOn){uTime.value=t/1000;const ts=uTime.value;for(const g of tiles.values()){const A=g.userData.act;if(A)for(let i=0;i<A.length;i++)A[i](ts)}scene.fog.near=cam3.dist*1.6;scene.fog.far=cam3.dist*5;
-      waterMat.bumpMap.offset.set(ts*.035,ts*.022);
+      waterMat.bumpMap.offset.set(ts*.035,ts*.022);for(const L of lantG.children){const u=L.userData;L.position.y=u.y0+Math.sin(ts*1.2+u.ph)*.035;L.rotation.y=u.ph+ts*.15}
       const bc=frac(ts/38),bx=(bc*2-1)*(cam3.dist*1.3+6);birdG.visible=bc<.75;birdG.position.set(cam3.tx+bx*1.33,2.1+Math.sin(ts*.4)*.15,cam3.tz-1+bx*.35);birdG.rotation.y=-.26;
       for(const[w1,w2,i]of birds){const f=Math.sin(ts*5.5+i*1.3)*.55;w1.rotation.x=-f;w2.rotation.x=f}}else if(birdG.visible){birdG.visible=false}
     // läuft die belebte Landschaft dauerhaft zäh, Qualität senken (zuletzt Schatten und Bewegung aus)

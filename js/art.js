@@ -110,6 +110,39 @@ function teahouse(g,x,y,k){
 }
 function heartMark(g,x,y,k){g.save();g.translate(x,y);g.fillStyle='rgba(255,250,240,.9)';g.beginPath();g.arc(0,0,11*k,0,7);g.fill();g.strokeStyle='#c8423a';g.lineWidth=1.6*k;g.stroke();
   g.fillStyle='#c8423a';g.beginPath();g.moveTo(0,6*k);g.bezierCurveTo(-11*k,-1*k,-5*k,-10*k,0,-4*k);g.bezierCurveTo(5*k,-10*k,11*k,-1*k,0,6*k);g.fill();g.restore()}
+/* Himmelslaterne (ersetzt das rote Herz): dieselben Pfade für Knopf, Kampagnenweg, Schilder (SVG) und das 2D-Brett (Canvas), Bildfeld 24x24 */
+const LANT={body:'M7.9 18.6C6.9 14.6 5.1 10.6 5.2 7.2C5.3 1.4 18.7 1.4 18.8 7.2C18.9 10.6 17.1 14.6 16.1 18.6Z',ribs:'M9.7 2.9C8.6 7 8.8 13 9.9 19M14.3 2.9C15.4 7 15.2 13 14.1 19',flame:'M12 18.4C11.2 17.6 11.4 16.6 12 15.9C12.6 16.6 12.8 17.6 12 18.4Z'};
+let lantN=0;
+function lanternSVG(o={}){const i='hl'+(lantN++),bl=o.bloom?'<g transform="translate(12 10.2)"><g fill="#fff" opacity=".88">'+[0,72,144,216,288].map(a=>'<ellipse rx=".95" ry="1.5" cy="-1.6" transform="rotate('+a+')"/>').join('')+'</g><circle r=".65" fill="#e2789a"/></g>':'';
+  return'<svg class="'+(o.cls||'i')+'" viewBox="0 0 24 24" aria-hidden="true"'+(o.size?' width="'+o.size+'" height="'+o.size+'"':'')+'><defs>'+(o.glow===false?'':'<radialGradient id="'+i+'g" cx="12" cy="12.5" r="11.5" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffd27a" stop-opacity=".6"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>')+
+  '<linearGradient id="'+i+'p" x1="0" y1="3" x2="0" y2="19" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#c23e3a"/><stop offset=".5" stop-color="#e8763c"/><stop offset="1" stop-color="#ffd571"/></linearGradient></defs>'+
+  (o.glow===false?'':'<circle cx="12" cy="12.5" r="11.5" fill="url(#'+i+'g)"/>')+'<path d="'+LANT.body+'" fill="url(#'+i+'p)" stroke="#8e2f2a" stroke-width=".7" stroke-linejoin="round"/><path d="'+LANT.ribs+'" stroke="#8e2f2a" stroke-opacity=".3" stroke-width=".55" fill="none"/>'+
+  '<ellipse cx="12" cy="18.7" rx="4.1" ry="1.05" fill="#7a2a22"/><ellipse cx="12" cy="18.55" rx="2.1" ry=".55" fill="#fff3c4"/><path d="'+LANT.flame+'" fill="#fff6d6" opacity=".9"/>'+bl+'</svg>'}
+let LP=null;
+function lanternMark(g,x,y,k){if(!LP&&typeof Path2D!=='undefined')LP={b:new Path2D(LANT.body),r:new Path2D(LANT.ribs),f:new Path2D(LANT.flame)};if(!LP)return;
+  g.save();g.translate(x,y);const gl=g.createRadialGradient(0,1*k,0,0,1*k,17*k);gl.addColorStop(0,'rgba(255,214,130,.75)');gl.addColorStop(1,'rgba(255,214,130,0)');g.fillStyle=gl;g.beginPath();g.arc(0,1*k,17*k,0,7);g.fill();
+  g.scale(1.25*k,1.25*k);g.translate(-12,-11);const pg=g.createLinearGradient(0,3,0,19);pg.addColorStop(0,'#c23e3a');pg.addColorStop(.5,'#e8763c');pg.addColorStop(1,'#ffd571');
+  g.fillStyle=pg;g.fill(LP.b);g.strokeStyle='#8e2f2a';g.lineWidth=.7;g.lineJoin='round';g.stroke(LP.b);g.strokeStyle='rgba(142,47,42,.3)';g.lineWidth=.55;g.stroke(LP.r);
+  g.fillStyle='#7a2a22';g.beginPath();g.ellipse(12,18.7,4.1,1.05,0,0,7);g.fill();g.fillStyle='#fff3c4';g.beginPath();g.ellipse(12,18.55,2.1,.55,0,0,7);g.fill();g.fillStyle='rgba(255,246,214,.9)';g.fill(LP.f);
+  g.translate(12,10.2);g.fillStyle='rgba(255,255,255,.88)';for(let a=0;a<5;a++){g.save();g.rotate(a*Math.PI*2/5);g.beginPath();g.ellipse(0,-1.6,.95,1.5,0,0,7);g.fill();g.restore()}g.fillStyle='#e2789a';g.beginPath();g.arc(0,0,.65,0,7);g.fill();g.restore()}
+/* Himmelslaterne als 3D-Körper (3D- und Atmosphäre-Ansicht): Papierbahnen, unten offen mit Flamme, Leuchthof; Höhe 1, Ursprung am unteren Rand. T = das THREE der jeweiligen Seite */
+const L3=new WeakMap();
+function lantern3(T){let c=L3.get(T);if(!c){const pts=[[.29,0],[.35,.18],[.42,.46],[.46,.7],[.44,.86],[.34,.98],[.16,1.05],[0,1.07]].map(([r,y])=>new T.Vector2(r,y));
+    const geo=new T.LatheGeometry(pts,8).toNonIndexed();geo.computeVertexNormals();const P=geo.attributes.position,N=geo.attributes.normal,col=[];
+    for(let i=0;i<P.count;i++){const sh=.8+.2*Math.max(0,N.getX(i)*.6+N.getZ(i)*.8);col.push(sh,sh,sh)}
+    geo.setAttribute('color',new T.Float32BufferAttribute(col,3));
+    const cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,214,130,.85)');gr.addColorStop(.35,'rgba(255,190,100,.35)');gr.addColorStop(1,'rgba(255,170,90,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);
+    const tex=new T.CanvasTexture(cv);if(T.SRGBColorSpace)tex.colorSpace=T.SRGBColorSpace;
+    /* Papier: Farbverlauf (unten hell von der Flamme), Nähte zwischen den 8 Bahnen, Kirschblüte auf jeder zweiten Bahn */
+    const pc=document.createElement('canvas');pc.width=256;pc.height=128;const q=pc.getContext('2d'),pg=q.createLinearGradient(0,0,0,128);pg.addColorStop(0,'#b83a36');pg.addColorStop(.12,'#c23e3a');pg.addColorStop(.5,'#e8763c');pg.addColorStop(1,'#ffd571');q.fillStyle=pg;q.fillRect(0,0,256,128);
+    q.strokeStyle='rgba(120,36,30,.45)';q.lineWidth=2;for(let x=0;x<=256;x+=32){q.beginPath();q.moveTo(x,0);q.lineTo(x,128);q.stroke()}
+    for(let k=0;k<4;k++){q.save();q.translate(16+64*k,52);q.fillStyle='rgba(255,250,245,.92)';for(let j=0;j<5;j++){q.rotate(Math.PI*2/5);q.beginPath();q.ellipse(0,-6,3.6,5.6,0,0,7);q.fill()}q.fillStyle='#e2789a';q.beginPath();q.arc(0,0,2.4,0,7);q.fill();q.restore()}
+    const ptex=new T.CanvasTexture(pc);if(T.SRGBColorSpace)ptex.colorSpace=T.SRGBColorSpace;
+    c={geo,paper:new T.MeshBasicMaterial({map:ptex,vertexColors:true,side:T.DoubleSide,toneMapped:false}),rim:new T.MeshBasicMaterial({color:'#7a2a22'}),fl:new T.MeshBasicMaterial({color:'#fff1b8',toneMapped:false}),
+      glow:new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}),rg:new T.TorusGeometry(.29,.025,4,16).rotateX(Math.PI/2),fg:new T.SphereGeometry(.07,8,6)};
+    for(const m of[c.paper,c.rim,c.fl,c.glow])m.userData.noSnow=1;L3.set(T,c)}
+  const G=new T.Group(),body=new T.Mesh(c.geo,c.paper),rim=new T.Mesh(c.rg,c.rim),fl=new T.Mesh(c.fg,c.fl),gl=new T.Sprite(c.glow);
+  fl.position.y=.1;fl.scale.y=1.6;gl.position.y=.45;gl.scale.set(2.4,2.4,1);G.add(gl,body,rim,fl);G.userData.lantern=1;return G}
 function dragon(g,x,y,k){g.save();g.translate(x,y);g.fillStyle='rgba(60,50,40,.18)';g.beginPath();g.ellipse(2*k,16*k,12*k,3*k,0,0,7);g.fill();
   g.strokeStyle='#d9a23a';g.lineCap='round';g.lineWidth=5*k;g.beginPath();g.moveTo(-14*k,4*k);g.bezierCurveTo(-8*k,-8*k,-2*k,10*k,4*k,-1*k);g.bezierCurveTo(8*k,-8*k,12*k,-6*k,13*k,-9*k);g.stroke();
   g.strokeStyle='#c8423a';g.lineWidth=1.4*k;g.setLineDash([1.5*k,2.5*k]);g.beginPath();g.moveTo(-14*k,4*k);g.bezierCurveTo(-8*k,-8*k,-2*k,10*k,4*k,-1*k);g.stroke();g.setLineDash([]);
@@ -412,5 +445,5 @@ const edgeCol=c=>c==='Z'?'#ebe1c3':TASKCOL[c]||'#ffffff';// Kantenfarben beim Au
 // Fahnen-Marker über Banner-Plättchen: farbiges Schild mit ⚑
 function flagMark(g,x,y,k,t){const w=20*k,h=18*k;g.save();g.shadowColor='rgba(80,40,50,.35)';g.shadowBlur=6*k;g.shadowOffsetY=2*k;g.fillStyle=TASKCOL[t]||'#e0648c';g.beginPath();g.roundRect(x-w/2,y-h,w,h,7*k);g.fill();g.restore();
   g.strokeStyle='#fff';g.lineWidth=1.8*k;g.beginPath();g.roundRect(x-w/2,y-h,w,h,7*k);g.stroke();g.fillStyle='#fff';g.font=`700 ${13*k}px system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('⚑',x,y-h/2+.5*k)}
-return{setSnow:b=>{SNOW=!!b},GROUND,DARKER,TASKCOL,edgeCol,flagMark,taskIcon,iconURL,heartMark,hexPath,corner,drawTile,miniTile,badge};
+return{setSnow:b=>{SNOW=!!b},GROUND,DARKER,TASKCOL,edgeCol,flagMark,taskIcon,iconURL,heartMark,lanternMark,lanternSVG,lantern3,LANT,hexPath,corner,drawTile,miniTile,badge};
 })();
