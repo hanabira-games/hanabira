@@ -310,7 +310,7 @@ if(uSnow>0.){vec3 snN0=inverseTransformDirection(normal,viewMatrix);vec3 snG=nor
     {const c2=document.createElement('canvas');c2.width=c2.height=TX;const g2=c2.getContext('2d');g2.translate(TX/2,TX/2);g2.scale(1.04,1.04);if(Art.drawTile(g2,tile,0,Rp,'bump')){bump=new T.CanvasTexture(c2);bump.anisotropy=aniso;bump.wrapS=bump.wrapT=T.ClampToEdgeWrapping}}const hero=objs.find(o=>HERO.has(o.t)||o.t==='heart'||o.t==='drache'),keep=new Set(['banner','pstone','tuft','lily','koi','reed']),clr=hero&&(hero.t==='steg'||hero.t==='bridge'||hero.t==='pilger'||hero.t==='boot')?.2:hero&&hero.t==='burgstadt'?.7:.36;
     // feine Körnung über die Malerei: wirkt wie Aquarellpapier und macht die Fläche lebendiger
     g.save();g.globalCompositeOperation='soft-light';g.globalAlpha=.5;g.drawImage(grain(),-TX/2,-TX/2,TX,TX);g.restore();
-    const rc=rng(hs(tile.id+'dio')),actors=[],pick=a=>a[Math.floor(rc()*a.length)],Hy=(x,z)=>Math.max(rl.H(x,z),TH-.034),houses=[],trees=[],stones={},seen={};let nCur=0;
+    const rc=rng(hs((tile.look??tile.id)+'dio')),actors=[],pick=a=>a[Math.floor(rc()*a.length)],Hy=(x,z)=>Math.max(rl.H(x,z),TH-.034),houses=[],trees=[],stones={},seen={};let nCur=0;
     for(const o of objs){const x=o.x*1.04/Rp*CAP,y=o.y*1.04/Rp*CAP;if(hero&&o!==hero&&!keep.has(o.t)&&Math.hypot(x,y)<clr)continue;
       let oo={...o,x,y,dy:Math.max(rl.H(x,y)-TH,-.034)};const sid=String(o.s||''),first=!seen[o.t];seen[o.t]=1;
       // individuelle Kleinigkeiten: ein Teil der Büsche, Brunnen, Grasbüschel usw. wird zu etwas Besonderem

@@ -470,7 +470,7 @@ function plan(t){if(t.feat==='bluetentunnel'&&t.riv.length&&!t.bridge){const p=t
   if(k===8)t.houses.push({lx:best[0]+1,lz:best[1]-5,v:3,ry:.12,seed:t.id*13+5});
   if(k===8)for(const[dx,dz,rr]of[[-3.7,-2.5,2.5],[3.5,-3.1,1],[-2.6,3.7,1.3]]){const px=t.x+best[0]+dx,pz=t.z+best[1]+dz;t.pads.push({x:px,z:pz,r:rr,y:baseH(px,pz)*.4+.5})}
   const x=t.x+best[0],z=t.z+best[1];t.pads.push({x,z,r:{1:1.9,6:8,7:2.2,8:2.4,9:3,10:3.1,12:3.7,13:2}[k]||2.6,y:k===13?5.15:baseH(x,z)*.4+.5})}
-function toriiAt(s=1,top){for(const sx of[-1,1])cyl('red',.085*s,.11*s,2.3*s,sx*1.12*s,1.15*s,0,10);box('red',2.6*s,.13*s,.1*s,0,1.72*s,0);box('red',2.8*s,.13*s,.19*s,0,2.24*s,0);box(top?'red':'woodD',3.15*s,.13*s,.27*s,0,2.37*s,0);box('woodD',.2*s,.36*s,.07*s,0,1.98*s,0)}
+function toriiAt(s=1){for(const sx of[-1,1])cyl('red',.085*s,.11*s,2.3*s,sx*1.12*s,1.15*s,0,10);box('red',2.6*s,.13*s,.1*s,0,1.72*s,0);box('red',2.8*s,.13*s,.19*s,0,2.24*s,0);box('woodD',3.15*s,.13*s,.27*s,0,2.37*s,0);box('woodD',.2*s,.36*s,.07*s,0,1.98*s,0)}
 function figure(){const pr=[[.0,0],[.17,0],[.16,.1],[.12,.45],[.1,.62],[.13,.78],[.11,.92],[.05,.98],[0,.98]].map(p=>new THREE.Vector2(p[0],p[1]));add('kimono',new THREE.LatheGeometry(pr,16));
   box('obi',.25,.1,.2,0,.6,0);sph('skin',.075,0,1.06,0);sph('hair',.082,0,1.085,-.012,1,.95,1);sph('hair',.04,0,1.16,-.03);
   cyl('woodD',.008,.008,.85,.1,1.05,.14,6,.18,0);const pc=new THREE.ConeGeometry(.52,.16,24,1,true);pc.translate(.1,1.47,.2);add('parasol',pc);sph('woodD',.02,.1,1.56,.2)}
@@ -583,16 +583,14 @@ function details(t,r){const ok=(lx,lz,dr=2.6,dp=1.6)=>hexDl(lx,lz)>1.2&&(!t.riv.
       const DC=['kimono','cloth','banR','banS','plaster','banD','robe','rope'];for(let k=0;k<8;k++){const a=k*Math.PI/4+.3;L(Math.cos(a)*2.15,Math.sin(a)*2.15,-a+(k%2?.25:-.2));person({mat:DC[k],hat:k%3===0,s:.82+.12*((k*7)%3)/2})}
       MX=new THREE.Matrix4().makeRotationY(ry+1.2).setPosition(x+4.2,height(x+4.2,z+2.4)-.03,z+2.4);hasa();MX=new THREE.Matrix4().makeRotationY(ry-.4).setPosition(x-4.3,height(x-4.3,z-1.6)-.03,z-1.6);hasa()}
     else if(h.k===3){box('wood',3.4,.35,2.6,0,.2,0);for(const sx of[-1,1])for(const sz of[-1,1])cyl('woodD',.08,.08,1.7,sx*1.5,1.2,sz*1.1,8);box('plaster',3,1.5,.08,0,1.15,-1.1);box('paper',1.1,1.1,.05,0,1.05,-1.04);pyr('thatch',4.4,1.3,2.05);box('woodL',1,.12,.5,0,.1,1.55);for(const sx of[-1.5,0,1.5])lantern(sx,1.72,1.18,.9)}
-    else{const hk=t.feat==='hokora',PZ=t.lite&&!hk?1.4:1,S=(hk?.9:1.22)*PZ,TD=(hk?2.5:3.3)*PZ;// Stapelbild (von oben): Schrein größer, Torii-Balken rot, damit er erkennbar ist
-      let ry2=ry;if(PZ>1){let bs=-1e9;for(let i=0;i<12;i++){const a=i*Math.PI/6,lx=h.lx+Math.sin(a)*TD,lz=h.lz+Math.cos(a)*TD,v=Math.min(t.riv.length?riverD(t,lx,lz)-1:9,t.path.length?polyD(t.path,lx,lz):9,hexDl(lx,lz));if(v>bs){bs=v;ry2=a}}at(x,z,ry2)}// Torii dorthin, wo Platz ist (nicht über den Fluss)
-      MX.scale(new THREE.Vector3(S,S,S));
+    else{const hk=t.feat==='hokora',S=hk?.9:1.22,TD=hk?2.5:3.3;MX.scale(new THREE.Vector3(S,S,S));
       box('stone',2.3,.22,2.1,0,.08,0);box('stone',1.9,.2,1.7,0,.28,0);box('stone',1,.12,.45,0,.05,1.25);box('stone',.9,.12,.4,0,.2,1.02);
       for(const sx of[-1,1])for(const sz of[-1,1])cyl('red',.06,.065,1,sx*.66,.88,sz*.56,8);box('wood',1.1,.9,.9,0,.83,0);box('paper',.56,.6,.03,0,.8,.46);box('woodD',.03,.6,.04,0,.8,.47);for(const sx of[-1,1])box('gold',.05,.05,.02,sx*.07,.8,.49);
-      box('red',1.5,.09,1.3,0,1.32,0);pyr(PZ>1?'red':'tile',2.15,.42,1.36);box('red',.72,.24,.62,0,1.76,0);box('paper',.4,.14,.64,0,1.76,0);pyr('tile',1.45,.62,1.88);cyl('gold',.02,.03,.3,0,2.62,0,6);sph('gold',.07,0,2.8,0);
+      box('red',1.5,.09,1.3,0,1.32,0);pyr('tile',2.15,.42,1.36);box('red',.72,.24,.62,0,1.76,0);box('paper',.4,.14,.64,0,1.76,0);pyr('tile',1.45,.62,1.88);cyl('gold',.02,.03,.3,0,2.62,0,6);sph('gold',.07,0,2.8,0);
       for(const[cx,cz]of[[-1,-1],[1,-1],[-1,1],[1,1]])sph('gold',.05,cx*1.05,1.4,cz*1.05);
       cyl('rope',.05,.05,1.25,0,1.2,.6,8,0,Math.PI/2);for(const sx of[-.4,0,.4])box('kimono',.1,.22,.02,sx,1.05,.61);cyl('banD',.022,.022,.5,0,.95,.63,5);sph('gold',.05,0,1.2,.66);
       box('woodD',.52,.3,.3,0,.53,.72);for(let j=-2;j<=2;j++)box('wood',.03,.02,.28,j*.1,.69,.72);for(const sx of[-1,1])lantern(sx*.92,1.1,.8,.55);
-      {const tx=x+Math.sin(ry2)*TD,tz=z+Math.cos(ry2)*TD;MX=new THREE.Matrix4().makeRotationY(ry2).setPosition(tx,height(tx,tz)-.03,tz);toriiAt((hk?.72:1.08)*PZ,PZ>1);if(!hk){box('woodD',.5,.34,.06,0,2.02,.03);box('gold',.4,.24,.07,0,2.02,.035);for(const sx of[-1,1])cyl('woodD',.14,.15,.3,sx*1.21,.15,0,10)}}
+      {const tx=x+Math.sin(ry)*TD,tz=z+Math.cos(ry)*TD;MX=new THREE.Matrix4().makeRotationY(ry).setPosition(tx,height(tx,tz)-.03,tz);toriiAt(hk?.72:1.08);if(!hk){box('woodD',.5,.34,.06,0,2.02,.03);box('gold',.4,.24,.07,0,2.02,.035);for(const sx of[-1,1])cyl('woodD',.14,.15,.3,sx*1.21,.15,0,10)}}
       for(const sd of hk?[1]:[-1,1])toro(x+Math.cos(ry)*1.5*sd+Math.sin(ry)*(TD-1.2),z-Math.sin(ry)*1.5*sd+Math.cos(ry)*(TD-1.2),.8)}}
   MX=new THREE.Matrix4()}
 /* rote Bogenbrücke, wo der Pfad den Fluss kreuzt */
@@ -1005,7 +1003,7 @@ if(GAME){const Art=parent.HBAtmos.Art,Y=.7,hexX=(q,r)=>2*A*(q+r*.5),hexZ=r=>1.5*
     g.lineWidth=Rr*.11;g.lineCap='butt';for(let i=0;i<6;i++){const a=-i*Math.PI/3,a0=a-Math.PI/6,a1=a+Math.PI/6,q=Rr-g.lineWidth*.55;g.strokeStyle=ecol(cur.e[i]);g.beginPath();g.moveTo(Math.cos(a0)*q,Math.sin(a0)*q);g.lineTo(Math.cos(a1)*q,Math.sin(a1)*q);g.stroke()}g.restore();
     if(cur.wish&&Art.badge)Art.badge(g,0,0,Rr/46,cur.wish.t,String(cur.wish.n))}
   function pvTex(tile){const k=GAME.G.seed+':'+tile.id;if(PV.has(k))return PV.get(k);if(building||queue.length||performance.now()<pvWait)return null;
-    const e=[];for(let j=0;j<6;j++)e[j]=tile.e[(6-j)%6];const t=addTile(400,-200,e,tile.id);t.feat=tile.feat||(tile.shrine?'shrine':null);t.flag=tile.flag;if(tile.fe)t.fj=tile.fe.map(k=>(6-k)%6);t.bonsai=tile.bonsai;t.lite=true;plan(t);pads(t);buildTile(t);const o=tileObjs[tileObjs.length-1];
+    const e=[];for(let j=0;j<6;j++)e[j]=tile.e[(6-j)%6];const t=addTile(400,-200,e,tile.look??tile.id);t.feat=tile.feat||(tile.shrine?'shrine':null);t.flag=tile.flag;if(tile.fe)t.fj=tile.fe.map(k=>(6-k)%6);t.bonsai=tile.bonsai;t.lite=true;plan(t);pads(t);buildTile(t);const o=tileObjs[tileObjs.length-1];
     if(e.includes('W')||e.includes('R')){const w=new THREE.Mesh(flat(new THREE.CircleGeometry(R,6,Math.PI/6)),pvMat);w.position.set(t.x,WL,t.z);o.g.add(w)}
     if(o.grass){o.grass.count=o.grassN;o.grass.visible=true;o.grass.material.userData.uS.value=1.6}if(o.bl){o.bl.count=o.blN;o.bl.material.userData.uS.value=1}if(o.pet){o.pet.count=o.petN;o.pet.visible=true}if(o.rice){o.rice.visible=true;o.riceF.visible=false}
     const rt=new THREE.WebGLRenderTarget(384,384,{type:THREE.HalfFloatType,samples:4});pcam.position.set(t.x,60,t.z);pcam.lookAt(t.x,0,t.z);pcam.updateMatrixWorld();
@@ -1185,7 +1183,7 @@ function gsync(){const G=GAME.G,B=G?GAME.board:null,k=G?G.seed+':'+B.size+':'+(G
   if(gone.some(t=>{const o=of(t);return o&&!o.tmp.length})){for(const o of[...tileObjs])dropTile(o);for(const m of BATCH){scene.remove(m);m.dispose()}BATCH.length=0;BM.clear();TILES.clear();queue.length=0;qTotal=qDone=0}
   else for(const t of gone){const o=of(t);if(o)dropTile(o);else TILES.delete(key(t.q,t.r))}
   lastT=null;const fresh=[];
-  if(B)for(const p of B.values()){const kk=key(p.q,p.r);if(TILES.has(kk))continue;const e=[];for(let j=0;j<6;j++)e[j]=p.tile.e[((6-j)%6+p.rot)%6];const t=addTile(p.q,p.r,e,p.tile.id);t.sig=sig(p);t.cn=NB.map(n=>B.has(key(p.q+n[0],p.r+n[1])));t.feat=p.tile.feat||(p.tile.shrine?'shrine':null);t.flag=p.tile.flag;if(p.tile.fe)t.fj=p.tile.fe.map(k=>(6-((k-p.rot+6)%6))%6);t.bonsai=p.tile.bonsai;plan(t);pads(t);fresh.push(t)}
+  if(B)for(const p of B.values()){const kk=key(p.q,p.r);if(TILES.has(kk))continue;const e=[];for(let j=0;j<6;j++)e[j]=p.tile.e[((6-j)%6+p.rot)%6];const t=addTile(p.q,p.r,e,p.tile.look??p.tile.id);t.sig=sig(p);t.cn=NB.map(n=>B.has(key(p.q+n[0],p.r+n[1])));t.feat=p.tile.feat||(p.tile.shrine?'shrine':null);t.flag=p.tile.flag;if(p.tile.fe)t.fj=p.tile.fe.map(k=>(6-((k-p.rot+6)%6))%6);t.bonsai=p.tile.bonsai;plan(t);pads(t);fresh.push(t)}
   fresh.sort((a,b)=>Math.hypot(a.x-camT.x,a.z-camT.z)-Math.hypot(b.x-camT.x,b.z-camT.z));queue.push(...fresh);qTotal+=fresh.length;
   BR=R*3;for(const t of TILES.values())BR=Math.max(BR,Math.hypot(t.x,t.z)+2.5*R);if(firstSync||!TILES.size||TILES.size===fresh.length){firstSync=false;center();orb.d=orb.td;camT.x=orb.tx;camT.z=orb.tz}kick()}
 if(!GAME)kick();

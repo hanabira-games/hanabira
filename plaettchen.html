@@ -101,6 +101,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 18px 60px}main{padding-bottom:26
 // Texte hier von Hand gepflegt; bei Regeländerungen in index.html (NODEINFO) mit anpassen.
 const LAND={S:['Kirschhain','#e0648c'],R:['Reisfeld','#c98f14'],D:['Dorf','#b8432f'],P:['Pfad','#6f5f52'],W:['Wasser','#2f86c0'],Z:['Zengarten','#8d8a84'],X:['passt zu allem','#4a4468']};
 const WEG='Kampagnenweg hinter der zweiten Truhe';
+const GID={shrine:4001,pagode:4002};// gleiche Kennung wie im Spiel, damit Live-Ansicht und Spiel gleich aussehen
 const GROUPS=[
  ['Wertung am Rundenende','Diese Plättchen bringen Punkte dafür, wie die Landschaft um sie herum gewachsen ist.',[
   [9,'Wandermönch','PRRDDR','moench','','Am Pfadende steht eine große Jizo-Statue. Am Rundenende gibt es 2 Punkte für jeden Übergang, der über den Pfad mit dem Wandermönch verbunden ist. Übergänge sind Stellen, an denen der Pfad einen Fluss kreuzt oder unter einer Landschaft hindurchführt, wie beim Reisfeld-Steg oder beim Dorftor.',WEG],
@@ -109,7 +110,7 @@ const GROUPS=[
   [6,'Glücksdrache','SSRDDZ','drache','','Der Drache will weit hinaus: Am Rundenende 2 Punkte für jedes Feld Abstand zwischen ihm und dem ersten Plättchen der Runde.','Erfolg „Blühende Runde“: 200 oder mehr Punkte in einer Runde'],
   [7,'Matsuri-Bühne','ZZDDZZ','matsuri','','Ist die Festbühne am Rundenende rundum von Plättchen umgeben, gibt es 10 Punkte.',WEG],
   [0,'Schrein','SSRDDZ','shrine','','Ist der Schrein am Rundenende rundum von Plättchen umgeben, gibt es 5 Punkte.','Zusammen mit dem Glücksdrachen über den Erfolg „Blühende Runde“'],
-  [23,'Pagode','SSSZZS','pagode','','Eine Pagode kann auf gewöhnlichen Landschaftsplättchen stehen. Ist sie rundum umbaut, gibt es 1 Punkt für jeden Nachbarn mit Kirschhain.','Erfolg „Pagoden“: ein Kirschhain-Gebiet mit Banner aus mindestens 8 Plättchen abschließen'],
+  [23,'Pagode','SSSZZS','pagode','','Ist die Pagode am Rundenende rundum von Plättchen umgeben, gibt es 1 Punkt für jeden Nachbarn mit Kirschhain.','Erfolg „Pagoden“: ein Kirschhain-Gebiet mit Banner aus mindestens 8 Plättchen abschließen'],
   /* Teehaus (Bild 24, DDDZZD, feat teehaus) bleibt ausgeblendet, bis es im Spiel vorkommt und eine Funktion hat */]],
  ['Doppelte Aufträge','Solange eines dieser Plättchen im Gebiet liegt, zählen dort erfüllte Aufträge der passenden Landschaft doppelt.',[
   [18,'Hanami-Picknick','SSSSZZ','hanami','','Erfüllte Kirschhain-Aufträge in seinem Gebiet zählen doppelt.','Erfolg „Meister des Kirschhains“: 30 Punkte mit Kirschhain-Aufträgen in einer Runde'],
@@ -172,7 +173,7 @@ function show(i){cur=(i+ALL.length)%ALL.length;const t=ALL[cur];$('dKind').textC
 // Eingebettet: dem Spiel die aktuelle Unterseite melden, damit sie in dessen Adresse steht (Neuladen, Teilen)
 function route(){if(IN)parent.postMessage({hb:'route',r:'plaettchen'+(location.hash.length>1?'/'+location.hash.slice(1):'')},location.origin)}
 $('b3d').onclick=()=>{const t=ALL[cur],f=document.createElement('iframe');f.title=t.name+' in 3D';f.allow='fullscreen';
-  f.src='atmos.html?view=1&tile='+(t.feat==='wolke'?'ZZZZZZ':t.e)+'&id='+(40+t.n)+(t.feat?'&feat='+t.feat:'')+(t.flag?'&flag='+t.flag:'')+'&cam=0.6,0.75,36';
+  f.src='atmos.html?view=1&tile='+(t.feat==='wolke'?'ZZZZZZ':t.e)+'&id='+(GID[t.feat]||40+t.n)+(t.feat?'&feat='+t.feat:'')+(t.flag?'&flag='+t.flag:'')+'&cam=0.6,0.75,36';
   $('dPic').querySelector('img').after(f);$('b3d').hidden=true;$('dHint').textContent='Ziehen dreht, Zwei-Finger-Geste oder Mausrad zoomt.'};
 $('bX').onclick=()=>dlg.close();$('bPrev').onclick=()=>step(-1);$('bNext').onclick=()=>step(1);
 dlg.addEventListener('close',()=>{$('dPic').replaceChildren();if(ONE){parent.postMessage('hb-close',location.origin);return}history.replaceState(null,'',location.pathname+location.search);route()});

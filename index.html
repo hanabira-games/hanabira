@@ -471,9 +471,9 @@ const frontier=c=>{const best={};for(const s of SEGS)if(nodeReached(c,s.f)&&segL
 // angefangene Schritte auf Wegen, deren Ziel schon erreicht ist, kommen als Blütenblätter zurück
 function refundDead(c){let back=0;for(const s of SEGS)if((c.prog[s.id]||0)>0&&segDead(c,s)){back+=c.prog[s.id];delete c.prog[s.id]}c.petals=(+c.petals||0)+back;return back}
 const hasU=(c,id)=>c.unlocked.some(x=>x.id===id);
-const MODB=['truhe1','truhe2','drache','schrein','schrein1','pagode','teehaus','mond','matsuri','speicher','steg','moench','hirsch','burgstadt','dorftor','gaertnerin','bauernhof','bluetentunnel','huegel','wolke'];
-function modsOf(c){const u=new Set(c.unlocked.map(x=>x.id));return{truhe1:u.has('truhe1'),truhe2:u.has('truhe2'),drache:u.has('drache'),schrein1:u.has('drache'),hearts:Math.min(4,c.hearts.length),maxOpen:u.has('wunsch')?4:3,
-  pagode:u.has('pagode'),teehaus:u.has('teehaus'),mond:u.has('mond'),matsuri:u.has('matsuri'),speicher:u.has('speicher'),steg:u.has('steg'),moench:u.has('moench'),hirsch:u.has('hirsch'),burgstadt:u.has('burgstadt'),dorftor:u.has('dorftor'),gaertnerin:u.has('gaertnerin'),bauernhof:u.has('bauernhof'),bluetentunnel:u.has('bluetentunnel'),huegel:u.has('huegel'),wolke:u.has('wolke'),dbl:TT.filter((t,i)=>u.has(DBLF[i]))}}
+const MODB=['truhe1','truhe2','drache','schrein','schrein1','pagode','pagode1','teehaus','mond','matsuri','speicher','steg','moench','hirsch','burgstadt','dorftor','gaertnerin','bauernhof','bluetentunnel','huegel','wolke'];
+function modsOf(c){const u=new Set(c.unlocked.map(x=>x.id));return{truhe1:u.has('truhe1'),truhe2:u.has('truhe2'),drache:u.has('drache'),schrein1:u.has('drache'),pagode1:u.has('pagode'),hearts:Math.min(4,c.hearts.length),maxOpen:u.has('wunsch')?4:3,
+  pagode:false,teehaus:u.has('teehaus'),mond:u.has('mond'),matsuri:u.has('matsuri'),speicher:u.has('speicher'),steg:u.has('steg'),moench:u.has('moench'),hirsch:u.has('hirsch'),burgstadt:u.has('burgstadt'),dorftor:u.has('dorftor'),gaertnerin:u.has('gaertnerin'),bauernhof:u.has('bauernhof'),bluetentunnel:u.has('bluetentunnel'),huegel:u.has('huegel'),wolke:u.has('wolke'),dbl:TT.filter((t,i)=>u.has(DBLF[i]))}}
 function newCampaign(){return{round:1,total:0,history:[],prog:{},petals:0,unlocked:[],hearts:[],ach:[],started:today()}}
 const TT=['S','R','D','P','W'];
 function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -481,7 +481,7 @@ function newRound(code,camp,players,host,rev){
   const mods={...modsOf(camp),lin:true,cross:2,mono:true,few:true,flag1:true,bend:true},seed=hs(code+Date.now()+Math.random())%1e9,r=rng(seed+7);
   let L=[...Array(48).keys()];if(mods.truhe2)L.push(2000,2001,2002,2003,2004);
   L=shuffle(L,r).slice(3);// Sonderplättchen kommen erst nach dem Aussortieren dazu
-  if(mods.drache)L.push(4000);if(mods.schrein1)L.push(4001);if(mods.matsuri)L.push(5000);if(mods.steg)L.push(5001);if(mods.moench)L.push(5002);if(mods.dorftor)L.push(5003);if(mods.gaertnerin)L.push(5004);if(mods.bluetentunnel)L.push(5005);if(mods.huegel)L.push(5006);if(mods.wolke)L.push(5007);
+  if(mods.drache)L.push(4000);if(mods.schrein1)L.push(4001);if(mods.pagode1)L.push(4002);if(mods.matsuri)L.push(5000);if(mods.steg)L.push(5001);if(mods.moench)L.push(5002);if(mods.dorftor)L.push(5003);if(mods.gaertnerin)L.push(5004);if(mods.bluetentunnel)L.push(5005);if(mods.huegel)L.push(5006);if(mods.wolke)L.push(5007);
   for(const t of mods.dbl)L.push(6000+TT.indexOf(t));L=shuffle(L,r);
   const T0=[...Array(mods.truhe1?30:25).keys()].map(i=>1000+i);if(mods.hirsch)T0.push(1030);if(mods.burgstadt)T0.push(1031);if(mods.bauernhof)T0.push(1032);
   const T=shuffle(T0,r),marks={},pools={};
@@ -508,7 +508,8 @@ function genTile(seed,id,mods){
   if(id===2000){if(mods.few){e=['P','S','S','S','S','S'];feat='hokora'}else e=['P','R','R','R','R','R']}// Pfad endet im Kirschhain an einem kleinen Gebetshäuschen
   else if(id===2001)e=['W','D','D','D','D','D'];
   else if(id>=2002&&id<=2004){const t=['S','R','D'][id-2002],o=pick(land.filter(x=>x!==t));const c=4+Math.floor(r()*3);for(let i=0;i<6;i++)e[i]=i<c?t:o;flag=t}
-  else if(id===4001){e=['S','S','R','D','D','Z'];feat='shrine'}// Schrein: ein festes Sonderplättchen (alte Runden: zufällig auf Landschaftsplättchen, mods.schrein)
+  else if(id===4001){e=['S','S','R','D','D','Z'];feat='shrine'}// Schrein und Pagode: feste Sonderplättchen wie in der Galerie (alte Runden: zufällig auf Landschaftsplättchen, mods.schrein/mods.pagode)
+  else if(id===4002){e=['S','S','S','Z','Z','S'];feat='pagode'}
   else if(id===5000){e=['Z','Z','D','D','Z','Z'];feat='matsuri'}
   else if(id===5002){e=['P','R','R','D','D','R'];feat='moench'}
   else if(id===5001){e=['P','R','R','P','R','R'];flag='R';feat='steg'}
@@ -558,10 +559,11 @@ function genTile(seed,id,mods){
   // 5 Kanten einer Landschaft + 1 Kante einer anderen nur bei Sonderplättchen (Fluss-/Pfadende); normale Plättchen werden 4:2
   if(mods.few&&!feat&&((id>=0&&id<48)||(id>=1000&&id<1030))){const c={};e.forEach(v=>c[v]=(c[v]||0)+1);const ks=Object.keys(c);
     if(ks.length===2&&ks.every(v=>v!=='W'&&v!=='P')){const big=ks.find(v=>c[v]===5);if(big){const sm=ks.find(v=>v!==big),i=e.indexOf(sm),j=(i+(r()<.5?1:5))%6;e[j]=sm}}}
-  const k=Math.floor(r()*6);e=e.map((_,i)=>e[(i+k)%6]);
+  const k=Math.floor(r()*6);if(id!==4001&&id!==4002)e=e.map((_,i)=>e[(i+k)%6]);// Schrein/Pagode ungedreht, damit sie genau wie in der Galerie aussehen
   // Bonsais stehen zufällig auf manchen Zengärten (wie Schafe auf Wiesen); sie zählen für die Bonsai-Gärtnerin
   const bonsai=id>=0&&id<48&&!feat&&e.includes('Z')&&rng(hs(seed+':bz:'+id))()<.6;
   const out=bonsai?{id,e,feat,wish,flag,bonsai}:{id,e,feat,wish,flag};
+  if(id===4001||id===4002)out.look=id===4001?40:63;// Aussehen wie das Galeriebild (dort Kennung 40+Bildnummer)
   // fe = Kanten des Abschnitts, für den das Banner zählt (wichtig, wenn Fluss oder Pfad die Landschaft teilt)
   if(flag&&e.includes(flag)){const G2=grpOf(out);out.fe=[0,1,2,3,4,5].filter(i=>e[i]===flag&&G2.g[i]===G2.main[flag])}
   return out;
@@ -740,7 +742,7 @@ let unlSeen=null;const unlQ=[];
 function unlTilesOf(id){const gt=(i,n)=>{const t=JSON.parse(JSON.stringify(genTile(G.seed,i,G.mods)));if(t.wish&&n)t.wish.n=n;return t};
   const L={truhe1:()=>[1025,1026,1027,1028,1029].map(i=>gt(i,4)),heart:()=>[],truhe2:()=>[2000,2001,2002,2003,2004].map(i=>gt(i)),
     drache:()=>[gt(4000),gt(4001)],matsuri:()=>[gt(5000)],steg:()=>[gt(5001)],moench:()=>[gt(5002)],
-    hirsch:()=>[gt(1030,7)],burgstadt:()=>[gt(1031,7)],bauernhof:()=>[gt(1032,7)],dorftor:()=>[gt(5003)],gaertnerin:()=>[gt(5004)],bluetentunnel:()=>[gt(5005)],huegel:()=>[gt(5006)],wolke:()=>[gt(5007)],pagode:()=>[{id:'dpg',e:['S','S','S','Z','Z','S'],feat:'pagode'}],teehaus:()=>[{id:'dth',e:['D','D','D','Z','Z','D'],feat:'teehaus'}]};
+    hirsch:()=>[gt(1030,7)],burgstadt:()=>[gt(1031,7)],bauernhof:()=>[gt(1032,7)],dorftor:()=>[gt(5003)],gaertnerin:()=>[gt(5004)],bluetentunnel:()=>[gt(5005)],huegel:()=>[gt(5006)],wolke:()=>[gt(5007)],pagode:()=>[gt(4002)],teehaus:()=>[{id:'dth',e:['D','D','D','Z','Z','D'],feat:'teehaus'}]};
   DBLF.forEach((f,i)=>L[f]=()=>[gt(6000+i)]);return L[id]?L[id]():[]}
 function checkUnlocks(){const c=G.camp,keys=[...c.unlocked.map(x=>'u:'+x.id),...c.hearts.map((h,i)=>'h:'+i),...c.ach.map(x=>'a:'+x.id)];
   if(unlSeen==null){unlSeen=new Set(keys);return}
