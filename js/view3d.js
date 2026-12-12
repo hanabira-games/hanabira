@@ -462,7 +462,7 @@ if(uSnow>0.){vec3 snN0=inverseTransformDirection(normal,viewMatrix);vec3 snG=nor
   sun.shadow.autoUpdate=false;
   let lastCamK='',lastGhostK='',lastDraw=0,force=true,quality=2,slowN=0,slowA=0,lastT=0,looping=false;
   function lowerQuality(){quality--;slowN=0;if(quality===1)R.setPixelRatio(1);else if(quality===0){R.shadowMap.enabled=false;sun.castShadow=false;propMat.needsUpdate=true;sideMat.needsUpdate=true;for(const L of texCache.values())L.mat.needsUpdate=true}force=true}
-  function loop(t){if(!on){looping=false;return}requestAnimationFrame(loop);G=HB.G;const dtRaw=t-lastT;lastT=t;
+  function loop(t){if(!on||(window.HBidle&&HBidle.sleeping())){looping=false;return}requestAnimationFrame(loop);G=HB.G;const dtRaw=t-lastT;lastT=t;
     if(!G){if(seed!==null){clearBoard();seed=null;bkey=skey='';force=true}if(force){force=false;placeCam();R.render(scene,camera)}return}
     let dirty=force;force=false;
     if(litDark!==HB.dark||litSnow!==!!HB.settings.snow){light();dirty=true}
@@ -522,6 +522,7 @@ if(uSnow>0.){vec3 snN0=inverseTransformDirection(normal,viewMatrix);vec3 snG=nor
 
   return{
     show(){on=true;force=true;glc.hidden=false;document.body.classList.add('v3');resize();if(!looping){looping=true;requestAnimationFrame(loop)}},
+    _wake(){if(on&&!looping){looping=true;force=true;lastT=performance.now();slowA=slowN=0;requestAnimationFrame(loop)}},
     hide(){on=false;glc.hidden=true;document.body.classList.remove('v3');lbBox.textContent='';labels.length=0;ptsEl.hidden=true;bkey=skey=''},
     reset(){center()},
     focus(q,r){const[x,z]=hx(q,r);cam3.tx=x;cam3.tz=z+.6;clampT();placeCam();force=true},

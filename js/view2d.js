@@ -28,7 +28,7 @@
   const spAt=(sx,sy)=>{for(let i=spHits.length-1;i>=0;i--){const h=spHits[i];if(Math.hypot(sx-h.x,sy-h.y)<h.r)return h}return null};
 
   function frame(t){
-    if(!on){looping=false;return}requestAnimationFrame(frame);
+    if(!on||(window.HBidle&&HBidle.sleeping())){looping=false;return}requestAnimationFrame(frame);
     /* nur neu zeichnen, wenn sich etwas geändert hat; mit Blütenblättern höchstens 30 Bilder/s */
     {const g=HB.G,c=g&&HB.curTile(),k=[cam.x,cam.y,cam.z,W,H,HB.rot,HB.sel,HB.hover,HB.dark,!!HB.settings.snow,g&&g.seed,g&&g.rev,g&&g.n,g&&g.placed&&g.placed.length,g&&HB.board.size,c&&c.id,g&&g.heartOn,g&&g.useStore,g&&g.turn,g&&HB.ghosts?HB.ghosts().map(e=>e.u+':'+e.q+','+e.r+','+e.rot+e.kind).join(';'):''].join('|'),pet=HB.settings.petals&&petals.length;
       if(k===drawKey&&t-lastDraw<(pet?30:500))return;drawKey=k;petK=Math.min(4,(t-lastDraw)/16.7);lastDraw=t}
@@ -91,6 +91,7 @@
 
   return{
     show(){on=true;cv.hidden=false;resize();if(!looping){looping=true;requestAnimationFrame(frame)}},
+    _wake(){if(on&&!looping){looping=true;drawKey='';requestAnimationFrame(frame)}},
     hide(){on=false;cv.hidden=true},
     reset(){const w=innerWidth;cam.z=w<600?.8:1;cam.x=w/2;cam.y=innerHeight/2-40},
     _proj:(q,r)=>w2s(q,r),
