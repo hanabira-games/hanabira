@@ -243,7 +243,7 @@ function special(g,ft,k,ang){const col={hanami:'#e2789a',ernte:'#e3ad3c',burg:'#
 const AREA=['R','Z','D','S'];
 const bz=(p,t)=>{const u=1-t,a=u*u*u,b=3*u*u*t,c=3*u*t*t,d=t*t*t;return[a*p[0][0]+b*p[1][0]+c*p[2][0]+d*p[3][0],a*p[0][1]+b*p[1][1]+c*p[2][1]+d*p[3][1]]};
 const qd=(p,t)=>{const u=1-t;return[u*u*p[0][0]+2*u*t*p[1][0]+t*t*p[2][0],u*u*p[0][1]+2*u*t*p[1][1]+t*t*p[2][1]]};
-function drawTile(g,tile,rot,R,flat,terr){
+function drawTile(g,tile,rot,R,flat,terr){if(tile.look!=null)tile={...tile,id:tile.look};// feste Sonderplättchen sehen aus wie in der Galerie
   const k=R/46,a0=rot*Math.PI/3,ca=Math.cos(a0),sa=Math.sin(a0),T=p=>[p[0]*ca-p[1]*sa,p[0]*sa+p[1]*ca];
   const e=tile.feat==='wolke'?['Z','Z','Z','Z','Z','Z']:tile.e,m6=i=>((i%6)+6)%6,rs=n=>rng(hs(tile.id+n)),has=t=>e.includes(t);
   const K=(c,f=1)=>T(corner(m6(c),R*f)),M=(i,f=1)=>{const a=corner(m6(i),R*f),b=corner(m6(i+1),R*f);return T([(a[0]+b[0])/2,(a[1]+b[1])/2])};
