@@ -44,7 +44,8 @@
       for(const p of list){const[x,y]=w2s(p.q,p.r);if(x<-120||y<-120||x>W+120||y>H+140)continue;cx.drawImage(tileImg(p.tile,p.rot),x-CW/2*sc,y-CW/2*sc,CW*sc,CW*sc)}
       spHits.length=0;
       for(const m of HB.markers()){const[x,y]=w2s(m.q,m.r);
-        if(m.type==='spec'){spec(m.w?x+38*k:x+20*k,m.w?y:y-14*k,k*1.1,m);continue}
+        if(m.type==='spec'){spec(x+20*k,y-14*k,k*1.1,m);continue}
+        if(m.k&&m.type==='task')spHits.push({x,y,r:26*k,k:m.k});else if(m.k&&m.type==='flag')spHits.push({x:x-20*k,y:y-28*k,r:16*k,k:m.k});else if(m.k&&m.type==='feat')spHits.push({x,y:y+8*k,r:34*k,k:m.k});// Schilder von Sonderplättchen führen zu den Infos
         if(m.type==='task')Art.badge(cx,x,y,k*1.1,m.t,m.txt);
         else if(m.type==='flag'&&Art.flagMark)Art.flagMark(cx,x-20*k,y-18*k,k*1.1,m.t);
         else if(m.type==='heart'&&Art.heartMark)Art.heartMark(cx,x+22*k,y-14*k,k*1.1);

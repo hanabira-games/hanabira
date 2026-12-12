@@ -370,6 +370,7 @@ if(uSnow>0.){vec3 snN0=inverseTransformDirection(normal,viewMatrix);vec3 snG=nor
   /* Beschriftungen */
   const lbBox=$('lbl3'),labels=[];
   function clearLabels(){labels.length=0;lbBox.textContent=''}
+  const lnk=(d,m)=>{if(m.k&&HB.specInfo){d.classList.add('lnk');d.onclick=()=>HB.specInfo(m.k)}};// Schild eines Sonderplättchens führt zu dessen Infos
   function addLabel(node,x,y,z){lbBox.append(node);labels.push({node,p:new T.Vector3(x,y,z)})}
   const ptsEl=el('div','lb3 pts3');ptsEl.hidden=true;lbBox.after(ptsEl);
 
@@ -403,11 +404,11 @@ if(uSnow>0.){vec3 snN0=inverseTransformDirection(normal,viewMatrix);vec3 snG=nor
     if(last){const[x,z]=hx(last.q,last.r);ring.position.set(x,TH+.02,z);ring.material.color.set(last.color);ring.visible=true}else ring.visible=false;
     clearLabels();
     for(const m of HB.markers()){const[x,z]=hx(m.q,m.r);
-      if(m.type==='task'){const d=el('div','lb3 wish3',m.txt);if(Art.iconURL){const im=new Image();im.src=Art.iconURL(m.t);im.alt='';im.style.cssText='width:16px;height:16px;border-radius:50%;vertical-align:-4px;margin-right:4px';d.prepend(im)}d.style.borderColor=(Art.TASKCOL||Art.DARKER)[m.t];d.title=m.title;addLabel(d,x,TH+.55,z)}
-      else if(m.type==='flag'){const d=el('div','lb3 flag3','⚑');d.style.background=(Art.TASKCOL||{})[m.t]||'#e0648c';d.title='Banner';addLabel(d,x-.28,TH+.75,z)}
-      else if(m.type==='spec'&&HB.specBtn){const d=el('button');d.type='button';HB.specBtn(d,m);d.classList.add('lb3');d.onclick=()=>HB.specInfo(m.k);if(m.w){d.style.marginLeft='46px';addLabel(d,x,TH+.55,z)}else addLabel(d,x+.3,TH+.75,z)}// bei Auftragsplättchen rechts neben dem Auftragsschild
+      if(m.type==='task'){const d=el('div','lb3 wish3',m.txt);if(Art.iconURL){const im=new Image();im.src=Art.iconURL(m.t);im.alt='';im.style.cssText='width:16px;height:16px;border-radius:50%;vertical-align:-4px;margin-right:4px';d.prepend(im)}d.style.borderColor=(Art.TASKCOL||Art.DARKER)[m.t];d.title=m.title;lnk(d,m);addLabel(d,x,TH+.55,z)}
+      else if(m.type==='flag'){const d=el('div','lb3 flag3','⚑');d.style.background=(Art.TASKCOL||{})[m.t]||'#e0648c';d.title=m.title||'Banner';lnk(d,m);addLabel(d,x-.28,TH+.75,z)}
+      else if(m.type==='spec'&&HB.specBtn){const d=el('button');d.type='button';HB.specBtn(d,m);d.classList.add('lb3');d.onclick=()=>HB.specInfo(m.k);addLabel(d,x+.3,TH+.75,z)}
       else if(m.type==='heart'){const d=el('div','lb3 heart3','♥');d.style.cssText+=';color:#c8423a;font-size:22px;text-shadow:0 1px 0 #fff,0 0 6px #fff';d.title='Rotes Herz';addLabel(d,x,TH+.45,z)}
-      else if(m.type==='feat'){const d=el('div','lb3 feat3');for(const f of m.ring){const i=el('i');if(f)i.className='on';d.append(i)}addLabel(d,x,TH+.62,z)}}
+      else if(m.type==='feat'){const d=el('div','lb3 feat3');for(const f of m.ring){const i=el('i');if(f)i.className='on';d.append(i)}if(m.title)d.title=m.title;lnk(d,m);addLabel(d,x,TH+.62,z)}}
   }
   function syncSlots(){const cur=HB.curTile(),dark=HB.dark;let i=0,j=0;const c1=C(dark?'#5a4658':'#fffaf6'),c2=C(dark?'#3a2c40':'#efd0da');
     for(const[,[q,r]]of HB.slots){if(i>=600)break;const[x,z]=hx(q,r),ok=cur&&HB.check(q,r).ok;M4.makeTranslation(x,0,z);slotMesh.setMatrixAt(i,M4);slotMesh.setColorAt(i,ok?c1:c2);i++;if(ok){M4.makeTranslation(x,.024,z);okRing.setMatrixAt(j++,M4)}}

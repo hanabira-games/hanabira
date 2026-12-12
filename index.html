@@ -167,7 +167,7 @@ body.v3.snow{background:linear-gradient(180deg,#d9e2ef 0%,#e9eef5 45%,#f4f1ee 10
 #lbl3{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .lb3{position:fixed;left:0;top:0;pointer-events:none;white-space:nowrap;will-change:transform}
 .sp3{box-sizing:border-box;min-width:28px;height:28px;padding:0 5px;border:2px solid #fff;border-radius:999px;color:#fff;font:700 14px/1 system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(80,40,50,.35);text-shadow:0 1px 2px rgba(0,0,0,.35);cursor:pointer;pointer-events:auto}
-.sp3.spi{font:italic 800 17px/1 Georgia,'Times New Roman',serif}.sp3::before{content:'';position:absolute;inset:-9px}.lb3.sp3{position:fixed}#curI.sp3{position:absolute;top:-6px;left:-8px;z-index:2}#curI[hidden]{display:none}.sp3:focus-visible{outline:3px solid var(--pink,#e2789a);outline-offset:2px}
+.sp3.spi{font:italic 800 17px/1 Georgia,'Times New Roman',serif}.sp3::before{content:'';position:absolute;inset:-9px}.lb3.sp3{position:fixed}#curI.sp3{position:absolute;top:-6px;left:-8px;z-index:2}#curI[hidden]{display:none}.lb3.lnk{pointer-events:auto;cursor:pointer}.cur.lnk{cursor:pointer}.sp3:focus-visible{outline:3px solid var(--pink,#e2789a);outline-offset:2px}
 .wish3{background:#fbf6ee;color:#3a2f33;border:3px solid;border-radius:999px;font:700 12px/1 "Zen Maru Gothic",sans-serif;padding:4px 7px;box-shadow:0 3px 8px rgba(80,40,50,.25)}
 .flag3{color:#fff;border:2px solid #fff;border-radius:9px;font:700 15px/1 system-ui,sans-serif;padding:3px 6px 4px;box-shadow:0 3px 8px rgba(80,40,50,.35);text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .mpl0{}#mpl{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
@@ -412,11 +412,12 @@ const ACH=['pagode','mond','bluete','herz6','m_S','m_R','m_D','m_P','m_W'];
 const DIRECT=['truhe1','truhe2','matsuri','speicher','steg','moench','hirsch','burgstadt','dorftor','gaertnerin','bauernhof','bluetentunnel','huegel','wolke'];
 const DBLF=['hanami','ernte','burg','pilger','boot'];// je Landschaft S,R,D,P,W
 /* Sonderplättchen: Zeichen am Stapel und auf dem Brett; antippen öffnet ihre Seite in plaettchen.html (k = deren Schlüssel).
-   Zeichen mit Wirkung zeigen sie (×2, +2 …), die übrigen ein i. Farbe: Landschaft (Buchstabe) oder Farbwert. */
+   Zeichen mit Wirkung zeigen sie (×2, +2 …), die übrigen ein i. Pro Plättchen höchstens ein Schild: hat es schon eines (Banner, Auftrag, Schrein-Ring), führt dieses zu den Infos. Farbe: Landschaft (Buchstabe) oder Farbwert. */
 const SPEC={hanami:['×2','S'],ernte:['×2','R'],burg:['×2','D'],pilger:['×2','P'],boot:['×2','W'],moench:['+2','P'],gaertnerin:['+1','#8d8a84'],huegel:['+2','#4a4468'],drache:['+2','#4a4468'],matsuri:['+10','#4a4468'],shrine:['+5','#4a4468'],pagode:['+1','S']};
 const SPECN={moench:'Wandermönch',gaertnerin:'Bonsai-Gärtnerin',huegel:'Aussichtshügel',drache:'Glücksdrache',matsuri:'Matsuri-Bühne',shrine:'Schrein',pagode:'Pagode',hanami:'Hanami-Picknick',ernte:'Reisernte-Fest',burg:'Burgturm',pilger:'Pilgerzug',boot:'Fischerboot',
-  hirsch:'Sika-Hirsch',burgstadt:'Burgstadt',bauernhof:'Minka-Hof',steg:'Reisfeld-Steg',dorftor:'Dorftor',bluetentunnel:'Blütentunnel',wolke:'Wolkeninsel',hokora:'Hokora am Pfadende',p2:'Teich im Dorf',p3:'Banner Kirschhain',p4:'Banner Reisfeld',p5:'Banner Dorf'};
-function specOf(t){if(!t)return null;const id=t.id;let k=t.feat;if(id===2000)k='hokora';else if(id===2001)k='p2';else if(id>=2002&&id<=2004)k='p'+(id-1999);
+  steg:'Reisfeld-Steg',dorftor:'Dorftor',bluetentunnel:'Blütentunnel',wolke:'Wolkeninsel'};
+// Nur Plättchen mit eigener Regel: Teich im Dorf, Hokora, die Truhen-Banner und die Siebener-Aufträge sind nur besondere Landschaft und bekommen kein Zeichen
+function specOf(t){if(!t)return null;const k=t.feat;
   if(!k||!SPECN[k])return null;const s=SPEC[k]||['i','#4a4468'],c=s[1][0]==='#'?s[1]:(HBArt.TASKCOL[s[1]]||'#4a4468');return{k,g:s[0],c,name:SPECN[k]}}
 function openSpec(k){if(SPECN[k])showHelp({p:'plaettchen',k},true,true)}
 function specBtn(b,sp){b.className='sp3'+(sp.g==='i'?' spi':'');b.textContent=sp.g;b.style.background=sp.c;b.title=sp.name+': antippen für Infos';b.setAttribute('aria-label','Infos zum Sonderplättchen „'+sp.name+'“')}
@@ -744,7 +745,8 @@ function refresh(){
   $('score').textContent=G.score;$('roundTxt').textContent=G.camp.round;$('left').textContent=G.done?'leer':'noch '+Math.max(0,G.lOrder.length-G.li);{const nt=Math.max(0,G.tOrder.length-G.ti);$('leftT').textContent=G.done?'':'Aufträge '+nt}
   $('taskTxt').textContent=openTasks(G)+'/'+(G.mods.maxOpen||3);
   miniTile($('curCv'),cur,rot);
-  {const sp=specOf(cur),b=$('curI');b.hidden=!sp;if(sp){specBtn(b,sp);b.onclick=()=>openSpec(sp.k)}}
+  {const sp=specOf(cur),own=sp&&(cur.wish||(cur.flag&&cur.e.includes(cur.flag))),b=$('curI'),c=b.parentNode;b.hidden=!sp||!!own;if(sp&&!own){specBtn(b,sp);b.onclick=()=>openSpec(sp.k)}
+    c.classList.toggle('lnk',!!own);c.onclick=own?()=>openSpec(sp.k):null;c.title=own?sp.name+': antippen für Infos':''}// mit Banner oder Auftrag: das Stapelbild selbst führt zu den Infos
   try{const w=cur&&cur.wish,tc=$('taskCard');tc.hidden=!w;if(w){tc.style.borderColor=HBArt.TASKCOL[w.t];$('taskIc').src=HBArt.iconURL(w.t,76);$('taskH').textContent='Auftrag: '+NAME[w.t]+' · genau '+w.n;
     $('taskS').textContent=(w.t==='P'||w.t==='W'?'Dieser '+(w.t==='P'?'Pfad':'Fluss')+' muss genau ':'Dieses '+NAME[w.t]+'-Gebiet muss genau ')+w.n+' Plättchen groß werden'}}catch(e){$('taskCard').hidden=true}
   $('bDiscard').hidden=canMove||!cur;
@@ -1082,15 +1084,19 @@ const HB={
   stackLeft:()=>G?Math.max(0,G.lOrder.length-G.li):0,
   check(q,r){const t=curTile();return t?evalPlace(board,t,rot,q,r):{ok:false,marks:[]}},
   preview:(q,r)=>previewText(q,r),
-  specInfo:k=>openSpec(k),specBtn,
+  specInfo:k=>openSpec(k),specBtn,specOf,
   // Schildchen über den Plättchen: offene Aufträge (Fortschritt) und unvollendete Schreine (belegte Nachbarn)
   markers(){if(!G)return[];const k=G.seed+':'+(G.rev||0)+':'+G.placed.length;if(k===mkKey)return mkList;mkKey=k;mkList=[];
     for(const p of board.values()){const w=p.tile.wish,id=p.tile.id;
-      if(w&&!G.taskDone.includes(id)&&!G.taskFail.includes(id))mkList.push({type:'task',q:p.q,r:p.r,t:w.t,txt:reg(p.q,p.r,w.t)+'/'+w.n,title:'Auftrag: '+NAME[w.t]});
-      if((G.heartOn||[]).includes(id))mkList.push({type:'heart',q:p.q,r:p.r});
-      if(p.tile.flag&&p.tile.e.includes(p.tile.flag))mkList.push({type:'flag',q:p.q,r:p.r,t:p.tile.flag});
-      {const sp=specOf(p.tile);if(sp)mkList.push({type:'spec',q:p.q,r:p.r,...sp,w:!!p.tile.wish,fl:!!(p.tile.flag&&p.tile.e.includes(p.tile.flag))})}
-      if(['shrine','pagode','teehaus','matsuri'].includes(p.tile.feat)&&!G.blessed.includes(id))mkList.push({type:'feat',q:p.q,r:p.r,ring:DIRS.map(([a,b])=>board.has(key(p.q+a,p.r+b)))})}
+      // Sonderplättchen: Hat es schon ein eigenes Schild (Banner, offener Auftrag), führt dieses zu den Infos; sonst bekommt es ein eigenes Zeichen
+      const sp=specOf(p.tile),k=sp?sp.k:'',tw=w&&!G.taskDone.includes(id)&&!G.taskFail.includes(id),fl=p.tile.flag&&p.tile.e.includes(p.tile.flag);
+      // Höchstens ein Schild pro Plättchen (kein Schilderwald), Vorrang: Auftrag, Banner, Schrein-Ring, Herz, Sonderzeichen
+      const ft=['shrine','pagode','teehaus','matsuri'].includes(p.tile.feat)&&!G.blessed.includes(id),hint=sp?sp.name+': antippen für Infos':'';
+      if(tw)mkList.push({type:'task',q:p.q,r:p.r,t:w.t,txt:reg(p.q,p.r,w.t)+'/'+w.n,title:'Auftrag: '+NAME[w.t]+(sp?' · '+hint:''),k});
+      else if(fl)mkList.push({type:'flag',q:p.q,r:p.r,t:p.tile.flag,k,title:hint||'Banner'});
+      else if(ft)mkList.push({type:'feat',q:p.q,r:p.r,ring:DIRS.map(([a,b])=>board.has(key(p.q+a,p.r+b))),k,title:hint});
+      else if((G.heartOn||[]).includes(id))mkList.push({type:'heart',q:p.q,r:p.r});
+      else if(sp)mkList.push({type:'spec',q:p.q,r:p.r,...sp})}
     return mkList},
   lastPlaced(){const l=G&&G.placed.length?G.placed[G.placed.length-1]:null;if(!l)return null;const pl=(G.players||{})[l[4]];return{q:l[0],r:l[1],color:pl?PCOL[(+pl.c||0)%PCOL.length]:'#e2789a'}},
   // Feld angetippt: erst auswählen, beim zweiten Tippen (oder direkt mit der Maus) setzen
