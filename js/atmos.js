@@ -450,7 +450,7 @@ function finalize(skip){const S={};for(const o of tileObjs){if(o===skip||!o.tmp.
     u[0]+=nv;u[1]+=ni;u[2]+=list.length;
     for(const[o,gl]of list){const seen=new Map(),ids=gl.map(q=>{if(!q)return-1;if(!seen.has(q))seen.set(q,b.addGeometry(q));return seen.get(q)}),inst=b.addInstance(ids[0]);o.lodR.push({b,inst,ids,cur:0,n:gl.map(q=>q?tris(q):0)});for(const q of gl)if(q)q.dispose()}}}
 function compact(){}
-function dropTile(o){scene.remove(o.g);poolDirty=true;o.g.traverse(m=>{if(!m.isMesh)return;if(m.customDepthMaterial)m.customDepthMaterial.dispose();if(m.geometry!==bladeG&&m.geometry!==bladeG4&&m.geometry!==flowerG8&&m.geometry!==riceG&&m.geometry!==carpetG&&m.geometry!==cloudG&&m.geometry!==flowerG)m.geometry.dispose();if(m.isInstancedMesh){if(m.material!==flowerM&&m.material!==cloudM)m.material.dispose();m.dispose()}});
+function dropTile(o){o.dead=true;scene.remove(o.g);poolDirty=true;o.g.traverse(m=>{if(!m.isMesh)return;if(m.customDepthMaterial)m.customDepthMaterial.dispose();if(m.geometry!==bladeG&&m.geometry!==bladeG4&&m.geometry!==flowerG8&&m.geometry!==riceG&&m.geometry!==carpetG&&m.geometry!==cloudG&&m.geometry!==flowerG)m.geometry.dispose();if(m.isInstancedMesh){if(m.material!==flowerM&&m.material!==cloudM)m.material.dispose();m.dispose()}});
   stat.grass-=o.grassN||0;stat.bloss-=o.blN||0;tileObjs.splice(tileObjs.indexOf(o),1);if(TILES.get(key(o.t.q,o.t.r))===o.t)TILES.delete(key(o.t.q,o.t.r));lastT=null}
 /* kleine Szenen: Banner, Torii am Waldpfad, Steg mit Gestalt oder Boot am Teich, Brunnen im Dorf, Schrein, Pagode, Teehaus */
 MAT.orange=std({color:0xe86a1c,roughness:.6});MAT.amber=std({color:0xf0a02c,roughness:.6});MAT.lampR=std({color:0xff6a55,emissive:0xe8281a,emissiveIntensity:1.5,roughness:.6});MAT.lampP=std({color:0xffa6c4,emissive:0xff4f8e,emissiveIntensity:1.3,roughness:.6});MAT.lampB=std({color:0x9fd0ff,emissive:0x3a8cf0,emissiveIntensity:1.3,roughness:.6});MAT.banS=std({color:0xe86a9a,roughness:.9,side:THREE.DoubleSide});MAT.banR=std({color:0xe3a948,roughness:.9,side:THREE.DoubleSide});MAT.banD=std({color:0xc8423a,roughness:.9,side:THREE.DoubleSide});
@@ -835,24 +835,34 @@ function buildTile(t){const T0=performance.now(),g=new THREE.Group(),r=rng(t.id*
     const blossoms=BL,n=blossoms.length;if(n){for(let i=n-1;i>0;i--){const j=Math.floor(r()*(i+1)),tmp=blossoms[i];blossoms[i]=blossoms[j];blossoms[j]=tmp}
       {const out=[],inn=[];for(const b of blossoms)(b.p.distanceTo(b.c)/b.cr<.4?inn:out).push(b);o.blK=out.length;let k=0;for(const b of out)blossoms[k++]=b;for(const b of inn)blossoms[k++]=b}
       const bg=quadG.clone(),aN=new Float32Array(n*3),mat=leafMat({map:tBlossom,alphaTest:.42,side:THREE.DoubleSide,roughness:.85,color:0xffffff,envMapIntensity:.6},{sway:.012,back:.6,glow:.1});bg.setAttribute('aN',new THREE.InstancedBufferAttribute(aN,3));
-      const im=new THREE.InstancedMesh(bg,mat,n);blossoms.forEach((b,i)=>{const nn=b.p.clone().sub(b.c),dist=nn.length()/b.cr;nn.normalize().multiplyScalar(.6).addScaledVector(b.o,.55);nn.y+=.3;nn.normalize();aN.set([nn.x,nn.y,nn.z],i*3);
-        EU.set(r()*6.28,r()*6.28,r()*6.28);QT.setFromEuler(EU);SC.setScalar(b.s);M4.compose(b.p,QT,SC);im.setMatrixAt(i,M4);if(b.m)CL.setRGB(1,.34,.16).lerp(C0,.12*b.t).lerp(CM,b.u*.6);else CL.copy(C0).lerp(C1,b.t).lerp(C2,b.u*b.u*.55);CL.multiplyScalar(mix(.6,1.05,sstep(.25,1.,dist+(.5+.5*nn.y)*.3)));im.setColorAt(i,CL)});
-      im.castShadow=true;im.customDepthMaterial=mat.userData.dep;im.boundingSphere=BS;g.add(im);o.bl=im;o.blN=n;stat.bloss+=n}}
+      /* Blüten wachsen nach Bedarf (siehe grow()): erst so viele, wie der Abstand zeigt, der Rest später. Eigene Zufallsfolge, damit das Erzeugen pausieren kann */
+      const im=new THREE.InstancedMesh(bg,mat,n),rB=rng(t.id*7919+311);colA(im,n);o.blTot=n;o.blN=0;
+      o.blMore=lim=>{const i0=o.blN;let i=i0;lim=Math.min(lim,n);for(;i<lim;i++){const b=blossoms[i],nn=b.p.clone().sub(b.c),dist=nn.length()/b.cr;nn.normalize().multiplyScalar(.6).addScaledVector(b.o,.55);nn.y+=.3;nn.normalize();aN[i*3]=nn.x;aN[i*3+1]=nn.y;aN[i*3+2]=nn.z;
+        EU.set(rB()*6.28,rB()*6.28,rB()*6.28);QT.setFromEuler(EU);SC.setScalar(b.s);M4.compose(b.p,QT,SC);im.setMatrixAt(i,M4);if(b.m)CL.setRGB(1,.34,.16).lerp(C0,.12*b.t).lerp(CM,b.u*.6);else CL.copy(C0).lerp(C1,b.t).lerp(C2,b.u*b.u*.55);CL.multiplyScalar(mix(.6,1.05,sstep(.25,1.,dist+(.5+.5*nn.y)*.3)));im.setColorAt(i,CL)}
+        if(i>i0){o.blN=i;stat.bloss+=i-i0;upR(im,i0,i,bg.attributes.aN);shDirty=Math.max(shDirty,1)}if(i>=n){o.blMore=null;blossoms.length=0}};
+      im.count=0;im.castShadow=true;im.customDepthMaterial=mat.userData.dep;im.boundingSphere=BS;g.add(im);o.bl=im}}
   /* Gras, Reis, Blumen, Blütenblätter */
-  {const N=t.lite?(LOW?12000:30000):LOW?22000:(+Q.get('grass')||110000),mat=grassMat(),im=new THREE.InstancedMesh(VEG?bladeG4:bladeG,mat,N),rice=[],fl=[],tr=o.trees||[],late=[];let i=0,guard=0,bare=0;
-    while(i+late.length/2+bare<N&&guard++<N*3){const lx=(r()-.5)*2*A,lz=(r()-.5)*2*R;if(hexDl(lx,lz)<.05)continue;const x=t.x+lx,z=t.z+lz,y=gs(t.gh,lx,lz);if(y<WL+.1)continue;const wS=gs(t.gs,lx,lz),wZ=gs(t.gz,lx,lz);
+  {const N=t.lite?(LOW?12000:30000):LOW?22000:(+Q.get('grass')||110000),mat=grassMat(),im=new THREE.InstancedMesh(VEG?bladeG4:bladeG,mat,N),rice=[],fl=[],tr=o.trees||[],late=[],rG=rng(t.id*7919+733);let i=0,guard=0,bare=0;colA(im,N);
+    /* Gras wächst wie die Blüten nach Bedarf: grassMore(lim) setzt Halme, bis lim Halme ohne Baumschatten stehen oder das Plättchen voll ist.
+       Halme unter Baumkronen sammeln sich in late und kommen am Ende hinter die übrigen (in der Ferne zeigt die Auswahl so die freien zuerst) */
+    o.grassN=o.grassK=0;o.gTot=N;o.gEst=()=>{const s=i+late.length/2+bare;return s>200?N*i/s:N*.9};
+    o.grassMore=lim=>{const r=rG,i0=i;
+    while(i<lim&&i+late.length/2+bare<N&&guard++<N*3){const lx=(r()-.5)*2*A,lz=(r()-.5)*2*R;if(hexDl(lx,lz)<.05)continue;const x=t.x+lx,z=t.z+lz,y=gs(t.gh,lx,lz);if(y<WL+.1)continue;const wS=gs(t.gs,lx,lz),wZ=gs(t.gz,lx,lz);
       if(wZ>.35&&r()<wZ*1.3)continue;if(t.cloud&&Math.hypot(lx,lz)<4.7&&Math.hypot(lx,lz)>1.6)continue;if(y<WL+.4&&gs(t.gr,lx,lz)>.5&&r()<.9)continue;if(t.path.length){if(pLB(lx,lz)>=1.05)r();else if(polyD(t.path,lx,lz)<.8+.25*r())continue}if(wS>.5&&r()<.25)continue;const d=t.riv.length?(rLB&&rLB(lx,lz)>=3?9:riverD(t,lx,lz)):9;if(d<1.75)continue;let inH=false;for(const p of t.pads)if(Math.hypot(x-p.x,z-p.z)<p.r*.78)inH=true;if(inH)continue;
       /* Dorf: auf Pfaden und Hofplatz bleibt der Boden frei; der Platz zählt mit, das Gras wandert nicht anderswohin */const ev=gs(t.ge,lx,lz);if(ev>.02&&r()<ev*1.12){bare++;continue}
       const k=fbm(x*.8+4,z*.8,3),near=sstep(3,1.8,d),hgt=((wS>.5?.2+.22*r():.24+.3*r())*(.7+.7*k)+near*.35*r())*(1-.55*ev);EU.set((r()-.5)*.5,r()*6.28,(r()-.5)*.5);QT.setFromEuler(EU);SC.set(1+r(),hgt,1);PS.set(x,y-.02,z);M4.compose(PS,QT,SC);
       if(wS>.5)CL.setRGB(.26,.42,.13).lerp(GA,k*.6+r()*.2);else CL.setRGB(.27,.46,.15).lerp(GB,k*.55+r()*.25);CL.multiplyScalar(.8+.3*r());if(ev>.02)CL.lerp(GD,ev*.6);
       if(r()<.012)fl.push([x,y+hgt*.9,z,r()]);let cv=false;for(const p of tr)if(Math.hypot(x-p[0],z-p[1])<p[2]*.42){cv=true;break}
       if(cv&&((i+late.length/2)%20)<11)late.push(M4.clone(),CL.clone());else{im.setMatrixAt(i,M4);im.setColorAt(i,CL);i++}}
-    o.grassK=i;for(let k=0;k<late.length;k+=2){im.setMatrixAt(i,late[k]);im.setColorAt(i,late[k+1]);i++}
-    im.count=i;o.grassN=i;im.receiveShadow=true;im.boundingSphere=BS;im.layers.set(1);g.add(im);o.grass=im;stat.grass+=i;
+    if(i>i0){upR(im,i0,i);stat.grass+=i-i0;o.grassN=o.grassK=i}
+    if(i+late.length/2+bare>=N||guard>=N*3){/* fertig: Halme unter den Kronen anhängen, Blumen setzen */const k0=i;o.grassK=i;for(let k=0;k<late.length;k+=2){im.setMatrixAt(i,late[k]);im.setColorAt(i,late[k+1]);i++}late.length=0;
+      if(i>k0){upR(im,k0,i);stat.grass+=i-k0}o.grassN=i;o.grassMore=null;o.gEst=null;
+      if(fl.length){const fm=new THREE.InstancedMesh(VEG?flowerG8:flowerG,flowerM,fl.length);fl.forEach((f,k)=>{M4.makeTranslation(f[0],f[1],f[2]);fm.setMatrixAt(k,M4);CL.set(f[3]<.45?0xfffbe8:f[3]<.75?0xffe36b:0xd9a7ff);fm.setColorAt(k,CL)});fm.boundingSphere=BS;fm.layers.set(1);g.add(fm);o.fl=fm;fl.length=0}
+      growFree(o)}};
+    im.count=0;im.receiveShadow=true;im.boundingSphere=BS;im.layers.set(1);g.add(im);o.grass=im;
     if(t.e.includes('R')){for(let lx=-A;lx<A;lx+=.3)for(let lz=-R;lz<R;lz+=.3){const jx=lx+(r()-.5)*.08,jz=lz+(r()-.5)*.08;if(hexDl(jx,jz)<.6)continue;const x=t.x+jx,z=t.z+jz;if(weights(t,jx,jz,x,z)[1]<.5)continue;const y=height(x,z);if(y>WL-.04||y<WL-.3)continue;if(t.riv.length&&riverD(t,jx,jz)<2.9)continue;rice.push([x,y,z,t.x+lx,t.z+lz])}
       if(rice.length){const rm=grassMat(),ri=new THREE.InstancedMesh(riceG,rm,rice.length);rice.forEach((p,k)=>{EU.set(0,r()*6.28,0);QT.setFromEuler(EU);SC.set(1.35,.4+.14*r(),1.35);PS.set(p[0],p[1],p[2]);M4.compose(PS,QT,SC);ri.setMatrixAt(k,M4);CL.setRGB(.66,.8,.2).multiplyScalar(.85+.3*r());ri.setColorAt(k,CL)});ri.boundingSphere=BS;ri.receiveShadow=true;ri.layers.set(1);g.add(ri);o.rice=ri;
         const cm=std({color:0xffffff,roughness:.9,transparent:true,opacity:0,depthWrite:false});cm.userData.snowT=1;const ci=new THREE.InstancedMesh(carpetG,cm,rice.length);rice.forEach((p,k)=>{M4.makeTranslation(p[3],WL+.05,p[4]);ci.setMatrixAt(k,M4);CL.setRGB(.5,.66,.17).multiplyScalar(.82+.3*fbm(p[3]*1.3,p[4]*1.3,2)+.08*r());ci.setColorAt(k,CL)});ci.boundingSphere=BS;ci.receiveShadow=true;ci.layers.set(1);ci.visible=false;ci.renderOrder=2;g.add(ci);o.riceF=ci}}
-    if(fl.length){const fm=new THREE.InstancedMesh(VEG?flowerG8:flowerG,flowerM,fl.length);fl.forEach((f,k)=>{M4.makeTranslation(f[0],f[1],f[2]);fm.setMatrixAt(k,M4);CL.set(f[3]<.45?0xfffbe8:f[3]<.75?0xffe36b:0xd9a7ff);fm.setColorAt(k,CL)});fm.boundingSphere=BS;fm.layers.set(1);g.add(fm);o.fl=fm}
     if(t.cloud){const nR=LOW?11:18,n0=LOW?90:150,n=n0+6*nR,cm=new THREE.InstancedMesh(cloudG,cloudM,n),ap=hexDl(0,0);let k=0,gd=0;
       /* dichter, tiefer Saum an jeder freien Kante: von der Seite sieht man nicht unter den Schleier */
       for(let j=0;j<6;j++){if(t.cn[j])continue;for(let i=0;i<nR;i++){const dl=((i+.5)/nR-.5)*1.0472+(r()-.5)*.05,th=j*1.0471976+dl,hd=-.25+1.9*r()*r(),rr=(ap-hd)/Math.cos(dl),sc=1.7+1.5*r();PS.set(t.x+Math.cos(th)*rr,.3+1.5*r()*(.35+.65*Math.min(1,Math.max(0,hd))),t.z+Math.sin(th)*rr);EU.set(0,r()*6.28,0);QT.setFromEuler(EU);SC.set(sc*(1+.4*r()),.55+.45*r(),sc*(1+.4*r()));M4.compose(PS,QT,SC);cm.setMatrixAt(k++,M4)}}
@@ -860,10 +870,40 @@ function buildTile(t){const T0=performance.now(),g=new THREE.Group(),r=rng(t.id*
         const j=((Math.round(Math.atan2(lz,lx)/1.0471976)%6)+6)%6,op=t.cn[j]?sstep(2.3,.5,hd):0;if(r()<op*.93)continue;const y=.7+2.9*r()*(1-.6*op);if(rr<2.3&&y>2.6)continue;
         const sc=(2+2.6*r())*(1-.45*op)*(hd<2?.7:1);PS.set(t.x+lx,y,t.z+lz);EU.set(0,r()*6.28,0);QT.setFromEuler(EU);SC.set(sc*(1+.6*r()),.38+.5*r(),sc*(1+.6*r()));M4.compose(PS,QT,SC);cm.setMatrixAt(k++,M4)}cm.count=k;cm.renderOrder=3;cm.boundingSphere=BS;g.add(cm);o.cloud=cm}
     if(o.trees.length){const PN=Math.min(LOW?5000:22000,o.trees.length*2600),pg=petalG.clone(),pa=new Float32Array(PN*3),pmat=leafMat({map:tPetal,alphaTest:.5,side:THREE.DoubleSide,roughness:.7},{sway:0,back:.3,glow:0});pg.setAttribute('aN',new THREE.InstancedBufferAttribute(pa,3));
-      const pm=new THREE.InstancedMesh(pg,pmat,PN);let j=0;guard=0;while(j<PN&&guard++<PN*4){const tr=o.trees[Math.floor(r()*o.trees.length)],a=r()*6.28,dd=Math.sqrt(r())*4.2,x=tr[0]+Math.cos(a)*dd,z=tr[1]+Math.sin(a)*dd,tt=tileAt(x,z);if(!tt)continue;const h=tt===t?gs(t.gh,x-t.x,z-t.z):height(x,z),inW=h<WL;if(inW&&r()<.75)continue;
-        EU.set((r()-.5)*(inW?.05:.9),r()*6.28,(r()-.5)*(inW?.05:.9));QT.setFromEuler(EU);SC.setScalar(.7+.9*r());PS.set(x,inW?WL+.012:h+.03+.1*r(),z);M4.compose(PS,QT,SC);pm.setMatrixAt(j,M4);pa.set([0,1,0],j*3);CL.set(0xffe3ec).lerp(C2,r()*.7);pm.setColorAt(j,CL);j++}
-      pm.count=j;o.petN=j;pm.receiveShadow=true;pm.boundingSphere=BS;pm.layers.set(1);g.add(pm);o.pet=pm;lastT=t}}
-  t.gh=t.gs=t.gz=t.gr=null;scene.add(g);tileObjs.push(o);stat.ms+=performance.now()-T0}
+      const pm=new THREE.InstancedMesh(pg,pmat,PN),rP=rng(t.id*7919+977);colA(pm,PN);let j=0,pgd=0;o.petTot=PN;o.petN=0;
+      o.petMore=lim=>{const r=rP,j0=j;lim=Math.min(lim,PN);while(j<lim&&pgd++<PN*4){const tr=o.trees[Math.floor(r()*o.trees.length)],a=r()*6.28,dd=Math.sqrt(r())*4.2,x=tr[0]+Math.cos(a)*dd,z=tr[1]+Math.sin(a)*dd,tt=tileAt(x,z);if(!tt)continue;const h=tt===t?gs(t.gh,x-t.x,z-t.z):height(x,z),inW=h<WL;if(inW&&r()<.75)continue;
+        EU.set((r()-.5)*(inW?.05:.9),r()*6.28,(r()-.5)*(inW?.05:.9));QT.setFromEuler(EU);SC.setScalar(.7+.9*r());PS.set(x,inW?WL+.012:h+.03+.1*r(),z);M4.compose(PS,QT,SC);pm.setMatrixAt(j,M4);pa[j*3+1]=1;CL.set(0xffe3ec).lerp(C2,r()*.7);pm.setColorAt(j,CL);j++}
+        if(j>j0){o.petN=j;upR(pm,j0,j,pg.attributes.aN)}if(j>=PN||pgd>=PN*4){o.petTot=j;o.petMore=null;growFree(o)}};
+      pm.count=0;pm.receiveShadow=true;pm.boundingSphere=BS;pm.layers.set(1);g.add(pm);o.pet=pm}}
+  scene.add(g);tileObjs.push(o);
+  /* erster Schub: was der jetzige Blick zeigt (mit Reserve); Standbilder, Vorschauplättchen und ?nogrow bauen alles sofort */
+  if(SHOT||t.lite||NOGROW)growAll(o);else{const d=cp.set(t.x,1,t.z).distanceTo(camera.position);growTo(o,want(o,d,1.4),1e9);GROW.push(o)}lastT=t;stat.ms+=performance.now()-T0}
+/* ---------- Nachwachsen: Gras, Blüten und Blütenblätter entstehen in Schüben ----------
+   want() rechnet wie lod(), wie viele davon in Abstand d zu sehen sind. grow() füllt jedes Bild zuerst Fehlbestände (die Kamera ist näher gekommen),
+   dann in der Ruhe das nächstgelegene unfertige Plättchen, jeweils mit einem kleinen Zeitbudget, damit das Bild flüssig bleibt */
+const NOGROW=Q.has('nogrow')||Q.has('step'),GROW=[];
+const colA=(im,n)=>(im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3).fill(1),3)).array;
+function upR(im,a,b,extra){im.instanceMatrix.addUpdateRange(a*16,(b-a)*16);im.instanceMatrix.needsUpdate=true;if(im.instanceColor){im.instanceColor.addUpdateRange(a*3,(b-a)*3);im.instanceColor.needsUpdate=true}if(extra){extra.addUpdateRange(a*3,(b-a)*3);extra.needsUpdate=true}}
+function growFree(o){if(!o.grassMore&&!o.petMore){const t=o.t;t.gh=t.gs=t.gz=t.gr=t.ge=t.gt=null}}
+const gF=d=>clamp((opt.fast?210:VEG?520:900)/(d*d),.03,opt.fast?.5:1),
+  bF=(o,d)=>{const nb=VEG?o.blK:o.blTot,fF=clamp(BLF*o.trees.length/nb,.008,.07);return Math.max(fF,mix(clamp((opt.fast?1300:VEG?2600:3600)/(d*d),.07,opt.fast?.7:1),fF,sstep(110*lodK,200*lodK,d)))},
+  pF=d=>clamp((opt.fast?700:1600)/(d*d),0,opt.fast?.5:1);
+function want(o,d,k=1){const w={g:0,b:0,p:0};if(o.grassMore&&d<(opt.fast?125:170))w.g=Math.ceil(o.gEst()*gF(d)*k)+1;if(o.blMore)w.b=Math.ceil((VEG?o.blK:o.blTot)*bF(o,d)*k)+1;if(o.petMore&&pF(d)>.04)w.p=Math.ceil(o.petTot*pF(d)*k)+1;return w}
+function growTo(o,w,until){const C=1500;while(performance.now()<until){let busy=false;
+    if(o.grassMore&&o.grassK<w.g){o.grassMore(Math.min(w.g,o.grassK+C));busy=true}
+    if(o.blMore&&o.blN<w.b){o.blMore(Math.min(w.b,o.blN+C));busy=true}
+    if(o.petMore&&o.petN<w.p){o.petMore(Math.min(w.p,o.petN+C));busy=true}
+    if(!busy)return true}return false}
+function growAll(o){growTo(o,{g:1e9,b:1e9,p:1e9},1e18)}
+let growLast=0;
+function grow(){const now=performance.now(),fi=growLast?Math.min(250,now-growLast):16;growLast=now;if(!GROW.length)return;for(let i=GROW.length-1;i>=0;i--){const o=GROW[i];if(o.dead||(!o.grassMore&&!o.blMore&&!o.petMore))GROW.splice(i,1)}if(!GROW.length)return;
+  const t0=performance.now(),idle=!building&&!queue.length,dist=o=>cp.set(o.t.x,1,o.t.z).distanceTo(camera.position);
+  /* Fehlbestand: sichtbar wären mehr, als schon stehen. Mit Reserve nachlegen, Budget größer, damit Heranzoomen nicht kahl wirkt */
+  const lack=GROW.map(o=>[o,dist(o)]).sort((a,b)=>a[1]-b[1]);const B1=t0+(LOW?14:20);
+  for(const[o,d]of lack){const w=want(o,d,1),gap=(o.grassMore&&o.grassK<w.g)||(o.blMore&&o.blN<w.b)||(o.petMore&&o.petN<w.p);if(gap&&!growTo(o,want(o,d,1.4),B1))return}
+  if(!idle)return;
+  /* Ruhe: nächstes unfertiges Plättchen weiter auffüllen; bei gedrosselter Bildrate (Ruhe, 30 Bilder/s) ist zwischen den Bildern mehr Zeit frei */const B2=t0+clamp(fi*.25,LOW?3:5,25);for(const[o]of lack){if(!growTo(o,{g:1e9,b:1e9,p:1e9},B2))return}}
+
 const flowerG=new THREE.SphereGeometry(.035,6,4),flowerG8=new THREE.SphereGeometry(.04,4,2),flowerM=std({roughness:.6});
 
 /* ---------- Wasser: eine spiegelnde Ebene unter allen Plättchen mit Fluss oder Reisfeld ---------- */
@@ -1147,14 +1187,14 @@ function fxSnap(o,tt){if(o.fxFar){o.g.remove(o.fxFar);o.fxFar.geometry.dispose()
   for(const f of o.fx){for(const a of f.acts)try{a(tt)}catch(e){}f.G.updateMatrixWorld(true);const walk=n=>{if(n!==f.G&&!n.visible)return;if(n.isMesh&&!n.isInstancedMesh&&n.geometry.attributes.color&&n.geometry.attributes.normal){let g=n.geometry.index?n.geometry.toNonIndexed():n.geometry.clone();for(const k of Object.keys(g.attributes))if(k!=='position'&&k!=='normal'&&k!=='color')g.deleteAttribute(k);g.applyMatrix4(n.matrixWorld);gs.push(g)}for(const c of n.children)walk(c)};walk(f.G)}
   if(gs.length){const m=new THREE.Mesh(gs.length>1?mergeGeometries(gs):gs[0],actM);m.receiveShadow=true;m.visible=false;o.g.add(m);o.fxFar=m;o.fxTris=tris(m.geometry);for(const g of gs)if(g!==m.geometry)g.dispose()}}
 const LODF=Q.has('lod')?+Q.get('lod'):-1,BLF=+Q.get('blf')||110;let lodK=1;
-function lod(){const tt=uTime.value;flockTick(tt);lifeTick(tt);lodK=opt.fast||LOW?.8:1;if(opt.fast)uGD.value.set(19,55);else uGD.value.set(30,85);for(const o of tileObjs){const d=cp.set(o.t.x,1,o.t.z).distanceTo(camera.position);
+function lod(){const tt=uTime.value;flockTick(tt);lifeTick(tt);try{grow()}catch(e){console.error('grow',e)}lodK=opt.fast||LOW?.8:1;if(opt.fast)uGD.value.set(19,55);else uGD.value.set(30,85);for(const o of tileObjs){const d=cp.set(o.t.x,1,o.t.z).distanceTo(camera.position);
     if(o.lodR&&o.lodR.length){/* kleine Hysterese, damit ein Plättchen an der Grenze nicht hin und her springt */const h=o.L===undefined?0:o.L,d1=75*lodK,d2=135*lodK,L=LODF>=0?LODF:d>(h>=2?d2-8:d2+8)?2:d>(h>=1?d1-5:d1+5)?1:0;
       if(L!==o.L||o.lodN!==o.lodR.length){o.L=L;o.lodN=o.lodR.length;for(const q of o.lodR){const id=q.ids[Math.min(L,q.ids.length-1)];if(id<0){if(q.cur!==-1){q.b.setVisibleAt(q.inst,false);q.cur=-1}}else if(id!==q.cur){if(q.cur===-1)q.b.setVisibleAt(q.inst,true);q.b.setGeometryIdAt(q.inst,id);q.cur=id}}}}{const v=d<85;if(o.fx.length)for(const f of o.fx){f.G.visible=v;if(v)for(const a of f.acts)a(tt)}
       let sg=0;for(const f of o.fx)sg=(sg*31+f.G.id)|0;if(sg!==(o.fxSig||0)){o.fxSig=sg;fxSnap(o,tt)}if(o.fxFar)o.fxFar.visible=!v&&d<340}
 
-    if(o.grass){const gl=opt.fast,f=clamp((gl?210:VEG?520:900)/(d*d),.03,gl?.5:1);o.grass.count=Math.max(1,Math.floor((VEG?o.grassK:o.grassN)*f));o.grass.material.userData.uS.value=Math.min(3.2,1/Math.sqrt(f));o.grass.visible=d<(gl?125:170);if(o.fl)o.fl.visible=d<70;if(o.rice){o.rice.visible=d<125;o.rice.material.userData.uS.value=clamp(d/40,1,1.5);const f=sstep(38,95,d);o.riceF.visible=f>.01;o.riceF.material.opacity=f}}
-    if(o.bl){/* in der Ferne bleibt je Baum nur eine Handvoll großer Blütenflächen (rund 110) auf dem groben Astwerk */const nb=VEG?o.blK:o.blN,fF=clamp(BLF*o.trees.length/nb,.008,.07),f=Math.max(fF,mix(clamp((opt.fast?1300:VEG?2600:3600)/(d*d),.07,opt.fast?.7:1),fF,sstep(110*lodK,200*lodK,d)));o.bl.count=Math.max(1,Math.floor(nb*f));o.bl.material.userData.uS.value=Math.min(9,1/Math.sqrt(f))*(VEG?1.05:1)}
-    if(o.pet){const f=clamp((opt.fast?700:1600)/(d*d),0,opt.fast?.5:1);o.pet.visible=f>.05;o.pet.count=Math.max(1,Math.floor(o.petN*f));o.pet.material.userData.uS.value=Math.min(2,1/Math.sqrt(Math.max(f,.05)))}}}
+    if(o.grass){const gl=opt.fast,f=clamp((gl?210:VEG?520:900)/(d*d),.03,gl?.5:1);{const gb=o.grassMore?(VEG?o.gEst():o.gTot):(VEG?o.grassK:o.grassN);o.grass.count=Math.min(o.grassN,Math.max(1,Math.floor(gb*f)))}o.grass.material.userData.uS.value=Math.min(3.2,1/Math.sqrt(f));o.grass.visible=d<(gl?125:170);if(o.fl)o.fl.visible=d<70;if(o.rice){o.rice.visible=d<125;o.rice.material.userData.uS.value=clamp(d/40,1,1.5);const f=sstep(38,95,d);o.riceF.visible=f>.01;o.riceF.material.opacity=f}}
+    if(o.bl){/* in der Ferne bleibt je Baum nur eine Handvoll großer Blütenflächen (rund 110) auf dem groben Astwerk */const nb=VEG?o.blK:o.blTot,fF=clamp(BLF*o.trees.length/nb,.008,.07),f=Math.max(fF,mix(clamp((opt.fast?1300:VEG?2600:3600)/(d*d),.07,opt.fast?.7:1),fF,sstep(110*lodK,200*lodK,d)));o.bl.count=Math.min(o.blN,Math.max(1,Math.floor(nb*f)));o.bl.material.userData.uS.value=Math.min(9,1/Math.sqrt(f))*(VEG?1.05:1)}
+    if(o.pet){const f=clamp((opt.fast?700:1600)/(d*d),0,opt.fast?.5:1);o.pet.visible=f>.05;o.pet.count=Math.min(o.petN,Math.max(1,Math.floor(o.petTot*f)));o.pet.material.userData.uS.value=Math.min(2,1/Math.sqrt(Math.max(f,.05)))}}}
 function frame(){if(GAME){gsync();opt.fog=GAME.settings.aFog!==false;snowT=GAME.settings.snow?1:0;{const pf=GAME.settings.aPerf;opt.fast=pf==='s'||(!pf&&!LOW&&!!GAME.settings.aPerfAuto);opt.dof=opt.fast?GAME.settings.aDofS===true:GAME.settings.aDof!==false;if(wantLow()!==LOW&&!reloading){reloading=true;location.reload()}}}
   if(opt.fast!==fastWas){fastWas=opt.fast;needRes=true}
   /* Weihnachts-Modus: Schnee langsam aufziehen lassen; neue Teile der Szene bekommen den Puder nach */
