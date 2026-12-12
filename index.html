@@ -178,8 +178,8 @@ body.v3.snow{background:linear-gradient(180deg,#d9e2ef 0%,#e9eef5 45%,#f4f1ee 10
 .cpy{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-left:6px;flex:none}.sel{display:flex;align-items:center;gap:8px;font-weight:700}.sel select{flex:1;min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font:inherit;padding:0 8px;min-width:0}.mpn.bub{pointer-events:auto;cursor:pointer}.mpn canvas{width:48px;height:48px;margin:-6px -4px -6px -6px}.mpn.act{color:#fff}
 .mpa{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;border:2px solid #fff;color:#fff;border-radius:999px;padding:5px 10px 5px 8px;font:700 12.5px/1 inherit;display:flex;align-items:center;gap:6px;box-shadow:0 4px 12px rgba(80,40,50,.3);white-space:nowrap;min-height:32px}
 .mpa i{display:flex;width:15px;height:15px;flex:none}.mpa i svg{width:100%;height:100%;display:block}
-.feat3{display:flex;gap:3px;background:rgba(251,246,238,.92);border-radius:999px;padding:4px 6px;box-shadow:0 3px 8px rgba(80,40,50,.2)}
-.feat3 i{width:7px;height:7px;border-radius:50%;background:#fff;border:1px solid rgba(120,40,40,.5)}.feat3 i.on{background:#c8423a}
+.feat3{width:30px;height:30px;filter:drop-shadow(0 2px 3px rgba(80,40,50,.3))}.feat3 svg{display:block;width:100%;height:100%}.flag3{pointer-events:auto;cursor:pointer}.flag3.on{outline:3px solid #fff;outline-offset:1px}
+.lan3{background:linear-gradient(#f0a13a,#d8572f);color:#fff;border:2px solid #fff;border-radius:999px;font:800 12px/1 system-ui,sans-serif;padding:3px 6px;box-shadow:0 3px 8px rgba(80,40,50,.3);text-shadow:0 1px 2px rgba(0,0,0,.3)}.lan3.pop{animation:lanPop .6s ease-out}@keyframes lanPop{0%{scale:1}35%{scale:1.45}100%{scale:1}}
 #bCenter{position:fixed;right:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 124px);background:var(--paper);box-shadow:0 4px 14px rgba(80,40,50,.18);border-radius:50%}
 @media(min-width:900px){#bCenter{bottom:24px;right:16px}}
 @media(max-width:600px){.top .chip b{font-size:1em}}
@@ -1113,7 +1113,17 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{dark=i
 const settings={view:'3d',petals:true};
 try{Object.assign(settings,JSON.parse(localStorage.getItem('hb_settings')||'{}'))}catch(e){}
 if(!settings.anim2){delete settings.anim;settings.anim2=1}// Animation ist jetzt ein Haken unter 3D und standardmäßig an (früher eigene Ansicht, meist aus)
-let mkKey='',mkList=[];
+let mkKey='',mkList=[],hiA=null,hiRev=0,hiK='',hiL=null;
+function hiArea(){if(!G||!hiA)return null;const p0=board.get(key(hiA.q,hiA.r));if(!p0||p0.tile.flag!==hiA.t){hiA=null;hiRev++;return null}const k=G.seed+':'+G.placed.length+':'+hiRev;if(k===hiK)return hiL;hiK=k;
+  const t=hiA.t,k0=nodeOf(p0,t),seen=new Set([k0]),st=[[p0,k0]],edges=[];
+  while(st.length){const[p,kk]=st.pop();for(let j=0;j<6;j++){if(edgeOf(p,j)!==t||nodeOf(p,t,j)!==kk)continue;const nb=board.get(key(p.q+DIRS[j][0],p.r+DIRS[j][1]));edges.push({q:p.q,r:p.r,i:j,open:!nb});
+    if(nb&&edgeOf(nb,j+3)===t){const k2=nodeOf(nb,t,j+3);if(!seen.has(k2)){seen.add(k2);st.push([nb,k2])}}}}
+  // Außenrand: alle Plättchen des Gebiets; jede Kante, hinter der kein Plättchen des Gebiets liegt, in ihrer echten Kantenfarbe
+  const tl=new Set(edges.map(e=>key(e.q,e.r))),rim=[];for(const k of tl){const p=board.get(k);const sep=p.tile.e.includes('W')?'W':p.tile.e.includes('P')?'P':'Z';
+    for(let j=0;j<6;j++){const nb=board.get(key(p.q+DIRS[j][0],p.r+DIRS[j][1]));if(tl.has(key(p.q+DIRS[j][0],p.r+DIRS[j][1])))continue;let c=edgeOf(p,j);
+      // Bannerfarbe nur dort, wo das Gebiet wirklich noch offen ist; sonst zeigt die Kante, was es dort abschließt (Nachbarkante bzw. Fluss/Pfad, der das Gebiet teilt)
+      if(c===t&&!(!nb&&nodeOf(p,t,j)===nodeOf(p,t,edges.find(e=>e.q===p.q&&e.r===p.r).i)))c=nb?edgeOf(nb,j+3):sep;if(c===t&&nb)c='Z';rim.push({q:p.q,r:p.r,i:j,c})}}
+  return hiL={t,q:hiA.q,r:hiA.r,edges,rim,rev:hiRev+':'+G.placed.length}}
 const HB={
   perfAuto(){if(settings.aPerf||settings.aPerfAuto)return;settings.aPerfAuto=1;saveSettings();renderSettings();toast('Bildrate niedrig: Darstellung auf „Geschwindigkeit“ umgestellt. Ändern unter Einstellungen.')},
   SQ3,DIRS,key,settings,
@@ -1130,16 +1140,21 @@ const HB={
       // Sonderplättchen: Hat es schon ein eigenes Schild (Banner, offener Auftrag), führt dieses zu den Infos; sonst bekommt es ein eigenes Zeichen
       const sp=specOf(p.tile),k=sp?sp.k:'',tw=w&&!G.taskDone.includes(id)&&!G.taskFail.includes(id),fl=p.tile.flag&&p.tile.e.includes(p.tile.flag);
       // Höchstens ein Schild pro Plättchen (kein Schilderwald), Vorrang: Auftrag, Banner, Schrein-Ring, Herz, Sonderzeichen
-      const ft=['shrine','pagode','teehaus','matsuri'].includes(p.tile.feat)&&!G.blessed.includes(id),hint=sp?sp.name+': antippen für Infos':'';
+      // Matsuri-Bühne rundum umbaut: statt der vollen Leiste das Ergebnis (+10) als Sonderzeichen
+      const full=DIRS.every(([a,b])=>board.has(key(p.q+a,p.r+b))),ft=['shrine','pagode','teehaus','matsuri'].includes(p.tile.feat)&&!G.blessed.includes(id)&&!(p.tile.feat==='matsuri'&&full),hint=sp?sp.name+': antippen für Infos':'';
       if(tw)mkList.push({type:'task',q:p.q,r:p.r,t:w.t,txt:reg(p.q,p.r,w.t)+'/'+w.n,title:'Auftrag: '+NAME[w.t]+(sp?' · '+hint:''),k});
       else if(fl)mkList.push({type:'flag',q:p.q,r:p.r,t:p.tile.flag,k,title:hint||'Banner'});
       else if(ft)mkList.push({type:'feat',q:p.q,r:p.r,ring:DIRS.map(([a,b])=>board.has(key(p.q+a,p.r+b))),k,title:hint});
-      else if((G.heartOn||[]).includes(id))mkList.push({type:'heart',q:p.q,r:p.r});
+      else if((G.heartOn||[]).includes(id)){let n=0;for(let i=0;i<6;i++){const nb=board.get(key(p.q+DIRS[i][0],p.r+DIRS[i][1]));if(nb&&edgeOf(nb,i+3)===edgeOf(p,i))n++}mkList.push({type:'heart',q:p.q,r:p.r,n,title:'Himmelslaterne: +'+n+' (1 Punkt je passende Nachbarkante)'})}// zählt mit jeder passenden Nachbarkante hoch
       else if(sp)mkList.push({type:'spec',q:p.q,r:p.r,...sp})}
     return mkList},
+  // Banner antippen: Umriss des ganzen Gebiets (alle Kanten dieser Landschaft im Gebiet, offene hell) ein- und ausblenden
+  get area(){return hiArea()},flagTap(q,r){const p=board.get(key(q,r));if(!p||!p.tile.flag)return;const t=p.tile.flag;if(hiA&&hiA.q===q&&hiA.r===r){hiA=null;hiRev++;return}
+    hiA={q,r,t};hiRev++;const a=hiArea();if(a){const n=new Set(a.edges.map(e=>e.q+','+e.r)).size,o=a.edges.filter(e=>e.open).length;toast('Banner-Gebiet '+NAME[t]+': '+n+' Plättchen · '+(o?o+(o===1?' offene Kante':' offene Kanten'):'geschlossen'))}},
+  get areaRev(){return hiRev},
   lastPlaced(){const l=G&&G.placed.length?G.placed[G.placed.length-1]:null;if(!l)return null;const pl=(G.players||{})[l[4]];return{q:l[0],r:l[1],color:pl?PCOL[(+pl.c||0)%PCOL.length]:'#e2789a'}},
   // Feld angetippt: erst auswählen, beim zweiten Tippen (oder direkt mit der Maus) setzen
-  tap(h,direct){if(!G||G.done)return;if(!h||!slots.has(key(h[0],h[1]))){sel=null;updPlace();return}
+  tap(h,direct){if(!G||G.done)return;if(!h||!slots.has(key(h[0],h[1]))){sel=null;if(hiA){hiA=null;hiRev++}updPlace();return}
     const same=sel&&sel[0]===h[0]&&sel[1]===h[1];sel=h;updPlace();if(!isMyTurn())return;// nicht am Zug: das Antippen ist ein Vorschlag
     if(direct||same){if(HB.check(h[0],h[1]).ok)place(h[0],h[1]);else toast('So passt es nicht: Wasser und Pfade müssen passend anschließen. Dreh das Plättchen.')}},
   rotate:d=>rotate(d),
