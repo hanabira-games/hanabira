@@ -48,7 +48,7 @@
         if(m.k&&m.type==='task')spHits.push({x,y,r:26*k,k:m.k});else if(m.k&&m.type==='flag')spHits.push({x:x-20*k,y:y-28*k,r:16*k,k:m.k});else if(m.k&&m.type==='feat')spHits.push({x,y:y+8*k,r:34*k,k:m.k});// Schilder von Sonderplättchen führen zu den Infos
         if(m.type==='task')Art.badge(cx,x,y,k*1.1,m.t,m.txt);
         else if(m.type==='flag'&&Art.flagMark)Art.flagMark(cx,x-20*k,y-18*k,k*1.1,m.t);
-        else if(m.type==='heart'&&Art.heartMark)Art.heartMark(cx,x+22*k,y-14*k,k*1.1);
+        else if(m.type==='heart'&&Art.lanternMark)Art.lanternMark(cx,x+22*k,y-16*k,k*1.1);
         else if(m.type==='feat')m.ring.forEach((f,i)=>{const a=(-60*i)*Math.PI/180;cx.fillStyle=f?'#c8423a':'rgba(255,255,255,.75)';cx.strokeStyle='rgba(120,40,40,.5)';cx.lineWidth=1;cx.beginPath();cx.arc(x+Math.cos(a)*30*k,y+8*k+Math.sin(a)*30*k*.55,2.6*k,0,7);cx.fill();cx.stroke()})}
       const last=HB.lastPlaced();
       if(last){const[x,y]=w2s(last.q,last.r);Art.hexPath(cx,HS*cam.z*.97,x,y);cx.strokeStyle=last.color;cx.globalAlpha=.75;cx.lineWidth=2.5;cx.stroke();cx.globalAlpha=1}
