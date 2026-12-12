@@ -506,7 +506,7 @@ if(uSnow>0.){vec3 snN0=inverseTransformDirection(normal,viewMatrix);vec3 snG=nor
   glc.addEventListener('pointermove',e=>{
     if(ptr.has(e.pointerId))ptr.set(e.pointerId,[e.clientX,e.clientY]);
     if(pinch&&ptr.size===2){const[a,b]=[...ptr.values()],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,d=Math.hypot(a[0]-b[0],a[1]-b[1]),an=Math.atan2(b[1]-a[1],b[0]-a[0]);
-      cam3.dist=Math.max(5,Math.min(40,pinch.dist*pinch.d/Math.max(20,d)));let da=an-pinch.an;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)>.12||pinch.rot){pinch.rot=true;cam3.yaw=pinch.yaw-da}
+      cam3.dist=Math.max(5,Math.min(40,pinch.dist*pinch.d/Math.max(20,d)));let da=an-pinch.an;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)>.12||pinch.rot){pinch.rot=true;cam3.yaw=pinch.yaw+da}
       placeCam();const g=groundAt(mx,my);if(g&&pinch.g){cam3.tx+=pinch.g[0]-g[0];cam3.tz+=pinch.g[1]-g[1]}return}
     if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>7)drag.moved=true;
       if(drag.moved){if(drag.btn===2||e.shiftKey){cam3.yaw=drag.yaw-dx*.006}else{placeCam();const g=groundAt(e.clientX,e.clientY);if(g&&drag.g){cam3.tx+=drag.g[0]-g[0];cam3.tz+=drag.g[1]-g[1]}}}}
