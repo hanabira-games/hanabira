@@ -178,7 +178,7 @@ body.v3.snow{background:linear-gradient(180deg,#d9e2ef 0%,#e9eef5 45%,#f4f1ee 10
 .cpy{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-left:6px;flex:none}.sel{display:flex;align-items:center;gap:8px;font-weight:700}.sel select{flex:1;min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font:inherit;padding:0 8px;min-width:0}.mpn.bub{pointer-events:auto;cursor:pointer}.mpn canvas{width:48px;height:48px;margin:-6px -4px -6px -6px}.mpn.act{color:#fff}
 .mpa{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;border:2px solid #fff;color:#fff;border-radius:999px;padding:5px 10px 5px 8px;font:700 12.5px/1 inherit;display:flex;align-items:center;gap:6px;box-shadow:0 4px 12px rgba(80,40,50,.3);white-space:nowrap;min-height:32px}
 .mpa i{display:flex;width:15px;height:15px;flex:none}.mpa i svg{width:100%;height:100%;display:block}
-.feat3{width:30px;height:30px;filter:drop-shadow(0 2px 3px rgba(80,40,50,.3))}.feat3 svg{display:block;width:100%;height:100%}.flag3{pointer-events:auto;cursor:pointer}.flag3.on{outline:3px solid #fff;outline-offset:1px}
+.feat3{width:30px;height:30px;filter:drop-shadow(0 2px 3px rgba(80,40,50,.3))}.feat3 svg{display:block;width:100%;height:100%}.flag3{pointer-events:auto;cursor:pointer}/* Schildchen auf dem Brett: Berührungen gehen an die Ansicht (Ziehen, Zoomen), Antippen löst sie über HB.iconTap aus */.lb3,.lb3.lnk,.lb3.sp3,.flag3,#mpl .mpa,#mpl .mpn.bub{pointer-events:none}.flag3.on{outline:3px solid #fff;outline-offset:1px}
 .lan3{background:linear-gradient(#f0a13a,#d8572f);color:#fff;border:2px solid #fff;border-radius:999px;font:800 12px/1 system-ui,sans-serif;padding:3px 6px;box-shadow:0 3px 8px rgba(80,40,50,.3);text-shadow:0 1px 2px rgba(0,0,0,.3)}.lan3.pop{animation:lanPop .6s ease-out}@keyframes lanPop{0%{scale:1}35%{scale:1.45}100%{scale:1}}
 #bCenter{position:fixed;right:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 124px);background:var(--paper);box-shadow:0 4px 14px rgba(80,40,50,.18);border-radius:50%}
 @media(min-width:900px){#bCenter{bottom:24px;right:16px}}
@@ -1124,6 +1124,7 @@ function hiArea(){if(!G||!hiA)return null;const p0=board.get(key(hiA.q,hiA.r));i
       // Bannerfarbe nur dort, wo das Gebiet wirklich noch offen ist; sonst zeigt die Kante, was es dort abschließt (Nachbarkante bzw. Fluss/Pfad, der das Gebiet teilt)
       if(c===t&&!(!nb&&nodeOf(p,t,j)===nodeOf(p,t,edges.find(e=>e.q===p.q&&e.r===p.r).i)))c=nb?edgeOf(nb,j+3):sep;if(c===t&&nb)c='Z';rim.push({q:p.q,r:p.r,i:j,c})}}
   return hiL={t,q:hiA.q,r:hiA.r,edges,rim,rev:hiRev+':'+G.placed.length}}
+const ICONSEL='.lb3.lnk,.flag3,button.lb3,.mpn.bub,.mpa';
 const HB={
   perfAuto(){if(settings.aPerf||settings.aPerfAuto)return;settings.aPerfAuto=1;saveSettings();renderSettings();toast('Bildrate niedrig: Darstellung auf „Geschwindigkeit“ umgestellt. Ändern unter Einstellungen.')},
   SQ3,DIRS,key,settings,
@@ -1134,6 +1135,10 @@ const HB={
   check(q,r){const t=curTile();return t?evalPlace(board,t,rot,q,r):{ok:false,marks:[]}},
   preview:(q,r)=>previewText(q,r),
   specInfo:k=>openSpec(k),specBtn,specOf,
+  /* Schildchen auf dem Brett lassen Berührungen durch (sonst blieb ein Wischen, das auf einem Schild begann, ohne Wirkung).
+     Ein Tippen prüft die Ansicht hier: liegt ein antippbares Schild unter dem Finger (mit 9 px Rand), wird es ausgelöst */
+  iconAt(x,y,doc){let best=null,bd=1e9;for(const d of[document,doc])if(d)for(const n of d.querySelectorAll(ICONSEL)){if(n.hidden||n.style.display==='none')continue;const r=n.getBoundingClientRect();if(!r.width||x<r.left-9||x>r.right+9||y<r.top-9||y>r.bottom+9)continue;const dd=Math.hypot(x-(r.left+r.right)/2,y-(r.top+r.bottom)/2);if(dd<bd){bd=dd;best=n}}return best},
+  iconTap(x,y,doc){const n=HB.iconAt(x,y,doc);if(!n)return false;n.click();return true},
   // Schildchen über den Plättchen: offene Aufträge (Fortschritt) und unvollendete Schreine (belegte Nachbarn)
   markers(){if(!G)return[];const k=G.seed+':'+(G.rev||0)+':'+G.placed.length;if(k===mkKey)return mkList;mkKey=k;mkList=[];
     for(const p of board.values()){const w=p.tile.wish,id=p.tile.id;

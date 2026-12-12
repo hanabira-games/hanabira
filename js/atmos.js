@@ -1049,8 +1049,8 @@ if(GAME){const Art=parent.HBAtmos.Art,Y=.7,hexX=(q,r)=>2*A*(q+r*.5),hexZ=r=>1.5*
       o.pl.material.opacity=act?.8:.5;o.st.forEach((x,j)=>{x.material.color.set(ecol(cur.e[j]));x.material.opacity=act?.85:.55});o.rg.material.color.set(gh.color);o.g.position.set(hexX(gh.q,gh.r),(act?1.05:.8)+Math.sin(t*2.2+i)*.06,hexZ(gh.r));o.g.rotation.y=-gh.rot*Math.PI/3});
     if(k!==othK){othK=k;orb.last=performance.now()}}
   gfx={pick,over:()=>ghost.visible||arS.count>0||oth.some(o=>o.g.visible),
-    tap(e,btn){if(!GAME.G)return;if(btn===2)GAME.rotate(1);else GAME.tap(pick(e.clientX,e.clientY),e.pointerType==='mouse')},
-    hover(e){if(!GAME.G)return;const h=pick(e.clientX,e.clientY);GAME.hover=h&&GAME.slots.has(key(h[0],h[1]))?h:null;renderer.domElement.style.cursor=GAME.hover?'pointer':'grab'},
+    tap(e,btn){if(!GAME.G)return;if(btn===2)GAME.rotate(1);else if(GAME.iconTap&&GAME.iconTap(e.clientX,e.clientY,document))return;else GAME.tap(pick(e.clientX,e.clientY),e.pointerType==='mouse')},
+    hover(e){if(!GAME.G)return;const h=pick(e.clientX,e.clientY);GAME.hover=h&&GAME.slots.has(key(h[0],h[1]))?h:null;renderer.domElement.style.cursor=GAME.hover||(GAME.iconAt&&GAME.iconAt(e.clientX,e.clientY,document))?'pointer':'grab'},
     proj(q,r){V.set(hexX(q,r),1,hexZ(r)).project(camera);return[(V.x+1)/2*innerWidth,(1-V.y)/2*innerHeight]},
     focus(q,r){orb.tx=hexX(q,r);orb.tz=hexZ(r);if(orb.td>110)orb.td=90;orb.last=performance.now()},
     frame(t){const G=GAME.G;if(!G){mini(null);oth.forEach(o=>o.g.visible=false);nbS.count=0;slotR.count=slotP.count=0;ghost.visible=ring.visible=false;marks.forEach(m=>m.visible=false);pe.hidden=true;if(skey){lb.textContent='';labels.length=0;skey=ringK=''}return}

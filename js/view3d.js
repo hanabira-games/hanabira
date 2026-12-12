@@ -518,9 +518,9 @@ if(uSnow>0.){vec3 snN0=inverseTransformDirection(normal,viewMatrix);vec3 snG=nor
       placeCam();const g=groundAt(mx,my);if(g&&pinch.g){cam3.tx+=pinch.g[0]-g[0];cam3.tz+=pinch.g[1]-g[1]}return}
     if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>7)drag.moved=true;
       if(drag.moved){if(drag.btn===2||e.shiftKey){cam3.yaw=drag.yaw-dx*.006}else{placeCam();const g=groundAt(e.clientX,e.clientY);if(g&&drag.g){cam3.tx+=drag.g[0]-g[0];cam3.tz+=drag.g[1]-g[1]}}}}
-    else if(e.pointerType==='mouse'&&HB.G){const h=pick(e.clientX,e.clientY);HB.hover=h&&HB.slots.has(key(h[0],h[1]))?h:null;glc.style.cursor=HB.hover?'pointer':'grab'}});
+    else if(e.pointerType==='mouse'&&HB.G){const h=pick(e.clientX,e.clientY);HB.hover=h&&HB.slots.has(key(h[0],h[1]))?h:null;glc.style.cursor=HB.hover||(HB.iconAt&&HB.iconAt(e.clientX,e.clientY))?'pointer':'grab'}});
   const endPtr=e=>{const was=drag;ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;
-    if(was&&!was.moved&&ptr.size===0&&e.type==='pointerup'){if(was.btn===2)HB.rotate(1);else HB.tap(pick(e.clientX,e.clientY),e.pointerType==='mouse')}
+    if(was&&!was.moved&&ptr.size===0&&e.type==='pointerup'){if(was.btn===2)HB.rotate(1);else if(!(HB.iconTap&&HB.iconTap(e.clientX,e.clientY)))HB.tap(pick(e.clientX,e.clientY),e.pointerType==='mouse')}
     drag=null};
   glc.addEventListener('pointerup',endPtr);glc.addEventListener('pointercancel',endPtr);glc.addEventListener('contextmenu',e=>e.preventDefault());
   glc.addEventListener('wheel',e=>{e.preventDefault();const g0=groundAt(e.clientX,e.clientY);cam3.dist=Math.max(5,Math.min(40,cam3.dist*Math.exp(e.deltaY*.0012)));placeCam();const g1=groundAt(e.clientX,e.clientY);if(g0&&g1){cam3.tx+=g0[0]-g1[0];cam3.tz+=g0[1]-g1[1]}},{passive:false});
