@@ -598,8 +598,6 @@ function curId(S){if(!S||S.done)return null;if(S.store!=null&&S.useStore)return 
 const heartsLeft=S=>Math.max(0,((S.mods&&S.mods.hearts)||0)-(S.heartOn||[]).length);
 const canHeart=S=>{if(!S||S.done||!heartsLeft(S)||!S.placed.length)return false;const id=S.placed[S.placed.length-1][2];if(!(id>=0&&id<48)||(S.heartOn||[]).includes(id))return false;const t=getTile(id);return!t.flag&&!t.feat&&!t.wish};
 const canKeep=S=>{const c=curId(S);return!!(S&&!S.done&&S.mods&&S.mods.speicher&&S.store==null&&c!=null&&c>=0&&c<3000&&!isTaskId(c))};
-// Speicher voll und oben auf dem Stapel liegt ein normales Landschaftsplättchen: beide tauschen die Plätze
-const canSwap=S=>{const c=curId(S);return!!(S&&!S.done&&S.mods&&S.mods.speicher&&S.store!=null&&!S.useStore&&S.li<S.lOrder.length&&c===S.lOrder[S.li]&&c>=0&&c<3000&&!isTaskId(c))};
 function sheetOf(S){
   const m=makeBoard(S.placed),rg=regions(m),mods=S.mods||{},task={},nTask={},flag={},flagMax={},bon={herz:0,shrine:S.bonus.shrine||0,pagode:S.bonus.pagode||0,teehaus:S.bonus.teehaus||0,matsuri:0,moench:0,gaertnerin:0,huegel:0,doppelt:0,drache:0};let nFlags=0;
   for(const id of S.taskDone){const w=getTile(id).wish;if(w){task[w.t]=(task[w.t]||0)+w.n;nTask[w.t]=(nTask[w.t]||0)+1}}
@@ -670,8 +668,7 @@ function applyAction0(S,mv){
     N.score=sheetOf(N).total;N.log=[...(S.log||[]),{u:mv.u,nm:mv.nm,id:(S.rev||0)+1,t:'legt ein rotes Herz auf das Plättchen'}].slice(-8);return N}
   if(mv.k==='keep'||mv.k==='usestore'){if(S.done||mv.n!==S.n)return null;const N=JSON.parse(JSON.stringify(S));let t;
     if(mv.k==='keep'){if(!canKeep(S))return null;N.store=curId(S);N.li++;t='legt ein Plättchen in den Speicher'}
-    else if(canSwap(S)){N.store=S.lOrder[S.li];N.lOrder[S.li]=S.store;t='tauscht ein Plättchen mit dem Speicher'}
-    else{if(S.store==null||!(S.li<S.lOrder.length||S.useStore))return null;N.useStore=!S.useStore;t=N.useStore?'holt das Plättchen aus dem Speicher':'legt das Plättchen zurück in den Speicher'}
+    else{if(S.store==null)return null;N.lOrder.splice(S.li,0,S.store);N.store=null;N.useStore=false;t='legt das Plättchen aus dem Speicher zurück auf den Stapel'}// kein Tausch: das gespeicherte Plättchen kommt oben auf den Stapel, der Speicher ist leer
     N.n=S.n+1;N.log=[...(S.log||[]),{u:mv.u,nm:mv.nm,id:(S.rev||0)+1,t}].slice(-8);return N}
   if(mv.k==='next'){if(!S.done||mv.round!==S.camp.round)return null;const c=JSON.parse(JSON.stringify(S.camp));c.round+=1;return newRound(S.code,c,S.players,S.host,S.rev)}
   return null;
@@ -764,10 +761,10 @@ function refresh(){
     $('taskS').textContent=(w.t==='P'||w.t==='W'?'Dieser '+(w.t==='P'?'Pfad':'Fluss')+' muss genau ':'Dieses '+NAME[w.t]+'-Gebiet muss genau ')+w.n+' Plättchen groß werden'}}catch(e){$('taskCard').hidden=true}
   $('bDiscard').hidden=canMove||!cur;
   {const hl=heartsLeft(G);$('bHerz').hidden=G.done||!hl;$('herzN').textContent=hl;$('bHerz').disabled=!canHeart(G)}
-  {const st=G.store,bk=$('bKura'),lies=st!=null&&!G.useStore?getTile(st):null;bk.hidden=G.done||!G.mods.speicher;kuraDraw($('kuraCv'),lies);bk.classList.toggle('full',!!lies);
+  {const st=G.store,bk=$('bKura'),lies=st!=null?getTile(st):null;bk.hidden=G.done||!G.mods.speicher;kuraDraw($('kuraCv'),lies);bk.classList.toggle('full',!!lies);
     const sp=specOf(lies),own=sp&&(lies.wish||(lies.flag&&lies.e.includes(lies.flag))),ki=$('kuraI');ki.hidden=!sp||!!own;if(sp&&!own){specBtn(ki,sp);ki.removeAttribute('title');ki.setAttribute('aria-hidden','true')}// höchstens ein Zeichen pro Plättchen
-    const can=st==null?canKeep(G):(G.useStore||canSwap(G)||G.li<G.lOrder.length);bk.disabled=!can||!isMyTurn();
-    bk.title='Kura-Speicher: '+(st==null?'aktuelles Plättchen hier ablegen':G.useStore?'Plättchen zurück in den Speicher legen':canSwap(G)?'mit dem aktuellen Plättchen tauschen':'Plättchen aus dem Speicher nehmen');bk.setAttribute('aria-label',bk.title)}
+    const can=st==null?canKeep(G):true;bk.disabled=!can||!isMyTurn();
+    bk.title='Kura-Speicher: '+(st==null?'aktuelles Plättchen hier ablegen':'Plättchen zurück oben auf den Stapel legen');bk.setAttribute('aria-label',bk.title)}
   $('bEndOpen').hidden=!G.done;
   if(!isMyTurn())$('bDiscard').hidden=true
   {const tk=G.seed+':'+G.n+':'+G.turn;if(mode==='online'&&tk!==turnKey&&!G.done){if(turnKey&&G.turn===uid)toast('Du bist am Zug.');else if(G.turn!==uid&&!hintShown){hintShown=true;toast(turnName()+' ist am Zug. Tippe ein Feld an und drehe, um einen Vorschlag zu zeigen.')}}turnKey=tk}
