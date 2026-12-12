@@ -155,8 +155,8 @@ if(uSnow>0.){vec3 snN0=inverseTransformDirection(normal,viewMatrix);vec3 snG=nor
         B(G3.cyl,cl.stone,.17,0,.1,.045,.09,.045);B(G3.ball,cl.stone,.17,.115,.1,.036,.036,.036);B(G3.box,cl.red,.17,.07,.142,.07,.04,.006);B(G3.cyl,cl.stone,.17,0,.1,.06,.012,.06);
         props(parts,{t:'lantern',x:P2(-.22,.14)[0],y:P2(-.22,.14)[1],dy:o.dy,s:'hk'})}
       else if(o.t==='pagode'){B(G3.disc,cl.gravel,0,-.004,0,.32,.006,.32);B(G3.box,cl.stone,0,0,0,.34,.03,.34);B(G3.box,cl.stone,0,0,.19,.12,.015,.06);let yy=.03;
-        for(let i=0;i<5;i++){const w=.2-i*.028;B(G3.box,i%2?cl.wall:cl.red,0,yy,0,w,.06,w);B(G3.box,cl.wood,0,yy+.045,0,w*1.04,.012,w*1.04);for(const sx of[-.5,.5])B(G3.box,cl.wood,sx*w,yy,w/2+.001,.012,.06,.004);
-          B(G3.box,cl.dark,0,yy+.06,0,w*1.75,.01,w*1.75);B(G3.pyr,cl.dark,0,yy+.068,0,w*1.7,.04,w*1.7);for(const[cx,cz]of[[-1,-1],[1,-1],[-1,1],[1,1]])B(G3.ball,cl.gold,cx*w*.86,yy+.062,cz*w*.86,.009,.009,.009);yy+=.086}
+        for(let i=0;i<3;i++){const w=.2-i*.042,hh=.13;B(G3.box,cl.red,0,yy,0,w,hh,w);B(G3.box,cl.wall,0,yy+hh*.25,w/2+.001,w*.5,hh*.45,.004);B(G3.box,cl.wood,0,yy+hh-.015,0,w*1.04,.012,w*1.04);for(const sx of[-.5,.5])B(G3.box,cl.wood,sx*w,yy,w/2+.002,.014,hh,.004);// drei Stockwerke wie in 2D und Atmosphäre, rote Wände sichtbar
+          B(G3.box,cl.dark,0,yy+hh,0,w*1.34,.01,w*1.34);B(G3.pyr,cl.dark,0,yy+hh+.008,0,w*1.3,.035,w*1.3);for(const[cx,cz]of[[-1,-1],[1,-1],[-1,1],[1,1]])B(G3.ball,cl.gold,cx*w*.66,yy+hh+.002,cz*w*.66,.009,.009,.009);yy+=hh+.035}
         B(G3.cyl,cl.gold,0,yy-.02,0,.012,.13,.012);for(let i=0;i<3;i++)B(G3.disc,cl.gold,0,yy+.02+i*.025,0,.02-i*.004,.006,.02-i*.004);B(G3.ball,cl.gold,0,yy+.11,0,.012,.016,.012)}
       else if(o.t==='teehaus'){B(G3.disc,cl.gravel,0,-.004,0,.36,.006,.32);B(G3.box,cl.stone,0,0,-.03,.4,.022,.3);B(G3.box,cl.wood,0,.022,-.03,.38,.008,.28);B(G3.box,cl.wall,0,.03,-.05,.3,.1,.19);B(G3.box,cl.wood,0,.03,-.05,.305,.03,.195);
         for(const sx of[-.1,0,.1])B(G3.box,cl.light,sx,.065,.046,.075,.06,.004);for(const sx of[-.15,-.05,.05,.15])B(G3.box,cl.wood,sx,.03,.047,.008,.1,.006);
