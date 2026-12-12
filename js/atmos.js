@@ -35,7 +35,9 @@ const TS=LOW?256:512;
 const tNoise=dataTex(TS,(u,v)=>{const n=fbm(u*8,v*8,5,8),m=fbm(u*32+5,v*32,3,32),g=clamp(150+n*90+m*40-45,0,255);return[g,g,g]});
 const tGrit=dataTex(TS,(u,v)=>{const n=fbm(u*24,v*24,4,24),s=Math.pow(vnoise(u*96,v*96,96),3),g=clamp(120+n*100+s*90,0,255);return[g,g,g]});
 const hW=(u,v)=>fbm(u*6,v*6,4,6)+.35*fbm(u*18+3,v*18,3,18);
-const tWaterN=dataTex(TS,(u,v)=>{const e=1/TS,hx=(hW(u+e,v)-hW(u-e,v)),hy=(hW(u,v+e)-hW(u,v-e)),k=TS*.09;const n=new V3(-hx*k,-hy*k,1).normalize();return[(n.x*.5+.5)*255,(n.y*.5+.5)*255,(n.z*.5+.5)*255]});
+/* Wellenhöhe einmal je Texel vorrechnen und für die Steigung die Nachbarn nachschlagen (u±1/TS ist genau der Nachbartexel, die Textur ist kachelbar): viermal weniger hW-Aufrufe */
+const tWaterN=(()=>{const H=new Float64Array(TS*TS);for(let y=0;y<TS;y++)for(let x=0;x<TS;x++)H[y*TS+x]=hW(x/TS,y/TS);const hv=(x,y)=>H[((y+TS)%TS)*TS+(x+TS)%TS];
+  return dataTex(TS,(u,v,x,y)=>{const hx=(hv(x+1,y)-hv(x-1,y)),hy=(hv(x,y+1)-hv(x,y-1)),k=TS*.09;const n=new V3(-hx*k,-hy*k,1).normalize();return[(n.x*.5+.5)*255,(n.y*.5+.5)*255,(n.z*.5+.5)*255]})})();
 const tWood=dataTex(TS,(u,v)=>{const pl=u*6,pi=Math.floor(pl),pf=pl-pi,gap=Math.min(pf,1-pf)<.03?.45:1,b=.72+.36*h2(pi,7,6),
   gr=fbm(u*60+pi*3.7,v*5,4,0),kn=Math.pow(vnoise(u*12+pi,v*3,0),6)*.5,g=clamp((b*(.62+.5*gr)-kn)*gap,0,1.2);return[g*200,g*200,g*200]});
 const tThatch=dataTex(TS,(u,v)=>{const s=fbm(u*90,v*5,4,0),l=vnoise(u*3,v*14,0),band=.85+.15*Math.sin(v*40+fbm(u*6,v*2)*4),g=clamp((.45+.6*s)*(.8+.3*l)*band,0,1.2);return[g*210,g*210,g*210]});
@@ -98,16 +100,22 @@ function trails(t){t.trail=[];if(Q.has('notrail'))return;const H=t.houses,HW=[4.
     if(best)route(best[0],best[1],.62,true)}}
 /* wie stark der Boden an einer Stelle Erde/Kies statt Gras ist (0 … 1): Pfade, Hofplatz um die Häuser, lichte Stellen im Dorf */
 let ET=0;/* ET: Anteil Trampelpfad an dieser Stelle (heller, festgetretener Boden) */
-function earthV(t,lx,lz,x,z,wD){ET=0;if(NODORF)return 0;let e=0;const n=fbm(x*.9+21,z*.9,2),n2=fbm(x*2.6-7,z*2.6,2);
-  for(const tr of t.trail){const p=tr.p;let m=1e9,ms=0;for(let i=0;i<p.length-1;i++){const ax=p[i][0],az=p[i][1],dx=p[i+1][0]-ax,dz=p[i+1][1]-az,s=clamp(((lx-ax)*dx+(lz-az)*dz)/(dx*dx+dz*dz),0,1),d=Math.hypot(lx-ax-dx*s,lz-az-dz*s);if(d<m){m=d;ms=tr.cum[i]+s*(tr.cum[i+1]-tr.cum[i])}}
-    if(m>1.6)continue;const w=tr.w*(.7+.4*n+.35*n2);let v=sstep(w,w*.3,m);if(tr.f)v*=sstep(tr.L,tr.L*.7,ms)*.9;if(v>e)e=v;if(v>ET)ET=v}
-  for(const h of t.houses){const rr=[2.2,1.75,1.15,1][h.v]+.75+1.3*(n-.4)+.4*(n2-.5),d=Math.hypot(lx-h.lx,lz-h.lz);if(d<rr+.8){const v=sstep(rr+.8,rr-.5,d)*.85;if(v>e)e=v}}
-  if(wD>.1){const v=sstep(.15,.85,wD)*(.5+.32*sstep(.4,.68,fbm(x*.4+11,z*.4-3,2))+.15*n2);if(v>e)e=v}
+/* Schnellwege mit gleichem Ergebnis: Pfade, deren Umriss weiter als 1.6 entfernt liegt, und Häuser außerhalb des größtmöglichen Radius
+   werden übersprungen; das Rauschen n/n2 entsteht erst, wenn es gebraucht wird (fbm liefert Werte von 0 bis 1) */
+function earthV(t,lx,lz,x,z,wD){ET=0;if(NODORF)return 0;let e=0,n=-1,n2=0;const N=()=>{if(n<0){n=fbm(x*.9+21,z*.9,2);n2=fbm(x*2.6-7,z*2.6,2)}};
+  for(const tr of t.trail){const p=tr.p,bb=tr.bb||(tr.bb=p.reduce((b,q)=>[Math.min(b[0],q[0]),Math.min(b[1],q[1]),Math.max(b[2],q[0]),Math.max(b[3],q[1])],[1e9,1e9,-1e9,-1e9]));if(lx<bb[0]-1.65||lx>bb[2]+1.65||lz<bb[1]-1.65||lz>bb[3]+1.65)continue;let m=1e9,ms=0;for(let i=0;i<p.length-1;i++){const ax=p[i][0],az=p[i][1],dx=p[i+1][0]-ax,dz=p[i+1][1]-az,s=clamp(((lx-ax)*dx+(lz-az)*dz)/(dx*dx+dz*dz),0,1),d=Math.hypot(lx-ax-dx*s,lz-az-dz*s);if(d<m){m=d;ms=tr.cum[i]+s*(tr.cum[i+1]-tr.cum[i])}}
+    if(m>1.6)continue;N();const w=tr.w*(.7+.4*n+.35*n2);let v=sstep(w,w*.3,m);if(tr.f)v*=sstep(tr.L,tr.L*.7,ms)*.9;if(v>e)e=v;if(v>ET)ET=v}
+  for(const h of t.houses){if(Math.hypot(lx-h.lx,lz-h.lz)>=[2.2,1.75,1.15,1][h.v]+2.6)continue;N();const rr=[2.2,1.75,1.15,1][h.v]+.75+1.3*(n-.4)+.4*(n2-.5),d=Math.hypot(lx-h.lx,lz-h.lz);if(d<rr+.8){const v=sstep(rr+.8,rr-.5,d)*.85;if(v>e)e=v}}
+  if(wD>.1){N();const v=sstep(.15,.85,wD)*(.5+.32*sstep(.4,.68,fbm(x*.4+11,z*.4-3,2))+.15*n2);if(v>e)e=v}
   return e}
 
 function riverD(t,lx,lz){let m=1e9;for(const p of t.riv)for(let i=0;i<p.length-1;i++){const ax=p[i][0],az=p[i][1],dx=p[i+1][0]-ax,dz=p[i+1][1]-az,s=clamp(((lx-ax)*dx+(lz-az)*dz)/(dx*dx+dz*dz),0,1),d=Math.hypot(lx-ax-dx*s,lz-az-dz*s);if(d<m)m=d}
   if(t.pond)m=Math.min(m,Math.hypot(lx-t.pond.x,lz-t.pond.z)-(t.pond.r-1.2));if(t.bay)for(const b of t.bay){const ux=lx-b.x,uz=lz-b.z;m=Math.min(m,Math.hypot(ux,uz)-(b.r-1.2+.3*Math.sin(3*Math.atan2(uz,ux)+b.p)))}return m}
 let lastT=null;
+/* Untergrenze eines Abstandsfelds je Rasterzelle: exakter Wert in der Zellmitte minus halbe Zelldiagonale (Abstände zu Linien ändern sich höchstens so schnell wie der Weg).
+   Liegt die Untergrenze über der Schwelle, die an einer Stelle zählt, entfällt die teure Rechnung, das Ergebnis bleibt gleich */
+function lbG(f){const G=32,cw=2*A/G,ch=2*R/G,hd=Math.hypot(cw,ch)/2+1e-6,v=new Float64Array(G*G);for(let j=0;j<G;j++)for(let i=0;i<G;i++)v[j*G+i]=f(-A+(i+.5)*cw,-R+(j+.5)*ch)-hd;
+  return(lx,lz)=>{let i=Math.floor((lx+A)/cw),j=Math.floor((lz+R)/ch);i=i<0?0:i>=G?G-1:i;j=j<0?0:j>=G?G-1:j;return v[j*G+i]}}
 /* Punkte genau auf der Kante gehören zum zuletzt benutzten Plättchen. Ohne die kleine Toleranz fielen sie durch Rundungsfehler mal ins Nachbarfeld;
    war das noch leer, galt dort die Grundhöhe statt des Flussbetts, und Rand und Gelände ragten später als Splitter aus dem Fluss */
 function tileAt(x,z){if(lastT&&hexDl(x-lastT.x,z-lastT.z)>=-1e-6)return lastT;const rf=z/(1.5*R),qf=x/(2*A)-rf/2,sf=-qf-rf;let q=Math.round(qf),r=Math.round(rf),s=Math.round(sf);
@@ -161,8 +169,11 @@ for(const k of['standard','physical'])Object.assign(THREE.ShaderLib[k].uniforms,
 let LCUR=null,poolDirty=true;
 
 /* Himmel */
-/* Mondtextur, einmal beim Start gezeichnet: Mondmeere, Hochland, Krater nach Größenverteilung, Strahlenkrater (Tycho, Copernicus, Kepler) */
-const moonTex=(()=>{const N=512,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),im=g.createImageData(N,N),d=im.data,r=rng(77);
+/* Mondtextur: Mondmeere, Hochland, Krater nach Größenverteilung, Strahlenkrater (Tycho, Copernicus, Kepler).
+   Das Zeichnen kostet spürbar Zeit (auf dem Handy über eine Sekunde), deshalb erst, wenn der Mond am Himmel steht oder die Landschaft fertig gebaut ist; bis dahin ein dunkles Pixel */
+let moonTex=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);moonTex.needsUpdate=true;let moonOK=false;
+function moonUse(){if(moonOK)return;moonOK=true;moonTex=drawMoon();skyMat.uniforms.moonT.value=moonTex}
+const drawMoon=()=>{const N=512,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),im=g.createImageData(N,N),d=im.data,r=rng(77);
   const MARE=[[-.42,.38,.3],[-.05,.5,.17],[.22,.42,.2],[.27,.12,.2],[.55,.28,.12],[-.62,-.02,.3],[-.48,-.4,.2],[-.12,-.28,.18],[.1,-.08,.14],[-.25,.05,.17],[.42,-.22,.1]];
   const L=new Float32Array(N*N);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=i/N*2-1,y=1-j/N*2;const wx=x+(fbm(x*2+3,y*2,4)-.5)*.35,wy=y+(fbm(x*2,y*2+7,4)-.5)*.35;let m=0;for(const[mx,my,mr]of MARE){const dd=Math.hypot(wx-mx,wy-my)/(mr*1.25);m+=Math.max(0,1-dd*dd)}
     const n=fbm(x*3+11,y*3+5,5),n2=fbm(x*14,y*14,3),n3=fbm(x*7+2,y*7,4);const mare=sstep(.15,.4,m*.9+(n-.5)*.9+(n3-.5)*.35);L[j*N+i]=mix(.78+.16*(n2-.5),.54+.08*(n-.5)+.06*(n3-.5),mare)}
@@ -174,7 +185,7 @@ const moonTex=(()=>{const N=512,c=document.createElement('canvas');c.width=c.hei
     add(cx,cy,len,(q,dd,a)=>{if(dd>1)return;const D=dd*len;let v=0;for(const[aa,ll,w]of ang){let da=Math.abs(((a-aa)%6.283+9.425)%6.283-3.1416);v+=Math.max(0,1-da*D/(w*1.4+D*.02))*sstep(ll,ll*.2,dd)}L[q]+=Math.min(.14,v*.06)*sstep(rad/len,rad/len*2.5,dd)});
     add(cx,cy,rad,(q,dd)=>{L[q]=dd<.75?L[q]*.8+.12:dd<1.15?Math.min(1.2,L[q]+.3):L[q]})}
   for(let q=0;q<N*N;q++){const v=Math.round(clamp(L[q],0,1.2)/1.2*255);d[q*4]=v;d[q*4+1]=v;d[q*4+2]=Math.round(v*.97);d[q*4+3]=255}g.putImageData(im,0,0);
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t})();
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t};
 const SKY={zen:own(new V3(.16,.28,.66)),mid:own(new V3(.50,.58,.92)),hor:own(new V3(1.0,.70,.58)),low:own(new V3(.86,.66,.84)),deep:own(new V3(.42,.52,.86)),k:own(new THREE.Vector4(1,0,0,0)),moon:own(new V3(0,1,0)),sunD:own(new V3().copy(SUN))};
 const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{sun:{value:SKY.sunD},zen:{value:SKY.zen},mid:{value:SKY.mid},hor:{value:SKY.hor},low:{value:SKY.low},deep:{value:SKY.deep},sk:{value:SKY.k},moon:{value:SKY.moon},t:uTime,win:{value:0},moonT:{value:moonTex},moonF:{value:1}},
   vertexShader:`varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -229,9 +240,14 @@ let snowT=GAME?0:Q.has('snow')?1:0,snowOn=0;
 /* Hilfen für Geometrie */
 const BK={};let MX=new THREE.Matrix4(),LOMODE=0;/* 1: Teile nur für nah und mittel, 2: Teile nur für die Fernstufe */
 /* lo: einfachere Fassung für die Ferne (null = in der Ferne weglassen, ohne Angabe = unverändert) */
-function add(k,g,lo){if(g.index)g=g.toNonIndexed();g.userData={};/* clone() teilt userData mit der Vorlage: ohne eigenes Objekt landeten alle Fernfassungen einer Steinform am selben Ort */for(const n of Object.keys(g.attributes))if(n!=='position'&&n!=='normal'&&n!=='uv')g.deleteAttribute(n);g.applyMatrix4(MX);
+/* REC: Liste, in die add() die Teile eines Hauses in Hauskoordinaten mitschreibt (Häuser-Cache, siehe house()) */
+let REC=null;
+function add(k,g,lo){if(g.index)g=g.toNonIndexed();g.userData={};/* clone() teilt userData mit der Vorlage: ohne eigenes Objekt landeten alle Fernfassungen einer Steinform am selben Ort */for(const n of Object.keys(g.attributes))if(n!=='position'&&n!=='normal'&&n!=='uv')g.deleteAttribute(n);
+  if(lo){if(lo.index)lo=lo.toNonIndexed();for(const n of Object.keys(lo.attributes))if(n!=='position'&&n!=='normal'&&n!=='uv')lo.deleteAttribute(n)}
+  if(REC)REC.push([k,g.clone(),lo?lo.clone():lo,LOMODE]);
+  g.applyMatrix4(MX);
   if(LOMODE===1)g.userData.lf=null;else if(LOMODE===2)g.userData.only=1;
-  if(lo!==undefined){if(lo){if(lo.index)lo=lo.toNonIndexed();for(const n of Object.keys(lo.attributes))if(n!=='position'&&n!=='normal'&&n!=='uv')lo.deleteAttribute(n);lo.applyMatrix4(MX)}g.userData.lo=lo}
+  if(lo!==undefined){if(lo)lo.applyMatrix4(MX);g.userData.lo=lo}
   if(LCUR&&LOMODE!==2&&(k==='paper'||k==='paperD'||k.slice(0,4)==='lamp')){g.computeBoundingBox();const c=g.boundingBox.getCenter(new V3());LCUR.push([c.x,c.y,c.z,k==='paperD'?.6:k==='paper'?1:1.2])}/* Lichtquelle für die Nacht merken */
   (BK[k]||(BK[k]=[])).push(g)}
 function box(k,w,h,d,x,y,z,ry=0,rx=0,rz=0){const g=new THREE.BoxGeometry(w,h,d),uv=g.attributes.uv,S=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];
@@ -304,10 +320,24 @@ function shoji(x,y,z,w,h,ry,lit){const c=Math.cos(ry),s=Math.sin(ry),o=(dx,dz)=>
   for(let j=0;j<=ny;j++){p=o(0,.022);box('woodD',w,(j===0||j===ny)?.04:.016,.02,p[0],y-h/2+h*j/ny,p[1],ry)}}
 function lantern(x,y,z,s=1,lk='lamp'){cyl('woodD',.008,.008,.25*s,x,y+.24*s,z,5);sph(lk,.13*s,x,y,z,1,1.25,1);cyl('woodD',.07*s,.07*s,.035*s,x,y+.16*s,z,10);cyl('woodD',.06*s,.06*s,.035*s,x,y-.16*s,z,10);
   for(let i=0;i<8;i++){const a=i*.785;box('woodD',.008,.3*s,.008,x+Math.cos(a)*.125*s,y,z+Math.sin(a)*.125*s)}}
-function house(o){const{w,d,h,x,z,ry=0,kind='tile'}=o,y=height(x,z)-.05;MXsave();MX=new THREE.Matrix4().makeRotationY(ry).setPosition(x,y,z);const r=rng(o.seed||1);LOMODE=1;
+/* Häuser-Cache: ein Haus mit denselben Maßen wird nur einmal aus Einzelteilen gebaut. add() schreibt die Teile dabei in Hauskoordinaten mit,
+   jedes weitere Haus legt Kopien davon gedreht an seinen Platz (gleiche Rechnung, gleiches Ergebnis). Nur die Bruchsteine am Sockel hängen vom seed ab und entstehen jedes Mal neu */
+const HCACHE=new Map();
+function houseStones(o){const{w,d}=o,r=rng(o.seed||1),rec=REC;REC=null;for(let i=0;i<46;i++){const a=r()*6.28,sx=(w/2+.27)*(r()<.5?-1:1),sz=(d/2+.27)*(r()<.5?-1:1),onx=r()<.5,g=new THREE.SphereGeometry(.1+.07*r(),7,5);g.scale(1.2,.8,1.1);g.rotateY(a);g.translate(onx?mix(-w/2,w/2,r()):sx,.06+.16*r(),onx?sz:mix(-d/2,d/2,r()));add('stone',g)}if(rec)rec.push(0);REC=rec}
+function house(o){const{x,z,ry=0}=o,y=height(x,z)-.05;MX=new THREE.Matrix4().makeRotationY(ry).setPosition(x,y,z);
+  const hk=JSON.stringify([o.w,o.d,o.h,o.kind,o.engawa,o.front,o.side,o.rh,o.noren,o.chim,o.lx]),hc=Q.has('nohcache')?null:HCACHE.get(hk);
+  if(hc){for(const c of hc){if(c===0)houseStones(o);else{LOMODE=c[3];add(c[0],c[1].clone(),c[2]?c[2].clone():c[2])}}LOMODE=0;MX=new THREE.Matrix4();return}
+  REC=[];houseParts(o,houseStones);HCACHE.set(hk,packRec(REC));REC=null}
+/* Teile desselben Materials und derselben Stufe vorab zu einem Stück verschmelzen: später wird je Material ohnehin alles aneinandergehängt,
+   die Reihenfolge je Material bleibt erhalten. Papier und Laternen bleiben einzeln, weil jedes Teil nachts eine eigene Lichtquelle setzt */
+function packRec(L){const out=[],open={};for(const c of L){if(c===0){delete open.stone;out.push(0);continue}const[k,g,lo,lm]=c;
+    if(lo!==undefined||k==='paper'||k==='paperD'||k.slice(0,4)==='lamp'){out.push(c);continue}
+    const cur=open[k];if(cur&&cur[3]===lm){cur[1].push(g);continue}const run=[k,[g],undefined,lm];open[k]=run;out.push(run)}
+  for(const c of out)if(c&&Array.isArray(c[1])){const l=c[1];c[1]=l.length>1?mergeGeometries(l):l[0];if(l.length>1)l.forEach(q=>q.dispose())}return out}
+function houseParts(o,stones){const{w,d,h,kind='tile'}=o;LOMODE=1;
   const f=.34,top=f+h;
   /* Sockel aus Bruchstein */
-  box('stone',w+.5,.3,d+.5,0,.1,0);for(let i=0;i<46;i++){const a=r()*6.28,sx=(w/2+.27)*(r()<.5?-1:1),sz=(d/2+.27)*(r()<.5?-1:1),onx=r()<.5,g=new THREE.SphereGeometry(.1+.07*r(),7,5);g.scale(1.2,.8,1.1);g.rotateY(a);g.translate(onx?mix(-w/2,w/2,r()):sx,.06+.16*r(),onx?sz:mix(-d/2,d/2,r()));add('stone',g)}
+  box('stone',w+.5,.3,d+.5,0,.1,0);stones(o);
   box('woodL',w+.12,.08,d+.12,0,f-.03,0);
   const bays=(len)=>Math.max(2,Math.round(len/1.05));
   const wall=(len,fx,fz,rot,front)=>{const n=bays(len);for(let i=0;i<=n;i++){const t=-len/2+len*i/n;box('wood',.13,h,.13,fx(t),f+h/2,fz(t))}
@@ -726,12 +756,12 @@ function bridge(t){const b=t.bridge,x=t.x+b.lx,z=t.z+b.lz,hl=b.len/2,y0=Math.max
   for(const s of[-.42,.42])for(const sd of[-1,1])cyl('woodD',.075,.085,1.9,s*hl,yy(s)-.95,sd*W*.4,8);
   MX=new THREE.Matrix4()}
 
-function buildTile(t){const T0=performance.now(),g=new THREE.Group(),r=rng(t.id*7919+5),o={t,g,grass:null,bl:null,pet:null,tmp:[],st:[],fx:[],lights:[]},BS=new THREE.Sphere(new V3(t.x,2,t.z),R+7);lastT=t;LCUR=o.lights;poolDirty=true;gridOf(t);
+function buildTile(t){const T0=performance.now(),g=new THREE.Group(),r=rng(t.id*7919+5),o={t,g,grass:null,bl:null,pet:null,tmp:[],st:[],fx:[],lights:[]},BS=new THREE.Sphere(new V3(t.x,2,t.z),R+7);lastT=t;LCUR=o.lights;poolDirty=true;gridOf(t);const rLB=t.riv.length&&!t.bay?lbG((lx,lz)=>riverD(t,lx,lz)):null,pLB=t.path.length?lbG((lx,lz)=>polyD(t.path,lx,lz)):null;
   /* Steine im Zengarten vorab festlegen: um sie herum zieht der Rechen Kreise */
   t.zr=[];{const q=rng(t.id*53+1);if(t.ty.includes(3))for(let i=0;i<70&&t.zr.length<5;i++){const lx=(q()-.5)*2*A,lz=(q()-.5)*2*R;if(hexDl(lx,lz)<2.2||weights(t,lx,lz,t.x+lx,t.z+lz)[3]<.8||(t.path.length&&polyD(t.path,lx,lz)<2.4)||(t.riv.length&&riverD(t,lx,lz)<3.2)||t.pads.some(p=>Math.hypot(p.x-t.x-lx,p.z-t.z-lz)<p.r+1.5)||t.zr.some(o=>Math.hypot(o[0]-lx,o[1]-lz)<2.6))continue;t.zr.push([lx,lz,.35+.55*q()*q()])}}
   /* Gelände */
   {const n=LOW?40:72,pos=[],col=[],nor=[],uv=[],az=[],ar=[],ag=[],idx=[],c=new THREE.Color(),c2=new THREE.Color();
-    const NN=new V3(),P=(lx,lz)=>{const x=t.x+lx,z=t.z+lz,y=height(x,z),nn=NN.set(y-height(x+.09,z),.09,y-height(x,z+.09)).normalize(),w=weights(t,lx,lz,x,z),wS=w[0],wR=w[1],wD=w[2],wZ=w[3],wM=w[4],k=fbm(x*.9+2,z*.9,3),k2=fbm(x*4,z*4+1,2),d=t.riv.length?riverD(t,lx,lz):9,dp=t.path.length?polyD(t.path,lx,lz):9;
+    const NN=new V3(),P=(lx,lz)=>{const x=t.x+lx,z=t.z+lz,y=height(x,z),nn=NN.set(y-height(x+.09,z),.09,y-height(x,z+.09)).normalize(),w=weights(t,lx,lz,x,z),wS=w[0],wR=w[1],wD=w[2],wZ=w[3],wM=w[4],k=fbm(x*.9+2,z*.9,3),k2=fbm(x*4,z*4+1,2),d=t.riv.length?(rLB&&rLB(lx,lz)>=2.6?9:riverD(t,lx,lz)):9,dp=t.path.length?(pLB(lx,lz)>=1.15?9:polyD(t.path,lx,lz)):9;
       if(y<WL+.03){if(d<2.6)c.setRGB(.30,.27,.2).lerp(c2.setRGB(.1,.2,.2),sstep(WL,-.9,y));else c.setRGB(.25,.2,.13)}
       else if(d<2.05)c.setRGB(.5,.44,.36).multiplyScalar(.75+.4*k2);
       else{c.setRGB(0,0,0);c2.setRGB(.2,.3,.12).lerp(CL.setRGB(.36,.3,.2),k*.7).lerp(CL.setRGB(.85,.6,.66),.25*k2);c.r+=c2.r*wS;c.g+=c2.g*wS;c.b+=c2.b*wS;
@@ -811,7 +841,7 @@ function buildTile(t){const T0=performance.now(),g=new THREE.Group(),r=rng(t.id*
   /* Gras, Reis, Blumen, Blütenblätter */
   {const N=t.lite?(LOW?12000:30000):LOW?22000:(+Q.get('grass')||110000),mat=grassMat(),im=new THREE.InstancedMesh(VEG?bladeG4:bladeG,mat,N),rice=[],fl=[],tr=o.trees||[],late=[];let i=0,guard=0,bare=0;
     while(i+late.length/2+bare<N&&guard++<N*3){const lx=(r()-.5)*2*A,lz=(r()-.5)*2*R;if(hexDl(lx,lz)<.05)continue;const x=t.x+lx,z=t.z+lz,y=gs(t.gh,lx,lz);if(y<WL+.1)continue;const wS=gs(t.gs,lx,lz),wZ=gs(t.gz,lx,lz);
-      if(wZ>.35&&r()<wZ*1.3)continue;if(t.cloud&&Math.hypot(lx,lz)<4.7&&Math.hypot(lx,lz)>1.6)continue;if(y<WL+.4&&gs(t.gr,lx,lz)>.5&&r()<.9)continue;if(t.path.length&&polyD(t.path,lx,lz)<.8+.25*r())continue;if(wS>.5&&r()<.25)continue;const d=t.riv.length?riverD(t,lx,lz):9;if(d<1.75)continue;let inH=false;for(const p of t.pads)if(Math.hypot(x-p.x,z-p.z)<p.r*.78)inH=true;if(inH)continue;
+      if(wZ>.35&&r()<wZ*1.3)continue;if(t.cloud&&Math.hypot(lx,lz)<4.7&&Math.hypot(lx,lz)>1.6)continue;if(y<WL+.4&&gs(t.gr,lx,lz)>.5&&r()<.9)continue;if(t.path.length){if(pLB(lx,lz)>=1.05)r();else if(polyD(t.path,lx,lz)<.8+.25*r())continue}if(wS>.5&&r()<.25)continue;const d=t.riv.length?(rLB&&rLB(lx,lz)>=3?9:riverD(t,lx,lz)):9;if(d<1.75)continue;let inH=false;for(const p of t.pads)if(Math.hypot(x-p.x,z-p.z)<p.r*.78)inH=true;if(inH)continue;
       /* Dorf: auf Pfaden und Hofplatz bleibt der Boden frei; der Platz zählt mit, das Gras wandert nicht anderswohin */const ev=gs(t.ge,lx,lz);if(ev>.02&&r()<ev*1.12){bare++;continue}
       const k=fbm(x*.8+4,z*.8,3),near=sstep(3,1.8,d),hgt=((wS>.5?.2+.22*r():.24+.3*r())*(.7+.7*k)+near*.35*r())*(1-.55*ev);EU.set((r()-.5)*.5,r()*6.28,(r()-.5)*.5);QT.setFromEuler(EU);SC.set(1+r(),hgt,1);PS.set(x,y-.02,z);M4.compose(PS,QT,SC);
       if(wS>.5)CL.setRGB(.26,.42,.13).lerp(GA,k*.6+r()*.2);else CL.setRGB(.27,.46,.15).lerp(GB,k*.55+r()*.25);CL.multiplyScalar(.8+.3*r());if(ev>.02)CL.lerp(GD,ev*.6);
@@ -1053,7 +1083,7 @@ function applyTod(h,quick){if(h===TOD.h&&!TOD.force)return;if(TOD.force&&TOD.env
   hemi.color.copy(P.hs);hemi.groundColor.copy(P.hg);hemi.intensity=P.hi;fill.color.copy(P.fc);fill.intensity=P.fi;scene.fog.color.copy(P.fog);
   /* Weihnachts-Modus: Licht und Dunst kühler, Helligkeit der Tageszeit bleibt (nachts also kein heller Winterhimmel) */
   {const w=uSnow.value;if(w>0){const lu=(r,g,b)=>.2126*r+.7152*g+.0722*b,to=(c,r,g,b,k)=>{const f=lu(c.r,c.g,c.b)/lu(r,g,b);c.lerp(new THREE.Color(r*f,g*f,b*f),k)};to(sun.color,1,.94,.88,w*fs);to(hemi.color,.85,.89,1,w);to(hemi.groundColor,.86,.9,1,w);to(scene.fog.color,.9,.94,1,w)}}renderer.toneMappingExposure=EXP0*P.exp;scene.environmentIntensity=P.env;
-  SKY.zen.copy(P.z);SKY.mid.copy(P.m);SKY.hor.copy(P.o);SKY.low.copy(P.l);SKY.deep.copy(P.d);SKY.sunD.copy(sd);/* flache Mondbahn: der höchste Punkt liegt beim tiefsten Blickwinkel (3,4° nach unten) auf halber Höhe des sichtbaren Himmels, also je nach Bildformat bei 6 bis 11°; knapp über dem Horizont wird der Mond ausgeblendet */{const pk=clamp((camera.fov/2-3.4)*.5,5,12),em=pk*(-e/40)*Math.PI/180,hz=Math.hypot(sd.x,sd.z)||1;SKY.moon.set(-sd.x/hz*Math.cos(em),Math.sin(em),-sd.z/hz*Math.cos(em));skyMat.uniforms.moonF.value=sstep(.6,3,em*180/Math.PI)}SKY.k.set(classic?1:sstep(-6,2,e),classic?1:sstep(-1.5,1,e),fm,classic?1:sstep(-8,4,e));
+  SKY.zen.copy(P.z);SKY.mid.copy(P.m);SKY.hor.copy(P.o);SKY.low.copy(P.l);SKY.deep.copy(P.d);SKY.sunD.copy(sd);/* flache Mondbahn: der höchste Punkt liegt beim tiefsten Blickwinkel (3,4° nach unten) auf halber Höhe des sichtbaren Himmels, also je nach Bildformat bei 6 bis 11°; knapp über dem Horizont wird der Mond ausgeblendet */{const pk=clamp((camera.fov/2-3.4)*.5,5,12),em=pk*(-e/40)*Math.PI/180,hz=Math.hypot(sd.x,sd.z)||1;SKY.moon.set(-sd.x/hz*Math.cos(em),Math.sin(em),-sd.z/hz*Math.cos(em));skyMat.uniforms.moonF.value=sstep(.6,3,em*180/Math.PI)}SKY.k.set(classic?1:sstep(-6,2,e),classic?1:sstep(-1.5,1,e),fm,classic?1:sstep(-8,4,e));if(fm>0&&skyMat.uniforms.moonF.value>0)moonUse();
   /* Lampen und Papierfenster leuchten mit der Dämmerung stärker, nachts brennt auch hinter den übrigen Fenstern Licht */
   const lk=P.lamp;MAT.lamp.emissiveIntensity=1.8*lk;MAT.paper.emissiveIntensity=.85*(1+(lk-1)*.75);MAT.paperD.emissiveIntensity=.25+P.pool*1.25;MAT.paperD.emissive.setHex(0xffc98a);
   if(MAT.lampR){MAT.lampR.emissiveIntensity=1.5*lk;MAT.lampP.emissiveIntensity=1.3*lk;MAT.lampB.emissiveIntensity=1.3*lk}const dk=.25+.75*day;uSnowE.value=mix(.03,1,day);if(MAT.gold)MAT.gold.emissiveIntensity=.5*dk;MAT.parasol.emissiveIntensity=.5*dk;cloudM.emissiveIntensity=.3*dk;
@@ -1098,7 +1128,7 @@ const clock=new THREE.Clock(),T0=+Q.get('t')||0,sv=new V3(),cp=new V3();let fram
 const queue=[...TILES.values()].sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z));let building=false,qTotal=queue.length,qDone=0,gkey='-',firstSync=true;if(queue.length)BR=Math.max(...queue.map(t=>Math.hypot(t.x,t.z)))+R;
 function loadMsg(txt){const l=$('load');if(txt){l.style.display='';l.classList.remove('done');l.textContent=txt}else if(!l.classList.contains('done')){l.classList.add('done');setTimeout(()=>{if(l.classList.contains('done'))l.style.display='none'},1500)}}
 function step(){if(queue.length){const t=queue.shift();qDone++;if(TILES.get(key(t.q,t.r))===t){if(t.late){t.late=false;plan(t);pads(t)}buildTile(t);t.built=true}if(qTotal>1)loadMsg(`Die Landschaft erblüht … ${qDone} von ${qTotal}`);shDirty=2;setTimeout(step,0)}
-  else{building=false;qTotal=qDone=0;lifeDirty=true;if(!GAME)finalize();else if(tileObjs.filter(o=>o.tmp.length&&!o.t.cloud).length>3){finalize(tileObjs[tileObjs.length-1]);if(BATCH.length>45)compact()}syncWater();shDirty=4;ready=true;loadMsg('')}}
+  else{building=false;qTotal=qDone=0;lifeDirty=true;if(!GAME)finalize();else if(tileObjs.filter(o=>o.tmp.length&&!o.t.cloud).length>3){finalize(tileObjs[tileObjs.length-1]);if(BATCH.length>45)compact()}syncWater();shDirty=4;ready=true;loadMsg('');if(!moonOK)setTimeout(moonUse,400)}}
 function kick(){if(!building){building=true;setTimeout(step,GAME?0:30)}}
 /* Spielstand abgleichen: neue Plättchen bauen, zurückgenommene entfernen; bei einer neuen Runde alles neu */
 function gsync(){const G=GAME.G,B=G?GAME.board:null,k=G?G.seed+':'+B.size+':'+(G.rev||0)+':'+G.placed.length:'';if(k===gkey)return;gkey=k;orb.last=performance.now();lifeDirty=true;
