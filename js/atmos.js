@@ -8,9 +8,9 @@ import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {Water} from 'three/addons/objects/Water.js';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 
-const Q=new URLSearchParams(location.search), SHOT=Q.has('shot'), V3=THREE.Vector3, CTY=+Q.get('ty')||0;/* ty: Testansicht, Kameraziel anheben (z. B. Drache) */
+const Q=new URLSearchParams(location.search), STUDIO=Q.has('studio'), SHOT=Q.has('shot'), V3=THREE.Vector3, CTY=+Q.get('ty')||0;/* ty: Testansicht, Kameraziel anheben (z. B. Drache) */
 let GAME=null;try{if(Q.has('game')&&parent!==window&&parent.HBAtmos)GAME=parent.HBAtmos.HB}catch(e){}
 /* Stufe: m = Mobil (sparsamer Aufbau), s = Geschwindigkeit, q = Qualität; ohne Wahl Mobil auf Touch-Geräten, sonst Qualität */
 const perfSel=()=>GAME?GAME.settings.aPerf||'':Q.get('perf')||'',wantLow=()=>{const v=perfSel();return v==='m'||(!v&&matchMedia('(pointer:coarse)').matches)};
@@ -242,10 +242,15 @@ const BK={};let MX=new THREE.Matrix4(),LOMODE=0;/* 1: Teile nur für nah und mit
 /* lo: einfachere Fassung für die Ferne (null = in der Ferne weglassen, ohne Angabe = unverändert) */
 /* REC: Liste, in die add() die Teile eines Hauses in Hauskoordinaten mitschreibt (Häuser-Cache, siehe house()) */
 let REC=null;
-function add(k,g,lo){if(g.index)g=g.toNonIndexed();g.userData={};/* clone() teilt userData mit der Vorlage: ohne eigenes Objekt landeten alle Fernfassungen einer Steinform am selben Ort */for(const n of Object.keys(g.attributes))if(n!=='position'&&n!=='normal'&&n!=='uv')g.deleteAttribute(n);
+/* Fell-Fins: Teile, die zwischen fur(L,…) entstehen, bekommen später Fransen der Länge L (siehe finGeo) */
+let FURL=0,FURF=null,FURC=null,FURE=null;const FURS=[];
+/* Fell-Modus (Testseite ?fur=): 0 glatt, 1 Fins an jeder Kante (fein), 2 vereinfachte Fins + Felltextur, 3 dazu 3 Shells, 4 dazu 6 Shells */
+const FURMODE=Q.has('fur')?+Q.get('fur'):2,FURTEX=FURMODE>=2,FURB=!Q.has('noborder');
+function add(k,g,lo){const tb=g.userData.tube;if(g.index)g=g.toNonIndexed();g.userData={};/* clone() teilt userData mit der Vorlage: ohne eigenes Objekt landeten alle Fernfassungen einer Steinform am selben Ort */for(const n of Object.keys(g.attributes))if(n!=='position'&&n!=='normal'&&n!=='uv')g.deleteAttribute(n);
   if(lo){if(lo.index)lo=lo.toNonIndexed();for(const n of Object.keys(lo.attributes))if(n!=='position'&&n!=='normal'&&n!=='uv')lo.deleteAttribute(n)}
   if(REC)REC.push([k,g.clone(),lo?lo.clone():lo,LOMODE]);
   g.applyMatrix4(MX);
+  if(FURL){let gc=null;if(FURC){gc=FURC;gc.applyMatrix4(MX);FURC=null}let el=null;if(FURE){el={inv:FURE.m.clone().premultiply(MX).invert(),r:FURE.r};FURE=null}FURS.push({g:g.clone(),gc,k,L:FURL,f:FURF,tube:tb,el});if(FURTEX)return}/* mit Felltextur zeichnet furActor die Fläche selbst */
   if(LOMODE===1)g.userData.lf=null;else if(LOMODE===2)g.userData.only=1;
   if(lo!==undefined){if(lo)lo.applyMatrix4(MX);g.userData.lo=lo}
   if(LCUR&&LOMODE!==2&&(k==='paper'||k==='paperD'||k.slice(0,4)==='lamp')){g.computeBoundingBox();const c=g.boundingBox.getCenter(new V3());LCUR.push([c.x,c.y,c.z,k==='paperD'?.6:k==='paper'?1:1.2])}/* Lichtquelle für die Nacht merken */
@@ -261,7 +266,7 @@ function tube(pts,rr,seg,vs=1){const n=pts.length,pos=[],nor=[],uv=[],idx=[],N=n
     B.crossVectors(t,N).normalize();pt=t;if(i)len+=pts[i].distanceTo(pts[i-1]);const r=typeof rr==='number'?rr:rr[i],p=pts[i];
     for(let j=0;j<=seg;j++){const a=j/seg*6.28318,c=Math.cos(a),s=Math.sin(a),nx=N.x*c+B.x*s,ny=N.y*c+B.y*s,nz=N.z*c+B.z*s;pos.push(p.x+nx*r,p.y+ny*r,p.z+nz*r);nor.push(nx,ny,nz);uv.push(j/seg*2,len*vs)}}
   for(let i=0;i<n-1;i++)for(let j=0;j<seg;j++){const a=i*(seg+1)+j,b=a+seg+1;idx.push(a,b,a+1,b,b+1,a+1)}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);return g}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.userData.tube=1;return g}
 function std(o){return new THREE.MeshStandardMaterial(o)}
 function rep(t,x,y){const c=t.clone();c.repeat.set(x,y);c.needsUpdate=true;return c}
 
@@ -632,12 +637,154 @@ function details(t,r){const ok=(lx,lz,dr=2.6,dp=1.6)=>hexDl(lx,lz)>1.2&&(!t.riv.
 const actM=std({vertexColors:true,roughness:.85,side:THREE.DoubleSide}),koiM=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.34,depthWrite:false}),flyM=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});
 function actor(fn,mat){const old={};for(const k in BK){old[k]=BK[k];delete BK[k]}const sm=MX,lc=LCUR;LCUR=null;MX=new THREE.Matrix4();fn();LCUR=lc;const gs=[];
   for(const k in BK){const c=MAT[k]?MAT[k].color:new THREE.Color(k);for(const g of BK[k]){const n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=c.r;a[i*3+1]=c.g;a[i*3+2]=c.b}g.setAttribute('color',new THREE.BufferAttribute(a,3));gs.push(g)}delete BK[k]}
-  Object.assign(BK,old);MX=sm;const m=new THREE.Mesh(mergeGeometries(gs),mat||actM);m.receiveShadow=!mat;m.rotation.order='YXZ';return m}
+  Object.assign(BK,old);MX=sm;const m=new THREE.Mesh(gs.length?mergeGeometries(gs):new THREE.BufferGeometry(),mat||actM);m.receiveShadow=!mat;m.rotation.order='YXZ';return m}
 const CW_='#f3f2ec',CK_='#26262a';
 function craneM(){sph(CW_,.2,0,.62,0,.85,.75,1.45);sph(CK_,.11,0,.64,-.3,.9,.6,1.3);for(const sx of[-.05,.05])cyl(CK_,.012,.012,.52,sx,.26,0,5);cyl(CW_,.028,.04,.5,0,.95,.24,6,.45,0);sph(CW_,.055,0,1.2,.36);sph('#c23b2e',.032,0,1.245,.35);cyl('#c9a24a',.004,.018,.2,0,1.19,.49,5,Math.PI/2,0)}
 function craneFly(){sph(CW_,.16,0,0,0,.8,.7,2.2);cyl(CW_,.025,.03,.6,0,.02,.6,5,Math.PI/2,0);sph(CW_,.05,0,.03,.92);sph('#c23b2e',.028,0,.07,.9);cyl(CK_,.01,.01,.55,0,-.02,-.6,4,Math.PI/2,0)}
 function wingM(){box(CW_,.95,.02,.34,.5,0,0);box(CK_,.32,.022,.3,1.05,0,-.03)}
 const fput=(G,m,x,z,ry,y)=>{m.position.set(x,y??height(x,z)-.02,z);m.rotation.y=ry||0;G.add(m);return m};
+/* Nahfassungen der Tiere: ist die Kamera ganz nah (unter rund 16 Einheiten, bei Geschwindigkeit/Mobil 12), zeigt sich ein fein gebautes Modell,
+   sonst das bisherige für die mittlere Distanz. Die Fern-Momentaufnahme (fxSnap) nimmt immer das mittlere. */
+const NEARD=16,nearV=new V3();let SNAPPING=false;
+function nearSw(g,mid,near){if(SNAPPING){mid.visible=true;near.visible=false;return false}g.getWorldPosition(nearV);const k=opt.fast||LOW?.75:1,d=nearV.distanceTo(camera.position),on=d<NEARD*k+(near.visible?1:-1);if(on!==near.visible){near.visible=on;mid.visible=!on}return on}
+function ell(k,r,x,y,z,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0){const R=r*Math.max(sx,sy,sz),g=R<.02?new THREE.SphereGeometry(r,10,7):R<.05?new THREE.SphereGeometry(r,14,10):new THREE.SphereGeometry(r,20,14);const T=new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx,ry,rz,'YXZ')).premultiply(new THREE.Matrix4().makeTranslation(x,y,z)).multiply(new THREE.Matrix4().makeScale(sx,sy,sz));g.applyMatrix4(T);
+  /* vereinfachte Fins: grobe Hilfskugel mit wenigen Kanten */if(FURL&&FURTEX){const c=new THREE.SphereGeometry(r,R<.05?8:11,R<.05?6:8);c.applyMatrix4(T);FURC=c.toNonIndexed()}if(FURL&&FURTEX)FURE={m:T,r};add(k,g)}
+/* Hase nah: Körper aus Hinterteil, Rumpf und Brust, lange Hinterläufe, Vorderpfoten, Kopf mit Schnauze, Augen mit Glanzpunkt, Schnurrhaare, Blume (Schwanz) */
+function hareN(C,B){
+  ell(C,.1,0,.118,-.03,.96,1,1.45,.12);ell(C,.07,0,.128,.085,.95,1,1.1);ell(B,.058,0,.095,.08,.8,.72,1.25);
+  for(const sx of[-1,1]){ell(C,.062,sx*.06,.095,-.065,.62,1,1.25);ell(C,.026,sx*.058,.02,.0,.75,.55,2.7);ell(B,.017,sx*.058,.012,.06,.9,.5,1.4);
+    cyl(C,.018,.014,.09,sx*.036,.05,.13,8);ell(B,.018,sx*.036,.01,.142,1,.65,1.35)}
+  ell(C,.062,0,.22,.155,.88,.92,1.12,-.25);ell(C,.036,0,.198,.205,1,.9,1);ell(B,.024,0,.186,.213,1,.68,.85);ell('#c9867c',.009,0,.206,.238,1.25,.8,.8);
+  cyl('#3a2a24',.0025,.0025,.022,0,.185,.236,4);
+  for(const sx of[-1,1]){ell('#1d1612',.015,sx*.043,.232,.18,.75,1,1.05);ell('#ffffff',.0045,sx*.051,.239,.19);ell(B,.014,sx*.022,.19,.2,.9,.8,1);
+    for(let i=0;i<3;i++)cyl(C,.001,.0006,.065,sx*.058,.192-i*.006,.214-i*.006,3,0,Math.PI/2+sx*(i-1)*.14)}
+  ell(B,.036,0,.155,-.152,1,1,.85)}
+function hareEar(C,In,tip){ell(C,.03,0,.082,0,1,2.75,.38);ell(In,.021,0,.084,.007,1,2.7,.22);if(tip)ell(CK_,.011,0,.157,0,1.3,1.5,.5)}
+/* ---- Fell mit Fins: an jeder Kante der Fellteile steht ein schmaler Streifen nach außen, mit einer Haar-Textur mit Alpha.
+   Sichtbar nur dort, wo die Fläche zur Kamera hin kippt (Umriss), daher wirkt der Rand fransig, die Fläche bleibt ruhig. */
+function fur(L,flow,fn){if(!FURMODE)return fn();const a=FURL,b=FURF;FURL=L;FURF=flow||null;fn();FURL=a;FURF=b}
+let FURT=null,FURM=null;
+function furTex(){if(FURT)return FURT;const W=256,H=128,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),r=rng(4711);
+  const g0=x.createLinearGradient(0,H,0,H*.78);g0.addColorStop(0,'rgba(235,235,235,1)');g0.addColorStop(1,'rgba(235,235,235,0)');x.fillStyle=g0;x.fillRect(0,0,W,H);
+  for(let i=0;i<520;i++){const px=r()*W,h=H*(.35+.65*Math.pow(r(),.6)),bend=(r()-.5)*14,w=.8+r()*1.6,v=Math.floor(170+85*r());
+    for(const o of[-W,0,W]){const gr=x.createLinearGradient(0,H,0,H-h);gr.addColorStop(0,`rgba(${v},${v},${v},1)`);gr.addColorStop(.7,`rgba(${v},${v},${v},.85)`);gr.addColorStop(1,`rgba(${v},${v},${v},0)`);
+      x.strokeStyle=gr;x.lineWidth=w;x.beginPath();x.moveTo(px+o,H);x.quadraticCurveTo(px+o+bend*.3,H-h*.5,px+o+bend,H-h);x.stroke()}}
+  FURT=new THREE.CanvasTexture(c);FURT.wrapS=THREE.RepeatWrapping;FURT.colorSpace=THREE.SRGBColorSpace;FURT.anisotropy=4;return FURT}
+function furMat(){if(FURM)return FURM;const m=std({vertexColors:true,roughness:.92,map:furTex(),alphaTest:.42,side:THREE.DoubleSide,alphaToCoverage:true});
+  m.onBeforeCompile=sh=>{sh.vertexShader='attribute vec3 fn;varying vec3 vFn;\n'+sh.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvFn=normalize(normalMatrix*fn);');
+    sh.fragmentShader='varying vec3 vFn;\n'+sh.fragmentShader.replace('#include <alphatest_fragment>','{float sil=1.-abs(dot(normalize(vFn),normalize(vViewPosition)));diffuseColor.a*=smoothstep(.12,.55,sil);}\n#include <alphatest_fragment>')
+      .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')};
+  m.customProgramCacheKey=()=>'furfin';FURM=m;return m}
+const FTW=.045;/* Breite einer Texturkachel in Welteinheiten */
+function finGeo(parts){const P=[],N=[],F=[],C=[],U=[],r=rng(99);const a=new V3(),b=new V3(),na=new V3(),nb=new V3(),fl=new V3(),e1=new V3(),e2=new V3(),fnv=new V3();
+  for(const pt of parts){let g=(pt.gc||pt.g).clone();if(!g.attributes.normal)g.computeVertexNormals();for(const k of Object.keys(g.attributes))if(k!=='position'&&k!=='normal')g.deleteAttribute(k);g=mergeVertices(g,1e-4);/* Normalen der Vorlage behalten: Röhren sind andersherum gewickelt */
+    const pos=g.attributes.position,nor=g.attributes.normal,ix=g.index.array,col=MAT[pt.k]?MAT[pt.k].color:new THREE.Color(pt.k),ed=new Map();
+    for(let t=0;t<ix.length;t+=3){a.fromBufferAttribute(pos,ix[t]);e1.fromBufferAttribute(pos,ix[t+1]).sub(a);e2.fromBufferAttribute(pos,ix[t+2]).sub(a);fnv.crossVectors(e1,e2);if(fnv.lengthSq()<1e-14)continue;fnv.normalize();na.fromBufferAttribute(nor,ix[t]);if(fnv.dot(na)<0)fnv.negate();
+      for(let j=0;j<3;j++){const i0=ix[t+j],i1=ix[t+(j+1)%3],k=i0<i1?i0*1048576+i1:i1*1048576+i0;let q=ed.get(k);if(!q){q=[i0,i1,0,0,0];ed.set(k,q)}q[2]+=fnv.x;q[3]+=fnv.y;q[4]+=fnv.z}}
+    if(pt.f)fl.set(...pt.f);else fl.set(0,0,0);
+    for(const q of ed.values()){a.fromBufferAttribute(pos,q[0]);b.fromBufferAttribute(pos,q[1]);const len=a.distanceTo(b);if(len<1e-5)continue;na.fromBufferAttribute(nor,q[0]);nb.fromBufferAttribute(nor,q[1]);fnv.set(q[2],q[3],q[4]).normalize();
+      const L=pt.L*(.75+.5*r()),da=na.clone().addScaledVector(fl,.9).normalize().multiplyScalar(L),db=nb.clone().addScaledVector(fl,.9).normalize().multiplyScalar(L),u0=r(),u1=u0+len/FTW;
+      const v=[[a,na,u0,0],[b,nb,u1,0],[b.clone().add(db),nb,u1,1],[a.clone().add(da),na,u0,1]];
+      for(const i of[0,1,2,0,2,3]){const w=v[i];P.push(w[0].x,w[0].y,w[0].z);N.push(w[1].x,w[1].y,w[1].z);F.push(fnv.x,fnv.y,fnv.z);const s=w[3]?1.08:.92;C.push(col.r*s,col.g*s,col.b*s);U.push(w[2],w[3])}}
+    g.dispose()}
+  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));G.setAttribute('fn',new THREE.Float32BufferAttribute(F,3));G.setAttribute('color',new THREE.Float32BufferAttribute(C,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));return G}
+/* Shells ergänzen die Fins auf der Fläche: einige leicht aufgeblähte Schichten, in denen nur noch die Haarspitzen stehen bleiben
+   (Haarzellen aus der Lage auf der Grundfläche, dreiseitig projiziert). FSH = Zahl der Schichten. */
+const FSH=Q.has('shells')?+Q.get('shells'):FURMODE===3?3:FURMODE===4?6:0;let SHM=null;
+function shellMat(){if(SHM)return SHM;const m=std({vertexColors:true,roughness:.92,alphaTest:.5,side:THREE.DoubleSide});
+  m.onBeforeCompile=sh=>{sh.vertexShader='attribute vec3 bp;attribute float hh;varying vec3 vBp,vBn;varying float vH;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBp=bp;vBn=normal;vH=hh;');
+    sh.fragmentShader=`varying vec3 vBp,vBn;varying float vH;
+float shH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+`+sh.fragmentShader.replace('#include <alphatest_fragment>',`{vec3 an=abs(vBn);vec2 q=an.x>an.y&&an.x>an.z?vBp.yz:an.y>an.z?vBp.xz:vBp.xy;q*=380.;vec2 ci=floor(q),f=fract(q)-.5;float r=shH(ci),hl=.45+.55*r;
+  vec2 o=vec2(shH(ci+3.1),shH(ci+7.7))-.5;float d=length(f-o*.35);diffuseColor.a=(vH<hl&&d<.5*(1.-vH/hl)+.06)?1.:0.;diffuseColor.rgb*=mix(.62,1.08,vH)*(.85+.3*r);}
+#include <alphatest_fragment>`)};
+  m.customProgramCacheKey=()=>'furshell';SHM=m;return m}
+function shellGeo(parts){const out=[];for(const pt of parts){const g=pt.g,pos=g.attributes.position,nor=g.attributes.normal,n=pos.count,col=MAT[pt.k]?MAT[pt.k].color:new THREE.Color(pt.k);
+    const P=new Float32Array(n*3*FSH),N=new Float32Array(n*3*FSH),B=new Float32Array(n*3*FSH),H=new Float32Array(n*FSH),C=new Float32Array(n*3*FSH);
+    for(let l=0;l<FSH;l++){const h=(l+1)/FSH,L=pt.L*.85*h;for(let i=0;i<n;i++){const j=(l*n+i)*3,nx=nor.getX(i),ny=nor.getY(i),nz=nor.getZ(i),x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+      P[j]=x+nx*L;P[j+1]=y+ny*L;P[j+2]=z+nz*L;N[j]=nx;N[j+1]=ny;N[j+2]=nz;B[j]=x;B[j+1]=y;B[j+2]=z;H[l*n+i]=h;C[j]=col.r;C[j+1]=col.g;C[j+2]=col.b}}
+    const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('normal',new THREE.BufferAttribute(N,3));G.setAttribute('bp',new THREE.BufferAttribute(B,3));G.setAttribute('hh',new THREE.BufferAttribute(H,1));G.setAttribute('color',new THREE.BufferAttribute(C,3));out.push(G)}
+  return mergeGeometries(out)}
+/* Felltextur auf der Fläche: feine Strähnen in Wuchsrichtung, als Rauschen im Shader (dreiseitig projiziert, Röhren nach ihrer Länge) */
+let SFM=null;
+function surfMat(){if(SFM)return SFM;const m=std({vertexColors:true,roughness:.9,side:THREE.DoubleSide});
+  m.onBeforeCompile=sh=>{sh.vertexShader='attribute vec3 fl;attribute vec2 uv2s;attribute float fm;varying vec3 vSp,vSn,vFl;varying vec2 vUs;varying float vFm;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSp=position;vSn=normal;vFl=fl;vUs=uv2s;vFm=fm;');
+    sh.fragmentShader=`varying vec3 vSp,vSn,vFl;varying vec2 vUs;varying float vFm;
+float fH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float fN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(fH(i),fH(i+vec2(1.,0.)),f.x),mix(fH(i+vec2(0.,1.)),fH(i+vec2(1.,1.)),f.x),f.y);}
+float fS(vec2 a){/* a.x quer, a.y längs zur Wuchsrichtung */return fN(vec2(a.x*620.,a.y*70.))*.55+fN(vec2(a.x*1400.,a.y*160.)+7.3)*.3+fN(vec2(a.x*160.,a.y*22.)+3.1)*.15;}
+float fP(vec2 c,vec2 f){float l=length(f);vec2 d=l>1e-3?f/l:vec2(0.,1.);return fS(vec2(dot(c,vec2(d.y,-d.x)),dot(c,d)));}
+`+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+{float n;if(vFm>.5)n=fS(vec2(vUs.x*.16,vUs.y));else{vec3 w=pow(abs(normalize(vSn)),vec3(4.));w/=w.x+w.y+w.z;n=fP(vSp.zy,vFl.zy)*w.x+fP(vSp.xz,vFl.xz)*w.y+fP(vSp.xy,vFl.xy)*w.z;}
+  diffuseColor.rgb*=mix(.66,1.14,n);}`)};
+  m.customProgramCacheKey=()=>'fursurf';SFM=m;return m}
+function surfGeo(parts){const out=[];for(const pt of parts){const g=pt.g.clone(),n=g.attributes.position.count,col=MAT[pt.k]?MAT[pt.k].color:new THREE.Color(pt.k),C=new Float32Array(n*3),Fl=new Float32Array(n*3),M=new Float32Array(n),U=new Float32Array(n*2);
+    const f=pt.f||[0,0,0],tubeUV=!pt.f&&g.attributes.uv,uv=g.attributes.uv;for(let i=0;i<n;i++){C[i*3]=col.r;C[i*3+1]=col.g;C[i*3+2]=col.b;Fl[i*3]=f[0];Fl[i*3+1]=f[1];Fl[i*3+2]=f[2];M[i]=tubeUV&&pt.tube?1:0;if(uv){U[i*2]=uv.getX(i);U[i*2+1]=uv.getY(i)}}
+    for(const k of Object.keys(g.attributes))if(k!=='position'&&k!=='normal')g.deleteAttribute(k);g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setAttribute('fl',new THREE.BufferAttribute(Fl,3));g.setAttribute('fm',new THREE.BufferAttribute(M,1));g.setAttribute('uv2s',new THREE.BufferAttribute(U,2));out.push(g)}
+  return mergeGeometries(out)}
+/* Grenzfransen: wo ein Fellteil aus einem andersfarbigen auftaucht (Latz aus der Brust, Wangen aus dem Kopf) oder wo eine Röhre endet
+   (Farbwechsel der Lute), liegt ein flacher Streifen mit der Haar-Textur auf der Nachbarfläche: die Haare fallen fransig hinüber. */
+let BDM=null;
+function borderMat(){if(BDM)return BDM;BDM=std({vertexColors:true,roughness:.92,map:furTex(),alphaTest:.42,side:THREE.DoubleSide,alphaToCoverage:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});return BDM}
+function borderGeo(parts){const P=[],N=[],C=[],U=[],r=rng(321),a=new V3(),b=new V3(),c=new V3(),q=new V3(),t=new V3(),nn=new V3();
+  const els=parts.filter(p=>p.el),inO=(p,k)=>{for(const e of els){if(e.k===k)continue;q.copy(p).applyMatrix4(e.el.inv);if(q.length()<e.el.r)return true}return false};
+  const strip=(p0,p1,n0,n1,d,L,col)=>{const len=p0.distanceTo(p1);if(len<1e-5)return;const u0=r(),u1=u0+len/FTW,l=L*(.8+.4*r()),lift=L*.12;
+    const v=[[p0,n0,u0,0],[p1,n1,u1,0],[p1.clone().addScaledVector(d,l).addScaledVector(n1,lift),n1,u1,1],[p0.clone().addScaledVector(d,l).addScaledVector(n0,lift),n0,u0,1]];
+    for(const i of[0,1,2,0,2,3]){const w=v[i];P.push(w[0].x,w[0].y,w[0].z);N.push(w[1].x,w[1].y,w[1].z);C.push(col.r,col.g,col.b);U.push(w[2],w[3])}};
+  for(const pt of parts){let g=pt.g.clone();for(const k of Object.keys(g.attributes))if(k!=='position'&&k!=='normal')g.deleteAttribute(k);g=mergeVertices(g,1e-4);
+    const pos=g.attributes.position,nor=g.attributes.normal,ix=g.index.array,col=MAT[pt.k]?MAT[pt.k].color:new THREE.Color(pt.k),L=pt.L*1.7,V=i=>new V3().fromBufferAttribute(pos,i),Nn=i=>new V3().fromBufferAttribute(nor,i);
+    /* 1. Auftauchen aus einem andersfarbigen Teil */
+    const ins=new Uint8Array(pos.count);for(let i=0;i<pos.count;i++)ins[i]=inO(a.fromBufferAttribute(pos,i),pt.k)?1:0;
+    const cross=(i,j)=>{a.fromBufferAttribute(pos,i);b.fromBufferAttribute(pos,j);let lo=0,hi=1;const ai=ins[i];for(let s=0;s<6;s++){const m=(lo+hi)/2;c.lerpVectors(a,b,m);if((inO(c,pt.k)?1:0)===ai)lo=m;else hi=m}const m=(lo+hi)/2;return[c.lerpVectors(a,b,m).clone(),Nn(i).lerp(Nn(j),m).normalize()]};
+    for(let f=0;f<ix.length;f+=3){const v=[ix[f],ix[f+1],ix[f+2]],s=ins[v[0]]+ins[v[1]]+ins[v[2]];if(s===0||s===3)continue;
+      const odd=v.find(i=>ins[i]!==(s===1?0:1)),o=v.filter(i=>i!==odd),[p0,n0]=cross(odd,o[0]),[p1,n1]=cross(odd,o[1]);
+      /* Richtung: vom sichtbaren Teil hin zur verdeckten Seite, entlang der Fläche */const inV=s===1?V(odd):V(o[0]).add(V(o[1])).multiplyScalar(.5);t.addVectors(p0,p1).multiplyScalar(.5);nn.addVectors(n0,n1).normalize();
+      const d=inV.sub(t);d.addScaledVector(nn,-d.dot(nn)).normalize();strip(p0,p1,n0,n1,d,L,col)}
+    /* 2. offene Röhrenenden */
+    if(pt.tube){const cnt=new Map();for(let f=0;f<ix.length;f+=3)for(let j=0;j<3;j++){const i0=ix[f+j],i1=ix[f+(j+1)%3],k=i0<i1?i0*1048576+i1:i1*1048576+i0,e=cnt.get(k);if(e)e[0]++;else cnt.set(k,[1,i0,i1,ix[f+(j+2)%3]])}
+      for(const e of cnt.values()){if(e[0]!==1)continue;const p0=V(e[1]),p1=V(e[2]),n0=Nn(e[1]),n1=Nn(e[2]);t.addVectors(p0,p1).multiplyScalar(.5);const d=t.clone().sub(V(e[3]));nn.addVectors(n0,n1).normalize();d.addScaledVector(nn,-d.dot(nn)).normalize();strip(p0,p1,n0,n1,d,L,col)}}
+    g.dispose()}
+  if(!P.length)return null;const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));G.setAttribute('color',new THREE.Float32BufferAttribute(C,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));return G}
+function furActor(fn){FURS.length=0;const m=actor(fn);if(FURS.length){if(FURTEX){const sf=new THREE.Mesh(surfGeo(FURS),surfMat());sf.receiveShadow=true;m.add(sf);const bg=FURB?borderGeo(FURS):null;if(bg){const bm=new THREE.Mesh(bg,borderMat());bm.receiveShadow=true;m.add(bm)}}const f=new THREE.Mesh(finGeo(FURS),furMat());f.receiveShadow=true;m.add(f);if(FSH>0){const sm=new THREE.Mesh(shellGeo(FURS),shellMat());sm.receiveShadow=true;m.add(sm)}}FURS.length=0;return m}
+/* Fuchs nah, sitzend, nach Foto im Anime-Stil: schmaler Kopf mit langer Schnauze, große Ohren (schwarz außen, hell innen),
+   flache Mandelaugen statt Kugeln, weiße Wangenkrause und Latz mit Fransen, schwarze Läufe, dunkle Lute mit heller Spitze */
+const _q=new THREE.Quaternion(),_up=new V3(0,1,0);
+/* Franse: flacher Zacken (4-seitiger Kegel), Fuß in p, Spitze in Richtung d */
+function tuft(k,p,d,len,w,flat=.45){const g=new THREE.ConeGeometry(w,len,4);g.scale(1,1,flat);g.translate(0,len/2,0);const v=new V3(...d).normalize();g.applyQuaternion(_q.setFromUnitVectors(_up,v));g.translate(p[0],p[1],p[2]);add(k,g)}
+/* flache Scheibe auf einer Oberfläche: dünne Achse entlang n */
+function disc(k,r,c,n,off,sx,sy,rz=0){const v=new V3(...n).normalize();ell(k,r,c[0]+v.x*off,c[1]+v.y*off,c[2]+v.z*off,sx,sy,.18,-Math.asin(v.y),Math.atan2(v.x,v.z),rz)}
+/* Loft: Ringe [z, cy, rx, ry] entlang der Achse +z, nur der Bogen a0..a1 (Ellipse x=rx·cos a, y=cy+ry·sin a), als zusammenhängende Fläche.
+   Zwei Bögen mit gleichen Ringen schließen nahtlos aneinander (z. B. oben rot, unten weiß). */
+function loft(k,rings,a0,a1,sa=10,sub=3){const R=[];for(let i=0;i<rings.length-1;i++)for(let j=0;j<sub;j++){const f=j/sub,s=f*f*(3-2*f),A=rings[i],B=rings[i+1];R.push(A.map((v,m)=>v+(B[m]-v)*(m===0?f:s)))}R.push(rings[rings.length-1]);
+  const pos=[],nor=[],uv=[],idx=[];let len=0;for(let i=0;i<R.length;i++){const[z,cy,rx,ry]=R[i],P=R[Math.max(0,i-1)],N=R[Math.min(R.length-1,i+1)],dz=Math.max(1e-4,N[0]-P[0]),drx=(N[2]-P[2])/dz,dry=(N[3]-P[3])/dz,dcy=(N[1]-P[1])/dz;if(i)len+=Math.hypot(z-R[i-1][0],cy-R[i-1][1]);
+    for(let j=0;j<=sa;j++){const a=a0+(a1-a0)*j/sa,c=Math.cos(a),sn=Math.sin(a),x=rx*c,y=cy+ry*sn;const nx=c/Math.max(rx,1e-4),ny=sn/Math.max(ry,1e-4),nz=-(nx*drx*c+ny*(dcy+dry*sn));const l=Math.hypot(nx,ny,nz)||1;
+      pos.push(x,y,z);nor.push(nx/l,ny/l,nz/l);uv.push((a-a0)/6.283*2,len)}}
+  for(let i=0;i<R.length-1;i++)for(let j=0;j<sa;j++){const a=i*(sa+1)+j,b=a+sa+1;idx.push(a,a+1,b,b,a+1,b+1)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.userData.tube=1;add(k,g)}
+function foxN(F,W){const K=CK_,B=[0,-.25,-1],Dn=[0,-1,-.2];
+  fur(.022,B,()=>{for(const sx of[-1,1])ell(F,.085,sx*.07,.09,-.05,.72,1,1.2);ell(F,.105,0,.2,-.03,.9,1.2,1.05,.3);ell(F,.075,0,.32,.04,.88,1.1,.95,.4);ell(F,.055,0,.4,.085,.9,1,.9,.3)});
+  for(const sx of[-1,1]){ell(K,.02,sx*.095,.012,.04,1,.55,1.9);fur(.01,Dn,()=>{cyl(F,.022,.018,.12,sx*.04,.25,.07,10);cyl(K,.019,.016,.19,sx*.04,.1,.08,10)});ell(K,.021,sx*.04,.012,.098,1,.6,1.5)}
+  /* heller Latz vom Kinn bis zur Brust */
+  fur(.03,Dn,()=>{ell(W,.068,0,.3,.085,.78,1.3,.62,.35);ell(W,.05,0,.39,.12,.8,1,.7,.3)});
+  /* Kopf: flacher Schädel, schmale lange Schnauze, leicht abwärts */
+  fur(.013,[0,.1,-1],()=>{ell(F,.072,0,.455,.11,1.08,.84,1.1);ell(F,.05,0,.475,.085,1.1,.8,1)});
+  /* Schnauze als eine zusammenhängende Fläche vom Schädel bis zur Nase: oben rot, unten der weiße Unterkiefer, nahtlos */
+  {const S=[[.07,.452,.058,.056],[.13,.446,.052,.046],[.18,.436,.041,.034],[.23,.426,.03,.024],[.265,.42,.021,.017],[.292,.416,.013,.011],[.304,.415,.004,.004]],lo=-Math.PI/2;
+    fur(.007,[0,0,-1],()=>{loft(F,S,lo+1.3,lo+2*Math.PI-1.3,14);loft(W,S,lo-1.3,lo+1.3,8)})}
+  ell(K,.0125,0,.418,.299,1.2,.85,.95);cyl(K,.0015,.0015,.026,0,.402,.28,4,.3,0);
+  for(const sx of[-1,1]){/* weiße Wangen, Fell fällt nach hinten unten */fur(.03,[sx*.6,-.6,-.8],()=>ell(W,.03,sx*.04,.418,.155,.62,.55,1.3));
+    /* Auge: schmaler dunkler Rand, bernsteinfarbene Iris, senkrechte Pupille, Glanz */
+    const c=[0,.465,.11],n=[sx*.62,.28,.74],L=Math.hypot(...n),R=.074,e=[c[0]+n[0]/L*R*1.02,c[1]+n[1]/L*R*.86,c[2]+n[2]/L*R*1.06];
+    disc(K,.014,e,n,0,1.5,.66,sx*.3);disc('#c98a24',.0115,e,n,.003,1.3,.62,sx*.3);disc('#1a120c',.006,e,n,.0055,.4,1,0);disc('#fff',.0024,[e[0]+sx*.002,e[1]+.003,e[2]],n,.0075,1,1);
+    for(let i=0;i<3;i++)cyl('#e6dccb',.0008,.0005,.06,sx*.048,.405-i*.005,.285-i*.012,3,0,Math.PI/2+sx*(i-1)*.12);
+    /* große Ohren: schwarz außen, hell innen; Fins geben dem Rand und dem Ohrinneren Haare */
+    fur(.01,null,()=>{const o=new THREE.ConeGeometry(.058,.158,4,3);o.rotateY(Math.PI/4);o.scale(1,1,.3);o.rotateZ(-sx*.28);o.translate(sx*.058,.575,.085);add(K,o)});
+    fur(.022,[0,1,.3],()=>{const n2=new THREE.ConeGeometry(.042,.118,4,3);n2.rotateY(Math.PI/4);n2.scale(1,1,.22);n2.rotateZ(-sx*.28);n2.translate(sx*.055,.56,.094);add('#efe2c8',n2)})}}
+/* buschige Lute, im Ursprung am Rumpf angesetzt, legt sich seitlich um die Pfoten: rot, zur Mitte dunkel, cremefarbene Spitze; lange Fins */
+function foxTail(F,W){const pts=[[0,0,0],[0,-.05,-.1],[.07,-.06,-.18],[.17,-.055,-.17],[.24,-.06,-.07],[.25,-.07,.05],[.21,-.08,.15]],N=24,rr=[];
+  for(let i=0;i<N;i++){const u=i/(N-1);rr.push(.018+.058*Math.sin(Math.min(1,u*1.25)*Math.PI*.82)*(u>.86?Math.sqrt(Math.max(0,(1-u)/.14))*.85+.15:1))}
+  const c=new THREE.CatmullRomCurve3(pts.map(p=>new V3(...p))),P=c.getPoints(N-1),c1=9,c2=19;
+  fur(.045,null,()=>{add(F,tube(P.slice(0,c1+1),rr.slice(0,c1+1),12));add('#5b3524',tube(P.slice(c1,c2+1),rr.slice(c1,c2+1),12));add('#eadcc0',tube(P.slice(c2),rr.slice(c2),12));ell('#eadcc0',.016,P[N-1].x,P[N-1].y,P[N-1].z)})}
 function spotter(t,o,q){const tr=o.trees||[],near=(l,lx,lz,f)=>l.some(p=>Math.hypot(p[0]-t.x-lx,p[1]-t.z-lz)<(f||p[2]));
   const free=(lx,lz,rr=.9)=>hexDl(lx,lz)>1.8&&(!t.riv.length||riverD(t,lx,lz)>3)&&(!t.path.length||polyD(t.path,lx,lz)>1.5)&&!t.pads.some(p=>Math.hypot(t.x+lx-p.x,t.z+lz-p.z)<p.r+rr)&&!(t.zr||[]).some(z=>Math.hypot(z[0]-lx,z[1]-lz)<1.3)&&!near(tr,lx,lz,1.2)&&!near(t.keep||[],lx,lz);
   const spot=(pred,n=90,cx=0,cz=0,sp=1)=>{for(let i=0;i<n;i++){const lx=cx+(q()-.5)*2*A*sp,lz=cz+(q()-.5)*2*R*sp;if(hexDl(lx,lz)>1.8&&pred(lx,lz,t.x+lx,t.z+lz))return[lx,lz]}return null};
@@ -738,11 +885,14 @@ const MK={
     const m=fput(G,actor(()=>person({mat:'robe',sit:1,obi:'woodD'})),x,z,ry,y+.14);keepOut(t,x,z,2);
     return{G,acts:[tt=>{m.scale.y=1+.012*Math.sin(tt*.7+ph);m.rotation.x=.1*Math.pow(Math.max(0,Math.sin(tt*.045+ph)),12)}]}},
   hare(t,o,q){if(t.ty.filter(v=>v===0).length<2)return null;const{free,spot}=spotter(t,o,q),p=spot((lx,lz,x,z)=>free(lx,lz,1.6)&&hexDl(lx,lz)>2.6&&weights(t,lx,lz,x,z)[0]>.6);if(!p)return null;
-    const G=new THREE.Group(),x=t.x+p[0],z=t.z+p[1],C=q()<.5?'#b89a7a':'#e9e2d6',ph=q()*6,rr=.7,m=actor(()=>{sph(C,.11,0,.11,0,.9,1,1.35);sph(C,.07,0,.24,.11);for(const sx of[-1,1])cyl(C,.014,.02,.125,sx*.03,.34,.08,5,-.2,0);sph('#fff6ea',.04,0,.1,-.15)});m.scale.setScalar(1.2);G.add(m);keepOut(t,x,z,1.6);
-    return{G,acts:[tt=>{const c=tt/8.8+ph,k=Math.floor(c),f=c-k,mv=Math.min(1,f/.114),a=(k+mv*mv*(3-2*mv))*.95,px=x+Math.cos(a)*rr,pz=z+Math.sin(a)*rr;m.position.set(px,height(px,pz)-.01+(mv<1?.16*Math.abs(Math.sin(mv*Math.PI*3)):0),pz);m.rotation.y=-a+(mv<1?0:.5*Math.sin(tt*.3+ph))}]}},
+    const G=new THREE.Group(),x=t.x+p[0],z=t.z+p[1],br=q()<.5,C=br?'#b89a7a':'#e9e2d6',B=br?'#efe3cf':'#f8f4ee',In=br?'#d9a99a':'#efb9b0',ph=q()*6,rr=.7,m=new THREE.Group(),m0=actor(()=>{sph(C,.11,0,.11,0,.9,1,1.35);sph(C,.07,0,.24,.11);for(const sx of[-1,1])cyl(C,.014,.02,.125,sx*.03,.34,.08,5,-.2,0);sph('#fff6ea',.04,0,.1,-.15)});
+    /* Nahfassung mit beweglichen Ohren */const mN=actor(()=>hareN(C,B)),ears=[-1,1].map(sx=>{const e=actor(()=>hareEar(C,In,br));e.position.set(sx*.026,.265,.135);e.rotation.set(-.42,0,sx*.2);mN.add(e);return e});mN.visible=false;m.add(m0,mN);m.scale.setScalar(1.2);G.add(m);keepOut(t,x,z,1.6);
+    return{G,acts:[tt=>{if(nearSw(m,m0,mN)){const tw=Math.pow(Math.max(0,Math.sin(tt*.9+ph)),14);ears.forEach((e,i)=>{e.rotation.x=-.42+.3*tw*(i?1:-.4)+.05*Math.sin(tt*.5+i);e.rotation.z=(i?1:-1)*(.2+.12*tw)})}const c=tt/8.8+ph,k=Math.floor(c),f=c-k,mv=Math.min(1,f/.114),a=(k+mv*mv*(3-2*mv))*.95,px=x+Math.cos(a)*rr,pz=z+Math.sin(a)*rr;m.position.set(px,height(px,pz)-.01+(mv<1?.16*Math.abs(Math.sin(mv*Math.PI*3)):0),pz);m.rotation.y=-a+(mv<1?0:.5*Math.sin(tt*.3+ph))}]}},
   fox(t,o,q){if(t.ty.filter(v=>v===0).length<2)return null;const{free,spot}=spotter(t,o,q),p=spot((lx,lz,x,z)=>free(lx,lz,1.2)&&weights(t,lx,lz,x,z)[0]>.6);if(!p)return null;
-    const G=new THREE.Group(),x=t.x+p[0],z=t.z+p[1],F='#d9702a',Wt='#f6efe4',ph=q()*6,m=fput(G,actor(()=>{sph(F,.17,0,.2,0,.9,1.1,1.25);sph(Wt,.1,0,.2,.14);sph(F,.11,0,.44,.12,1,.9,1.1);const s=new THREE.ConeGeometry(.05,.14,6);s.rotateX(Math.PI/2);s.translate(0,.42,.27);add(Wt,s);for(const sx of[-1,1]){const g=new THREE.ConeGeometry(.04,.11,4);g.translate(sx*.065,.57,.1);add(CK_,g)}}),x,z,q()*6.28),
-      tail=actor(()=>{sph(F,.085,0,0,-.2,1,1,2.3);sph(Wt,.06,0,0,-.4)});tail.position.set(0,.12,-.12);m.add(tail);const ry=m.rotation.y;keepOut(t,x,z,1.5);return{G,acts:[tt=>{tail.rotation.y=.55*Math.sin(tt*.7+ph);m.rotation.y=ry+.7*sstep(.7,.95,Math.sin(tt*.09+ph))}]}},
+    const G=new THREE.Group(),x=t.x+p[0],z=t.z+p[1],F='#cf6a2e',Wt='#f3ece0',ph=q()*6,m=fput(G,new THREE.Group(),x,z,q()*6.28),m0=actor(()=>{sph(F,.17,0,.2,0,.9,1.1,1.25);sph(Wt,.1,0,.2,.14);sph(F,.11,0,.44,.12,1,.9,1.1);const s=new THREE.ConeGeometry(.05,.14,6);s.rotateX(Math.PI/2);s.translate(0,.42,.27);add(Wt,s);for(const sx of[-1,1]){const g=new THREE.ConeGeometry(.04,.11,4);g.translate(sx*.065,.57,.1);add(CK_,g)}}),
+      tail=actor(()=>{sph(F,.085,0,0,-.2,1,1,2.3);sph(Wt,.06,0,0,-.4)});tail.position.set(0,.12,-.12);m0.add(tail);
+      /* Nahfassung: die Lute schwingt nur sanft, weil sie um die Pfoten liegt */const mN=furActor(()=>foxN(F,Wt)),tN=furActor(()=>foxTail(F,Wt));tN.position.set(0,.12,-.1);mN.add(tN);mN.visible=false;m.add(m0,mN);
+      const ry=m.rotation.y;keepOut(t,x,z,1.5);return{G,acts:[tt=>{nearSw(m,m0,mN);tail.rotation.y=.55*Math.sin(tt*.7+ph);tN.rotation.y=.12*Math.sin(tt*.7+ph);m.rotation.y=ry+.7*sstep(.7,.95,Math.sin(tt*.09+ph))}]}},
   duck(t,o,q){if(t.riv.length!==1||t.pond||t.riv[0].length<24)return null;const p=t.riv[0],G=new THREE.Group(),acts=[],ph=q()*6.28;
     [0,1].forEach(i=>{const m=actor(()=>{const B=i?'#8a6a4a':'#9a968c';sph(B,.13,0,.07,0,.85,.7,1.45);sph('#fff6ea',.05,0,.1,-.17);sph(i?'#8a6a4a':'#2f6b4a',.065,0,.2,.13);box('#e0b030',.05,.022,.09,0,.19,.21)});G.add(m);
       acts.push(tt=>{const tq=tt-i*3.1,u=5+14*(.5+.5*Math.sin(tq*.045+ph)),k=Math.min(p.length-2,Math.floor(u)),f=u-k,dir=Math.cos(tq*.045+ph)>=0?1:-1,tx=p[k+1][0]-p[k][0],tz=p[k+1][1]-p[k][1],l=Math.hypot(tx,tz),sd=(i?.3:-.25)+.12*Math.sin(tq*.21+i);
@@ -988,7 +1138,7 @@ const camT=new V3(0,1.5,0),orb={az:.95,el:.42,d:62,taz:.95,tel:.42,td:62,tx:0,tz
 if(Q.get('cam')){const c=Q.get('cam').split(',').map(Number);orb.az=orb.taz=c[0];orb.el=orb.tel=c[1];orb.d=orb.td=c[2];orb.tx=c[3]||0;orb.tz=c[4]||0;camT.x=orb.tx;camT.z=orb.tz;if(CTY)camT.y=CTY+2}
 let reloading=false,BR=30,resK=1,dofMax=6,fastWas=Q.has('fast')||Q.get('perf')==='s';const COARSE=matchMedia('(pointer:coarse)').matches;
 {const cv=renderer.domElement,pts=new Map();let pinch=0,pc=null;cv.style.touchAction='none';cv.style.cursor='grab';cv.addEventListener('contextmenu',e=>e.preventDefault());
-  const zoom=f=>{orb.td=clamp(orb.td*f,4.5,GAME?260:190);orb.last=performance.now()};
+  const zoom=f=>{orb.td=clamp(orb.td*f,STUDIO?1.1:4.5,GAME?260:190);orb.last=performance.now()};
   /* Ziehen wie im 3D-Modus: der Punkt der Landschaft unter dem Finger bleibt unter dem Finger, und die Kamera folgt sofort statt nachzugleiten */
   const pRay=new THREE.Raycaster(),pPl=new THREE.Plane(new V3(0,1,0),0),pH=new V3(),pN=new THREE.Vector2();
   const gAt=(x,y)=>{const r=cv.getBoundingClientRect();pN.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);pRay.setFromCamera(pN,camera);if(pRay.ray.direction.y>-.04)return null;pPl.constant=-camT.y;return pRay.ray.intersectPlane(pPl,pH)?[pH.x,pH.z]:null};
@@ -1102,7 +1252,7 @@ if(GAME){const Art=parent.HBAtmos.Art,Y=.7,hexX=(q,r)=>2*A*(q+r*.5),hexZ=r=>1.5*
       for(const l of labels){if(l[4]){const tt=TILES.get(l[4]);if(tt&&tt.flagP){l[1]=tt.flagP[0];l[3]=tt.flagP[1];l[4]=0}}put(l[0],l[1],l[2],l[3])}}};
   document.body.classList.add('game')}
 const setVeg=v=>{v=!!v;if(v===VEG)return;VEG=v;for(const o of tileObjs){if(o.grass)o.grass.geometry=v?bladeG4:bladeG;if(o.fl)o.fl.geometry=v?flowerG8:flowerG}};
-window.__atmos={todShot:cv=>todShot(cv),tod:()=>({h:TOD.h,e:TOD.e}),h:height,bh:baseH,tiles:()=>[...TILES.values()],focus:(q,r)=>{if(gfx)gfx.focus(q,r)},veg:setVeg,ks:()=>KS,dbg:()=>tileObjs.map(o=>(o.lodR||[]).map(q=>{const k=[...BM].find(e=>e[1]===q.b)[0],bb=new THREE.Box3();q.b.getBoundingBoxAt(q.cur<0?q.ids.find(i=>i>=0):q.cur,bb);return[k,q.ids.join('/'),q.cur,q.n.join('/'),bb.min.toArray().map(v=>+v.toFixed(2)).join(','),bb.max.toArray().map(v=>+v.toFixed(2)).join(',')]})),lodStat:()=>{const r={n:[0,0,0],terrain:0,rim:0,bark:0,models:0,bloss:0,trees:0};for(const o of tileObjs){if(o.bl){r.bloss+=o.bl.count*2;r.trees+=o.trees.length}if(o.fxFar){r.fx=(r.fx||0)+o.fxTris;r.fxOn=(r.fxOn||0)+(o.fxFar.visible?1:0)}if(!o.lodR||!o.lodR.length)continue;r.n[o.L||0]++;for(const q of o.lodR){const k=[...BM].find(e=>e[1]===q.b)[0],i=q.cur<0?-1:q.ids.indexOf(q.cur);r[k==='terrain'||k==='rim'||k==='bark'?k:'models']+=i<0?0:q.n[i]}}return r},statI:()=>{const r=[];scene.traverse(m=>{if(!m.isInstancedMesh||!m.visible)return;const g=m.geometry,n=Math.round((g.index?g.index.count:g.attributes.position.count)/3);r.push([m.count,n,m.count*n])});return r.sort((a,b)=>b[2]-a[2])},stat:()=>{const r={model:0,actor:0,other:0,inst:0,by:{}},mk=new Map(Object.entries(MAT).map(([k,v])=>[v,k]));scene.traverse(m=>{if(!m.isMesh)return;const g=m.geometry,n=Math.round((g.index?g.index.count:g.attributes.position.count)/3);if(m.isInstancedMesh){r.inst+=n*m.count;return}const k=mk.get(m.material);if(k){r.model+=n;r.by[k]=(r.by[k]||0)+n}else if(m.material===actM)r.actor+=n;else r.other+=n});return r},walkers,time:()=>uTime.value,fx:()=>[...tileObjs.flatMap(o=>o.fx.map(f=>{const m=f.G.children[0];return[f.kind,m.position.x,m.position.z]})),...walkers.map(w=>['monk',w.m.position.x,w.m.position.z])],center,proj:(q,r)=>gfx?gfx.proj(q,r):[0,0],busy:()=>building||queue.length>0,n:()=>[TILES.size,tileObjs.length,BATCH.length],orb,snap(){orb.az=orb.taz;orb.el=orb.tel;orb.d=orb.td;camT.x=orb.tx;camT.z=orb.tz}};
+window.__atmos={noTrees(g){DBGH=g?2:1},furStat(){const r={near:0,surf:0,border:0,fin:0,shell:0};scene.traverse(m=>{if(!m.isMesh||!m.geometry.attributes.position)return;let v=true;for(let o=m;o;o=o.parent)if(!o.visible)v=false;if(!v)return;const n=tris(m.geometry);if(m.material===FURM)r.fin+=n;else if(m.material===SHM)r.shell+=n;else if(m.material===SFM)r.surf+=n;else if(m.material===BDM)r.border+=n;else if(m.material===actM)r.near+=n});return r},todShot:cv=>todShot(cv),tod:()=>({h:TOD.h,e:TOD.e}),h:height,bh:baseH,tiles:()=>[...TILES.values()],focus:(q,r)=>{if(gfx)gfx.focus(q,r)},veg:setVeg,ks:()=>KS,dbg:()=>tileObjs.map(o=>(o.lodR||[]).map(q=>{const k=[...BM].find(e=>e[1]===q.b)[0],bb=new THREE.Box3();q.b.getBoundingBoxAt(q.cur<0?q.ids.find(i=>i>=0):q.cur,bb);return[k,q.ids.join('/'),q.cur,q.n.join('/'),bb.min.toArray().map(v=>+v.toFixed(2)).join(','),bb.max.toArray().map(v=>+v.toFixed(2)).join(',')]})),lodStat:()=>{const r={n:[0,0,0],terrain:0,rim:0,bark:0,models:0,bloss:0,trees:0};for(const o of tileObjs){if(o.bl){r.bloss+=o.bl.count*2;r.trees+=o.trees.length}if(o.fxFar){r.fx=(r.fx||0)+o.fxTris;r.fxOn=(r.fxOn||0)+(o.fxFar.visible?1:0)}if(!o.lodR||!o.lodR.length)continue;r.n[o.L||0]++;for(const q of o.lodR){const k=[...BM].find(e=>e[1]===q.b)[0],i=q.cur<0?-1:q.ids.indexOf(q.cur);r[k==='terrain'||k==='rim'||k==='bark'?k:'models']+=i<0?0:q.n[i]}}return r},statI:()=>{const r=[];scene.traverse(m=>{if(!m.isInstancedMesh||!m.visible)return;const g=m.geometry,n=Math.round((g.index?g.index.count:g.attributes.position.count)/3);r.push([m.count,n,m.count*n])});return r.sort((a,b)=>b[2]-a[2])},stat:()=>{const r={model:0,actor:0,other:0,inst:0,by:{}},mk=new Map(Object.entries(MAT).map(([k,v])=>[v,k]));scene.traverse(m=>{if(!m.isMesh)return;const g=m.geometry,n=Math.round((g.index?g.index.count:g.attributes.position.count)/3);if(m.isInstancedMesh){r.inst+=n*m.count;return}const k=mk.get(m.material);if(k){r.model+=n;r.by[k]=(r.by[k]||0)+n}else if(m.material===actM)r.actor+=n;else r.other+=n});return r},walkers,time:()=>uTime.value,fx:()=>[...tileObjs.flatMap(o=>o.fx.map(f=>{const m=f.G.children[0];return[f.kind,m.position.x,m.position.z,m.rotation.y]})),...walkers.map(w=>['monk',w.m.position.x,w.m.position.z])],center,proj:(q,r)=>gfx?gfx.proj(q,r):[0,0],busy:()=>building||queue.length>0,n:()=>[TILES.size,tileObjs.length,BATCH.length],orb,snap(){orb.az=orb.taz;orb.el=orb.tel;orb.d=orb.td;camT.x=orb.tx;camT.z=orb.tz}};
 
 /* ---------- Nachbearbeitung ---------- */
 let sceneRT,composer,dof,rays,bloom,grade;const fsVert=`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
@@ -1230,10 +1380,10 @@ function gsync(){const G=GAME.G,B=G?GAME.board:null,k=G?G.seed+':'+B.size+':'+(G
 if(!GAME)kick();
 /* Figuren, Tiere und Stände bewegen sich nur in der Nähe. Für die Ferne gibt es je Plättchen eine starre Momentaufnahme
    in einem einzigen Netz, damit sie beim Heranzoomen nicht plötzlich auftauchen. */
-function fxSnap(o,tt){if(o.fxFar){o.g.remove(o.fxFar);o.fxFar.geometry.dispose();o.fxFar=null}const gs=[];
+function fxSnap(o,tt){if(o.fxFar){o.g.remove(o.fxFar);o.fxFar.geometry.dispose();o.fxFar=null}const gs=[];SNAPPING=true;
   for(const f of o.fx){for(const a of f.acts)try{a(tt)}catch(e){}f.G.updateMatrixWorld(true);const walk=n=>{if(n!==f.G&&!n.visible)return;if(n.isMesh&&!n.isInstancedMesh&&n.geometry.attributes.color&&n.geometry.attributes.normal){let g=n.geometry.index?n.geometry.toNonIndexed():n.geometry.clone();for(const k of Object.keys(g.attributes))if(k!=='position'&&k!=='normal'&&k!=='color')g.deleteAttribute(k);g.applyMatrix4(n.matrixWorld);gs.push(g)}for(const c of n.children)walk(c)};walk(f.G)}
-  if(gs.length){const m=new THREE.Mesh(gs.length>1?mergeGeometries(gs):gs[0],actM);m.receiveShadow=true;m.visible=false;o.g.add(m);o.fxFar=m;o.fxTris=tris(m.geometry);for(const g of gs)if(g!==m.geometry)g.dispose()}}
-const LODF=Q.has('lod')?+Q.get('lod'):-1,BLF=+Q.get('blf')||110;let lodK=1;
+  if(gs.length){const m=new THREE.Mesh(gs.length>1?mergeGeometries(gs):gs[0],actM);m.receiveShadow=true;m.visible=false;o.g.add(m);o.fxFar=m;o.fxTris=tris(m.geometry);for(const g of gs)if(g!==m.geometry)g.dispose()}SNAPPING=false}
+/* DBGH: nur für Testbilder (__atmos.noTrees): Bäume, Blütenblätter und auf Wunsch Gras ausblenden */let DBGH=0;const LODF=Q.has('lod')?+Q.get('lod'):-1,BLF=+Q.get('blf')||110;let lodK=1;
 function lod(){const tt=uTime.value;flockTick(tt);lifeTick(tt);try{grow()}catch(e){console.error('grow',e)}lodK=opt.fast||LOW?.8:1;if(opt.fast)uGD.value.set(19,55);else uGD.value.set(30,85);for(const o of tileObjs){const d=cp.set(o.t.x,1,o.t.z).distanceTo(camera.position);
     if(o.lodR&&o.lodR.length){/* kleine Hysterese, damit ein Plättchen an der Grenze nicht hin und her springt */const h=o.L===undefined?0:o.L,d1=75*lodK,d2=135*lodK,L=LODF>=0?LODF:d>(h>=2?d2-8:d2+8)?2:d>(h>=1?d1-5:d1+5)?1:0;
       if(L!==o.L||o.lodN!==o.lodR.length){o.L=L;o.lodN=o.lodR.length;for(const q of o.lodR){const id=q.ids[Math.min(L,q.ids.length-1)];if(id<0){if(q.cur!==-1){q.b.setVisibleAt(q.inst,false);q.cur=-1}}else if(id!==q.cur){if(q.cur===-1)q.b.setVisibleAt(q.inst,true);q.b.setGeometryIdAt(q.inst,id);q.cur=id}}}}{const v=d<85;if(o.fx.length)for(const f of o.fx){f.G.visible=v;if(v)for(const a of f.acts)a(tt)}
@@ -1241,7 +1391,9 @@ function lod(){const tt=uTime.value;flockTick(tt);lifeTick(tt);try{grow()}catch(
 
     if(o.grass){const gl=opt.fast,f=clamp((gl?210:VEG?520:900)/(d*d),.03,gl?.5:1);{const gb=o.grassMore?(VEG?o.gEst():o.gTot):(VEG?o.grassK:o.grassN);o.grass.count=Math.min(o.grassN,Math.max(1,Math.floor(gb*f)))}o.grass.material.userData.uS.value=Math.min(3.2,1/Math.sqrt(f));o.grass.visible=d<(gl?125:170);if(o.fl)o.fl.visible=d<70;if(o.rice){o.rice.visible=d<125;o.rice.material.userData.uS.value=clamp(d/40,1,1.5);const f=sstep(38,95,d);o.riceF.visible=f>.01;o.riceF.material.opacity=f}}
     if(o.bl){/* in der Ferne bleibt je Baum nur eine Handvoll großer Blütenflächen (rund 110) auf dem groben Astwerk */const nb=VEG?o.blK:o.blTot,fF=clamp(BLF*o.trees.length/nb,.008,.07),f=Math.max(fF,mix(clamp((opt.fast?1300:VEG?2600:3600)/(d*d),.07,opt.fast?.7:1),fF,sstep(110*lodK,200*lodK,d)));o.bl.count=Math.min(o.blN,Math.max(1,Math.floor(nb*f)));o.bl.material.userData.uS.value=Math.min(9,1/Math.sqrt(f))*(VEG?1.05:1)}
-    if(o.pet){const f=clamp((opt.fast?700:1600)/(d*d),0,opt.fast?.5:1);o.pet.visible=f>.05;o.pet.count=Math.min(o.petN,Math.max(1,Math.floor(o.petTot*f)));o.pet.material.userData.uS.value=Math.min(2,1/Math.sqrt(Math.max(f,.05)))}}}
+    if(o.pet){const f=clamp((opt.fast?700:1600)/(d*d),0,opt.fast?.5:1);o.pet.visible=f>.05;o.pet.count=Math.min(o.petN,Math.max(1,Math.floor(o.petTot*f)));o.pet.material.userData.uS.value=Math.min(2,1/Math.sqrt(Math.max(f,.05)))}
+    if(DBGH){if(o.bl)o.bl.visible=false;if(o.pet)o.pet.visible=false;if(DBGH>1&&o.grass){o.grass.visible=false;if(o.fl)o.fl.visible=false}}}
+  if(DBGH)for(const[k,b]of BM)if(k==='bark')b.visible=false}
 function frame(){if(GAME){gsync();opt.fog=GAME.settings.aFog!==false;snowT=GAME.settings.snow?1:0;{const pf=GAME.settings.aPerf;opt.fast=pf==='s'||(!pf&&!LOW&&!!GAME.settings.aPerfAuto);opt.dof=opt.fast?GAME.settings.aDofS===true:GAME.settings.aDof!==false;if(wantLow()!==LOW&&!reloading){reloading=true;location.reload()}}}
   if(opt.fast!==fastWas){fastWas=opt.fast;needRes=true}
   /* Weihnachts-Modus: Schnee langsam aufziehen lassen; neue Teile der Szene bekommen den Puder nach */
@@ -1290,4 +1442,11 @@ window.__cover={scene,camera,renderer,frame,stat};
 if(window.__atmos)window.__atmos.wake=wake;
 /* Eingaben im Rahmen erreichen das Spiel nicht von selbst: an den Ruhemodus weitergeben */
 if(GAME)for(const e of['pointerdown','pointermove','wheel','keydown','touchstart'])addEventListener(e,()=>{try{parent.HBidle&&parent.HBidle.wake()}catch(_){}},{capture:true,passive:true});
-
+/* Testseite fuchs.html (?studio): nur ein Plättchen mit dem Fuchs, Bäume ausgeblendet, Kamera nah am Tier, Fell-Modus umschaltbar */
+if(STUDIO){const top=document.getElementById('uiTop'),box=document.createElement('div');
+  box.innerHTML='<b>Fuchs · Fell-Test</b><br><label>Fell <select id="oFur"><option value="0">glatt</option><option value="1">Fins an allen Kanten</option><option value="2">vereinfachte Fins + Felltextur</option><option value="3">… + 3 Shells</option><option value="4">… + 6 Shells</option></select></label><label><input type="checkbox" id="oGr"> Gras</label><small id="oFS"></small>';
+  if(top){top.innerHTML='';top.appendChild(box)}const sel=document.getElementById('oFur'),gr=document.getElementById('oGr');sel.value=String(FURMODE);
+  sel.onchange=()=>{const u=new URL(location.href);u.searchParams.set('fur',sel.value);location.replace(u)};gr.checked=Q.has('gras');DBGH=gr.checked?1:2;gr.onchange=()=>{DBGH=gr.checked?1:2};
+  const fs=document.getElementById('oFS');let placed=false;
+  setInterval(()=>{const A=window.__atmos;if(!A||A.busy())return;if(!placed){const f=A.fx().find(f=>f[0]==='fox');if(!f)return;placed=true;const o=A.orb;o.tx=f[1];o.tz=f[2];o.td=2.2;o.tel=.2;o.taz=f[3]+.7;A.snap()}
+    const r=A.furStat(),k=v=>(v/1000).toFixed(1).replace('.',',')+' Tsd.';fs.textContent='Dreiecke Fuchs: Grundform '+k(r.near)+(r.surf?' · Felltextur-Fläche '+k(r.surf):'')+(r.border?' · Grenzfransen '+k(r.border):'')+(r.fin?' · Fins '+k(r.fin):'')+(r.shell?' · Shells '+k(r.shell):'')+' (nah unter 16 Einheiten)'},600)}
