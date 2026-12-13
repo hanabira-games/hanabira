@@ -1004,11 +1004,13 @@ function connect(c){
   fullA.onMessage(()=>{if(!net||net.code!==c||(G&&mode==='online'&&(G.players||{})[uid]))return;
     if(G)leave(true);else{try{net.room.leave()}catch(e){}net=null;peers.clear()}
     lmsg('Dieses Spiel ist voll: Es spielen schon '+MAXP+' Personen mit. Sobald jemand geht, ist wieder Platz.')});rp.clear();pvLast='';
-  pvA.onMessage((d,{peerId})=>{const u=peers.get(peerId);if(!u||!d||typeof d!=='object')return;{const o=rp.get(u);if(!o||o.on!==!!d.on||o.q!==(+d.q||0)||o.r!==(+d.r||0)||o.rot!==(((+d.rot||0)%6)+6)%6)HBidle.wake()}rp.set(u,{on:!!d.on,q:+d.q||0,r:+d.r||0,rot:(((+d.rot||0)%6)+6)%6,n:+d.n,seed:+d.seed,t:Date.now()})});
+  pvA.onMessage((d,{peerId})=>{const u=peers.get(peerId);if(!u||!d||typeof d!=='object')return;if(pIn.get(peerId)===false){pIn.set(peerId,true);hostFixTurn();if(G)drawPlayers()}// Vorschau schickt nur, wer im Spiel ist
+  {const o=rp.get(u);if(!o||o.on!==!!d.on||o.q!==(+d.q||0)||o.r!==(+d.r||0)||o.rot!==(((+d.rot||0)%6)+6)%6)HBidle.wake()}rp.set(u,{on:!!d.on,q:+d.q||0,r:+d.r||0,rot:(((+d.rot||0)%6)+6)%6,n:+d.n,seed:+d.seed,t:Date.now()})});
   room.onPeerJoin(({peerId})=>{hello.send(helloMsg(),{target:peerId}).catch(()=>{});if(G&&mode==='online'&&G.host===uid)state.send(G,{target:peerId}).catch(()=>{})});
   room.onPeerLeave(({peerId})=>{const u=peers.get(peerId);peers.delete(peerId);pIn.delete(peerId);peerSt.delete(peerId);pNm.delete(peerId);pOld.delete(peerId);rp.delete(u);if(G&&u&&u===G.host&&!onlineSet().has(u))checkHost();hostFixTurn();if(G)drawPlayers()});
   hello.onMessage((d,{peerId})=>{if(!d||typeof d.u!=='string')return;const u=d.u.slice(0,40),nm=String(d.nm||'Gast').slice(0,16);peers.set(peerId,u);
-    const wasIn=pIn.get(peerId);pIn.set(peerId,d.g!==0);pNm.set(peerId,nm);if(d.g===undefined)pOld.add(peerId);else pOld.delete(peerId);peerSt.set(peerId,Number.isFinite(+d.s)?+d.s:-1);// ältere Versionen schicken kein g: gelten als im Spiel
+    const wasIn=pIn.get(peerId);pIn.set(peerId,d.g!==0||wasIn===true);// einmal im Spiel bleibt im Spiel (ein verspätetes Warte-Hallo über Firebase ändert das nicht)
+    if(wasIn===false&&d.g!==0){hostFixTurn();if(G)drawPlayers()}pNm.set(peerId,nm);if(d.g===undefined)pOld.add(peerId);else pOld.delete(peerId);peerSt.set(peerId,Number.isFinite(+d.s)?+d.s:-1);// ältere Versionen schicken kein g: gelten als im Spiel
     if(d.r)hello.send(helloMsg(),{target:peerId}).catch(()=>{});
     if(d.g===0&&!(G&&mode==='online'))return;// zwei Wartende: keiner hat einen Stand zu verschicken (das regelt joinGame)
     const resend=d.g===0&&wasIn===false;// derselbe Wartende fragt erneut: der Stand ist wohl nicht angekommen, diesmal auch über Firebase
@@ -1040,6 +1042,12 @@ function createGame(){
   toast('Gib den Code '+c+' an deine Mitspieler weiter.');
 }
 function localCopy(c){try{return clean(JSON.parse(localStorage.getItem('hb_g_'+c)||'null'))}catch(e){return null}}
+/* Eigener Platz im gespeicherten Stand: der Stand kann von einer früheren Sitzung stammen (andere Kennung). Dann übernimmt man den Platz
+   mit dem eigenen Namen (Farbe bleibt), sonst bekommt man einen neuen. Ohne das wäre man Spielleitung, aber kein Mitspieler. */
+function seatMe(S){const ps={...(S.players||{})};if(ps[uid])return S;const nm=myName();let col=-1,old='';
+  for(const[k,v]of Object.entries(ps))if(v.name===nm){old=k;col=v.c;break}
+  if(old)delete ps[old];if(col<0){const used=new Set(Object.values(ps).map(v=>v.c));col=0;while(used.has(col)&&col<PCOL.length)col++;col%=PCOL.length}
+  ps[uid]={name:nm,c:col};return{...S,players:ps,turn:S.turn===old?uid:S.turn}}
 let joinT=null;
 function joinGame(){
   saveName();const c=$('code').value.trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(c))return lmsg('Der Code hat fünf Zeichen.');
@@ -1068,14 +1076,14 @@ function joinGame(){
     const S=localCopy(c);
     if(S){// nur Wartende da (oder niemand): wer den neuesten Stand hat, fängt an
       const mine=S.rev,better=wait.some(p=>{const r=peerSt.get(p)??-1;return r>mine||(r===mine&&String(peers.get(p))<uid)});
-      if(!better){clearInterval(joinT);S.host=uid;lmsg('');enter('online',S,c);hostFixTurn();try{location.hash=c}catch(e){}
+      if(!better){clearInterval(joinT);const T=seatMe({...S,host:uid});lmsg('');enter('online',T,c);hostFixTurn();try{location.hash=c}catch(e){}
         toast(wait.length?'Ihr spielt euren gespeicherten Stand weiter. Du bist jetzt die Spielleitung.':'Niemand online. Ihr spielt euren gespeicherten Stand weiter, andere können jederzeit dazukommen.');return}
       return say('Ein Mitspieler mit neuerem Spielstand ist gefunden. Gleich geht es weiter …')}
     if(wait.length&&wait.some(p=>(peerSt.get(p)??-1)>=0))return say('Ein Mitspieler mit gespeichertem Spielstand ist gefunden. Gleich geht es weiter …');
     if(now-t0>180000){clearInterval(joinT);return say('Gerade ist niemand mit diesem Code im Spiel. Wer das Spiel erstellt hat, muss die Seite offen haben.')}
     say('Gerade ist niemand mit diesem Code online. Wer das Spiel erstellt hat, muss die Seite offen haben. Es wird weiter gesucht …')};
   joinT=setInterval(tick,3000);
-  $('bTake').onclick=()=>{const S=localCopy(c);if(!S||mode==='online'||!net||net.code!==c)return;clearInterval(joinT);S.host=uid;S.rev=Math.max(S.rev,...[...peerSt.values()])+1;
+  $('bTake').onclick=()=>{const S0=localCopy(c);if(!S0||mode==='online'||!net||net.code!==c)return;clearInterval(joinT);const S=seatMe({...S0,host:uid});S.rev=Math.max(S.rev,...[...peerSt.values()])+1;
     lmsg('');enter('online',S,c);hostFixTurn();broadcast();try{location.hash=c}catch(e){}toast('Du bist jetzt die Spielleitung. Die anderen kommen gleich dazu.')};
 }
 function keepOld(k){try{const raw=localStorage.getItem(k);if(raw&&raw.length>20){localStorage.setItem('hb_alt_'+k+'_'+today(),raw);return true}}catch(e){}return false}
