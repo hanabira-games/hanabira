@@ -62,10 +62,13 @@ window.HBroom=(code,mode)=>{
     makeAction(name){if(!acts.has(name))acts.set(name,[]);trAction(name);
       return{onMessage:cb=>{acts.get(name).push(cb)},
         send(d,opt){if(closed)return Promise.resolve();const env={m:me+'.'+(++ctr),s:me,d},target=opt&&opt.target;
+          // opt.fb: zusätzlich über Firebase schicken, auch wenn P2P scheinbar steht (P2P-Kanäle können still hängen; doppelte Nachrichten verwirft der Empfänger)
+          const both=!!(opt&&opt.fb);
           if(target){const p=peers.get(target),ta=trActs.get(name);
-            if(p&&p.p2p&&ta)return ta.send(env,{target:p.p2p}).catch(()=>fbSend(name,{...env,to:target}));
+            if(p&&p.p2p&&ta){const r=ta.send(env,{target:p.p2p}).catch(()=>both?null:fbSend(name,{...env,to:target}));return both?fbSend(name,{...env,to:target}):r}
             return fbSend(name,{...env,to:target})}
           const ta=trActs.get(name);if(ta)ta.send(env).catch(()=>{});
+          if(both)return fbSend(name,env);
           // über Firebase nur, wenn jemand da ist, den P2P nicht erreicht
           let need=false;for(const p of peers.values())if(p.live&&!p.p2p){need=true;break}
           return need?fbSend(name,env):Promise.resolve()}}},
