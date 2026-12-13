@@ -10,7 +10,7 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {Water} from 'three/addons/objects/Water.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
-const Q=new URLSearchParams(location.search), SHOT=Q.has('shot'), V3=THREE.Vector3;
+const Q=new URLSearchParams(location.search), SHOT=Q.has('shot'), V3=THREE.Vector3, CTY=+Q.get('ty')||0;/* ty: Testansicht, Kameraziel anheben (z. B. Drache) */
 let GAME=null;try{if(Q.has('game')&&parent!==window&&parent.HBAtmos)GAME=parent.HBAtmos.HB}catch(e){}
 /* Stufe: m = Mobil (sparsamer Aufbau), s = Geschwindigkeit, q = Qualität; ohne Wahl Mobil auf Touch-Geräten, sonst Qualität */
 const perfSel=()=>GAME?GAME.settings.aPerf||'':Q.get('perf')||'',wantLow=()=>{const v=perfSel();return v==='m'||(!v&&matchMedia('(pointer:coarse)').matches)};
@@ -537,8 +537,35 @@ function details(t,r){const ok=(lx,lz,dr=2.6,dp=1.6)=>hexDl(lx,lz)>1.2&&(!t.riv.
     cyl('thatch',.17,.14,.24,.25,dy+.12,.14,10);cyl('thatch',.14,.12,.2,.55,dy+.1,-.16,10);for(let k=0;k<4;k++)sph('#b9c4cc',.05,.25+(k%2)*.08-.04,dy+.25,.1+(k>1?.09:0),1.8,.6,.8);cyl('woodD',.022,.022,1.2,-1.72,dy+.6,0,6);box('lamp',.16,.18,.16,-1.72,dy+1.25,0);box('woodD',.22,.03,.22,-1.72,dy+1.36,0);
     cyl('woodL',.016,.012,2.6,1.75,dy+.95,-.2,5,0,-1.15);cyl('#d8d8d0',.004,.004,.75,2.92,dy+1.1,-.2,4);MX=B.clone().multiply(new THREE.Matrix4().makeTranslation(1.05,dy,-.05));person({mat:'cloth',hat:1,s:.9});MX=B.clone().multiply(new THREE.Matrix4().makeTranslation(-.75,dy+.02,.05));person({mat:'kimono',sit:1,s:.85})}
   if(t.tun){const p=t.riv[0],i=5;MX=new THREE.Matrix4().makeRotationY(Math.atan2(-(p[i+1][1]-p[i-1][1]),p[i+1][0]-p[i-1][0])).setPosition(t.x+p[i][0],WL+.17,t.z+p[i][1]);boat();lantern(.9,.75,0,.8);MX.multiply(new THREE.Matrix4().makeTranslation(-.3,-.1,0));person({sit:1})}
-  if(t.feat==='drache'){MX=new THREE.Matrix4().makeRotationY(.6).setPosition(t.x,baseH(t.x,t.z)+9.5,t.z);const N=26,P=u=>[(u-.5)*10,Math.sin(u*9)*.9,Math.sin(u*5.5)*1.8];for(let i=0;i<N;i++){const u=i/(N-1),[px,py,pz]=P(u),rr=.2+.26*Math.sin(Math.min(1,u*1.6+.15)*Math.PI*.55);sph(['red','orange','amber'][i%3],rr,px,py,pz,1.25,1,1);sph('gold',rr*.8,px,py-rr*.45,pz,1.2,.8,.85);if(i%2)box('orange',.06,rr*1.1,.02,px,py+rr*1.1,pz)}
-    const[hx,hy,hz]=P(1);sph('red',.5,hx+.5,hy+.05,hz,1.4,.95,.95);for(let j=0;j<5;j++)box('orange',.3,.34-.04*j,.04,hx+.25-j*.12,hy+.5-.03*j,hz,0,0,.5);sph('gold',.22,hx+1.05,hy-.08,hz,1.3,.8,1.1);for(const sz of[-1,1]){sph('kimono',.09,hx+.75,hy+.3,hz+sz*.3);sph('hair',.045,hx+.82,hy+.31,hz+sz*.33);cyl('gold',.02,.05,.7,hx+.2,hy+.6,hz+sz*.25,6,sz*.3,.6);cyl('gold',.012,.012,1.3,hx+1.2,hy-.2,hz+sz*.5,5,sz*1.1,.5)}}
+  if(t.feat==='drache'){/* Glücksdrache als Pappmaché-Tanzdrache: kantige Trommelsegmente, großer Kopf mit offenem Maul, Hörnern, Mähne und Bart */
+    const M0=new THREE.Matrix4().makeRotationY(.6).setPosition(t.x,baseH(t.x,t.z)+9.5,t.z),Y1=new V3(0,1,0),N=17,P=u=>new V3((u-.5)*9.4,Math.sin(u*9)*.9,Math.sin(u*5.5)*1.8);MX=M0;
+    const flat=g=>{g=g.index?g.toNonIndexed():g;g.computeVertexNormals();return g};
+    const lim=(k,g,b,d,len,f=1)=>{d=d.clone().normalize();g.translate(0,len/2,0);g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Y1,d));g.translate(b.x,b.y,b.z);add(k,f?flat(g):g)};// Teil von b aus in Richtung d
+    const fin=(k,r0,len,b,d,th=.3,tw=0)=>{const g=new THREE.ConeGeometry(r0,len,3);g.scale(1,1,th);if(tw)g.rotateY(tw);lim(k,g,b,d,len)};
+    const C=['red','orange','amber'],rad=u=>.22+.3*Math.sin(Math.min(1,u*1.5+.08)*Math.PI*.5);
+    for(let i=0;i<N;i++){const u0=i/N,u1=(i+1)/N,a=P(u0),b=P(u1),d=b.clone().sub(a),len=d.length(),rr=rad((u0+u1)/2)*(.94+r()*.12);
+      const g=new THREE.CylinderGeometry(rr*(1.02+r()*.06),rr*.9,len*1.06,8,1);g.rotateY(r()*3);g.rotateZ((r()-.5)*.12);lim(C[i%3],g,a,d,len);// Trommelsegment, leicht schief wie Pappmaché
+      {const g2=new THREE.CylinderGeometry(rr*.78,rr*.72,len*1.08,6,1);g2.translate(0,0,0);const o=new V3(0,-rr*.32,0);lim('gold',g2,a.clone().add(o),d,len)}// heller Bauch
+      const m=a.clone().add(b).multiplyScalar(.5),up=new V3(0,1,0),bk=d.clone().normalize().multiplyScalar(-.55);if(i>0)fin(i%2?'amber':'red',rr*.55,rr*1.25,m.clone().add(new V3(0,rr*.82,0)),up.clone().add(bk))}// Rückenzacke
+    {const a=P(0),d=P(0).sub(P(.05)).normalize();for(const[s,k]of[[-1,'amber'],[0,'red'],[1,'orange']])fin(k,.22,.95,a,d.clone().add(new V3(0,.45*s+.2,.5*s)),.25)}// Schwanzflamme
+    const e=P(1),te=P(1).sub(P(.96));MX=M0.clone().multiply(new THREE.Matrix4().makeTranslation(e.x-.05,e.y+.1,e.z)).multiply(new THREE.Matrix4().makeRotationY(Math.atan2(-te.z,te.x))).multiply(new THREE.Matrix4().makeRotationZ(.22)).multiply(new THREE.Matrix4().makeScale(1.7,1.7,1.7));
+    t.dHead=new V3(.6,0,0).applyMatrix4(MX).toArray();
+    {const g=new THREE.IcosahedronGeometry(.62,1);g.scale(1.2,.95,1);g.translate(.15,.2,0);add('amber',flat(g))}// Schädel
+    {const g=new THREE.CylinderGeometry(.34,.5,1.25,6,1);g.scale(1,1,1.2);lim('amber',g,new V3(.3,.3,0),new V3(1,.12,0),1.25)}// Oberkiefer
+    {const g=new THREE.IcosahedronGeometry(.27,0);g.scale(.8,.75,1.35);g.translate(1.62,.5,0);add('red',flat(g));for(const s of[-1,1])sph('hair',.05,1.83,.55,s*.13)}// Nase
+    box('red',1.15,.1,.74,.95,.03,0,0,0,.12);// roter Gaumenrand
+    {const g=new THREE.CylinderGeometry(.18,.34,1.15,7,1);g.scale(1,1,1.15);lim('red',g,new V3(.3,-.2,0),new V3(1,-.5,0),1.15)}// Unterkiefer
+    {const g=new THREE.IcosahedronGeometry(.36,0);g.scale(1.5,.75,1);g.translate(.6,-.17,0);add('obi',flat(g))}sph('gold',.17,1.0,-.18,0);// Rachen mit Perle
+    for(const s of[-1,1]){for(let j=0;j<5;j++){const x=.6+j*.22,big=j===4;fin('kimono',big?.08:.06,big?.32:.2,new V3(x,.03+.12*(x-.5),s*.38),new V3(0,-1,0),1)}// obere Zähne
+      for(let j=0;j<4;j++){const x=.55+j*.2;fin('kimono',.055,j===3?.28:.18,new V3(x,-.38-.5*(x-.45),s*.27),new V3(.2,1,0),1)}// untere Zähne
+      sph('kimono',.22,.55,.62,s*.38,.85,1,.9);sph('hair',.11,.72,.66,s*.43);sph('kimono',.035,.79,.71,s*.45);// große Augen
+      box('red',.55,.12,.18,.5,.86,s*.36,s*.25,0,-.25);// Augenbraue
+      lim('gold',new THREE.CylinderGeometry(.035,.1,1.15,5),new V3(-.05,.65,s*.25),new V3(-.7,1,s*.45),1.15);lim('gold',new THREE.CylinderGeometry(.025,.06,.45,5),new V3(-.33,1.05,s*.42),new V3(.4,1,s*.25),.45);// Geweih
+      lim('gold',new THREE.CylinderGeometry(.012,.02,1.1,4),new V3(1.55,.35,s*.3),new V3(.6,-.25,s*1),1.1,0);lim('gold',new THREE.CylinderGeometry(.008,.012,.8,4),new V3(2.1,.22,s*1.2),new V3(.2,-1,s*.3),.8,0);// Barteln
+      for(let j=0;j<3;j++)fin(['red','orange','kimono'][j],.26,.95-j*.15,new V3(-.05,.15+j*.12,s*.5),new V3(-.55,.6-j*.55,s*1),.22);// Wangenfächer
+      for(let j=0;j<4;j++){const a=(j+.5)/4*1.6;fin(C[(j+(s>0?1:0))%3],.24,.9,new V3(-.45,.25+Math.cos(a)*.35,s*Math.sin(a)*.4),new V3(-.9,Math.cos(a)*1.1,s*Math.sin(a)*1.1),.25)}}// Mähne
+    fin('orange',.24,.9,new V3(-.45,.62,0),new V3(-.9,1.1,0),.25);
+    for(let j=0;j<7;j++){const z=(j-3)*.1,x=.5+Math.abs(z)*.6+(j%2)*.1;fin(j%2?'amber':'kimono',.07,.75+(j%3)*.15,new V3(x,-.62-.3*(x-.4),z),new V3(-.25,-1,z*.5),.6)}}// Bart
   if(t.feat==='bauernhof'&&t.hero){const h=t.hero;at(t.x+h.lx+3.6,t.z+h.lz+2.2,.9);hasa();at(t.x+h.lx-3.4,t.z+h.lz+2.6,-.5);hasa()}
   if(t.bonsai)for(let k=0;k<60;k++){const lx=(r()-.5)*2*A,lz=(r()-.5)*2*R;if(!ok(lx,lz)||hexDl(lx,lz)<2||weights(t,lx,lz,t.x+lx,t.z+lz)[3]<.8)continue;at(t.x+lx,t.z+lz,r()*6);bonsai();break}
   if(t.hero&&t.hero.k!==5){const h=t.hero,x=t.x+h.lx,z=t.z+h.lz,ry=(r()-.5)*.8;h.ry=ry;at(x,z,ry);
@@ -952,7 +979,7 @@ let petals;{const n=LOW?300:700,g=new THREE.PlaneGeometry(.075,.075),a=new Float
 /* ---------- Kamera wie im 3D-Modus: ziehen verschiebt; rechte Taste/Umschalt dreht und neigt; zwei Finger zoomen, drehen und neigen ---------- */
 const camera=new THREE.PerspectiveCamera(30,1,.5,900);camera.layers.enable(1);
 const camT=new V3(0,1.5,0),orb={az:.95,el:.42,d:62,taz:.95,tel:.42,td:62,tx:0,tz:0,last:-1e9};
-if(Q.get('cam')){const c=Q.get('cam').split(',').map(Number);orb.az=orb.taz=c[0];orb.el=orb.tel=c[1];orb.d=orb.td=c[2];orb.tx=c[3]||0;orb.tz=c[4]||0;camT.x=orb.tx;camT.z=orb.tz}
+if(Q.get('cam')){const c=Q.get('cam').split(',').map(Number);orb.az=orb.taz=c[0];orb.el=orb.tel=c[1];orb.d=orb.td=c[2];orb.tx=c[3]||0;orb.tz=c[4]||0;camT.x=orb.tx;camT.z=orb.tz;if(CTY)camT.y=CTY+2}
 let reloading=false,BR=30,resK=1,dofMax=6,fastWas=Q.has('fast')||Q.get('perf')==='s';const COARSE=matchMedia('(pointer:coarse)').matches;
 {const cv=renderer.domElement,pts=new Map();let pinch=0,pc=null;cv.style.touchAction='none';cv.style.cursor='grab';cv.addEventListener('contextmenu',e=>e.preventDefault());
   const zoom=f=>{orb.td=clamp(orb.td*f,4.5,GAME?260:190);orb.last=performance.now()};
@@ -1219,7 +1246,7 @@ function frame(){if(GAME){gsync();opt.fog=GAME.settings.aFog!==false;snowT=GAME.
 const t=SHOT?T0:Q.has('step')?T0+frames*.07:T0+clock.getElapsedTime();uTime.value=t;if(water)water.material.uniforms.time.value=t*.35;
   /* Nachgleiten nach Zeit statt pro Bild: bei niedriger Bildrate (schwache Grafik, Drosselung) hinkt die Kamera sonst lange hinterher; 9/s entspricht dem bisherigen Gefühl bei 30 und 60 Bildern/s */
   const camNow=performance.now(),camDt=Math.min(.25,Math.max(0,(camNow-(frame.camT||camNow))/1000));frame.camT=camNow;const lk=SHOT||Q.has('step')?.14:1-Math.exp(-9*(camDt||1/60));orb.az+=(orb.taz-orb.az)*lk;orb.el+=(orb.tel-orb.el)*lk;orb.d+=(orb.td-orb.d)*lk;camT.x+=(orb.tx-camT.x)*lk;camT.z+=(orb.tz-camT.z)*lk;
-  const idle=SHOT?0:sstep(2500,7000,performance.now()-orb.last),a=orb.az+Math.sin(t*.07)*.05*idle,el=orb.el,ce=Math.cos(el);{const th=tileAt(camT.x,camT.z)?Math.max(height(camT.x,camT.z),WL):0;camT.y+=(th+1.2-camT.y)*.08}
+  const idle=SHOT?0:sstep(2500,7000,performance.now()-orb.last),a=orb.az+Math.sin(t*.07)*.05*idle,el=orb.el,ce=Math.cos(el);{const th=tileAt(camT.x,camT.z)?Math.max(height(camT.x,camT.z),WL):0;camT.y+=(th+1.2+CTY-camT.y)*.08}
   camera.position.set(camT.x+Math.sin(a)*ce*orb.d,camT.y+Math.sin(el)*orb.d,camT.z+Math.cos(a)*ce*orb.d);{const cx=camera.position.x,cz=camera.position.z;if(tileAt(cx,cz))camera.position.y=Math.max(camera.position.y,Math.max(height(cx,cz),WL)+1.1)}camera.lookAt(camT);
   sky.position.copy(camera.position);petals.material.uniforms.ctr.value.copy(camT);
   /* Schatten nur neu rechnen, wenn sich der Ausschnitt merklich ändert oder gerade gebaut wird */

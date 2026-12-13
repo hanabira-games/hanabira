@@ -143,12 +143,22 @@ function lantern3(T){let c=L3.get(T);if(!c){const pts=[[.29,0],[.35,.18],[.42,.4
     for(const m of[c.paper,c.rim,c.fl,c.glow])m.userData.noSnow=1;L3.set(T,c)}
   const G=new T.Group(),body=new T.Mesh(c.geo,c.paper),rim=new T.Mesh(c.rg,c.rim),fl=new T.Mesh(c.fg,c.fl),gl=new T.Sprite(c.glow);
   fl.position.y=.1;fl.scale.y=1.6;gl.position.y=.45;gl.scale.set(2.4,2.4,1);G.add(gl,body,rim,fl);G.userData.lantern=1;return G}
-function dragon(g,x,y,k){g.save();g.translate(x,y);g.fillStyle='rgba(60,50,40,.18)';g.beginPath();g.ellipse(2*k,16*k,12*k,3*k,0,0,7);g.fill();
-  g.strokeStyle='#d9a23a';g.lineCap='round';g.lineWidth=5*k;g.beginPath();g.moveTo(-14*k,4*k);g.bezierCurveTo(-8*k,-8*k,-2*k,10*k,4*k,-1*k);g.bezierCurveTo(8*k,-8*k,12*k,-6*k,13*k,-9*k);g.stroke();
-  g.strokeStyle='#c8423a';g.lineWidth=1.4*k;g.setLineDash([1.5*k,2.5*k]);g.beginPath();g.moveTo(-14*k,4*k);g.bezierCurveTo(-8*k,-8*k,-2*k,10*k,4*k,-1*k);g.stroke();g.setLineDash([]);
-  g.fillStyle='#c8423a';g.beginPath();g.ellipse(14*k,-10*k,4.4*k,3.2*k,-.4,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(15*k,-11*k,1*k,0,7);g.fill();
-  g.strokeStyle='#f6d27a';g.lineWidth=1*k;g.beginPath();g.moveTo(17*k,-8*k);g.quadraticCurveTo(21*k,-6*k,22*k,-2*k);g.moveTo(12*k,-13*k);g.lineTo(10*k,-17*k);g.stroke();
-  g.fillStyle='#e2789a';g.beginPath();g.moveTo(-14*k,4*k);g.lineTo(-19*k,1*k);g.lineTo(-17*k,7*k);g.closePath();g.fill();g.restore()}
+function dragon(g,x,y,k){g.save();g.translate(x,y);g.fillStyle='rgba(60,50,40,.18)';g.beginPath();g.ellipse(3*k,16*k,14*k,3*k,0,0,7);g.fill();
+  const body=()=>{g.beginPath();g.moveTo(-14*k,4*k);g.bezierCurveTo(-8*k,-8*k,-2*k,10*k,4*k,-1*k);g.bezierCurveTo(8*k,-8*k,10*k,-6*k,12*k,-8*k)},P=(c,pts)=>{g.fillStyle=c;g.beginPath();pts.forEach(([a,b],i)=>i?g.lineTo(a*k,b*k):g.moveTo(a*k,b*k));g.closePath();g.fill()};
+  P('#f0a02c',[[-14,4],[-20,-1],[-17,3],[-21,4],[-17,6],[-19,9]]);P('#c8423a',[[-14,4],[-19,2],[-16,6]]);// Schwanzflamme
+  g.lineCap='butt';g.strokeStyle='#d9a23a';g.lineWidth=5.4*k;body();g.stroke();g.strokeStyle='#c8423a';g.lineWidth=5.6*k;g.setLineDash([2.6*k,2.2*k]);body();g.stroke();g.setLineDash([]);// Pappmaché-Ringe
+  for(const[a,b]of[[-11,-2],[-7,-1],[1,3],[6,-5],[9,-7]])P('#e86a1c',[[a-1.2,b],[a+.4,b-3.2],[a+1.4,b+.2]]);// Rückenzacken
+  for(const[a,b,c]of[[11,-21,'#e86a1c'],[7.5,-17,'#c8423a'],[6.5,-12,'#e86a1c'],[8,-7.5,'#f0a02c']])P(c,[[14,-12],[a,b],[a+3,b-1.2]]);// Mähne
+  g.strokeStyle='#e2b040';g.lineCap='round';g.lineWidth=1.3*k;g.beginPath();g.moveTo(13*k,-15*k);g.lineTo(9.5*k,-21*k);g.moveTo(11*k,-18.5*k);g.lineTo(13*k,-21*k);g.moveTo(15*k,-15*k);g.lineTo(13.5*k,-21.5*k);g.stroke();// Geweih
+  P('#9c2f3a',[[16,-11],[23,-11],[21.5,-6.5],[16,-8.5]]);// offenes Maul
+  P('#c8423a',[[13,-9],[16,-11],[22.5,-7.5],[21.5,-5.5],[15,-6]]);// Unterkiefer
+  g.fillStyle='#f0a02c';g.beginPath();g.ellipse(14.5*k,-12.5*k,4.6*k,4*k,-.2,0,7);g.fill();// Schädel
+  P('#f0a02c',[[15,-16],[22,-14.5],[24,-12.5],[23,-10.5],[16,-10]]);P('#c8423a',[[16,-10.4],[23.4,-11],[23,-10.2],[16,-9.4]]);// Oberkiefer mit roter Lippe
+  P('#fff',[[18,-10],[18.6,-8.6],[19.2,-10]]);P('#fff',[[20.4,-10.3],[21,-8.9],[21.6,-10.4]]);P('#fff',[[18.5,-6.6],[19.1,-8],[19.7,-6.8]]);// Zähne
+  g.fillStyle='#c8423a';g.beginPath();g.arc(23.5*k,-13.2*k,1.3*k,0,7);g.fill();g.fillStyle='#fffaf0';g.beginPath();g.arc(16.2*k,-14.6*k,2*k,0,7);g.fill();g.fillStyle='#2a2024';g.beginPath();g.arc(16.9*k,-14.5*k,1*k,0,7);g.fill();// Nase, großes Auge
+  g.strokeStyle='#c8423a';g.lineWidth=1*k;g.beginPath();g.moveTo(14*k,-17*k);g.lineTo(18.6*k,-16.6*k);g.stroke();// Braue
+  g.strokeStyle='#f6d27a';g.lineWidth=.9*k;g.beginPath();g.moveTo(23*k,-12*k);g.quadraticCurveTo(27*k,-12*k,28*k,-8*k);g.stroke();P('#f6d27a',[[14.5,-6.5],[13.2,-2.5],[15.6,-4.4],[16.4,-1.2],[17.6,-4.6],[19.4,-2.4],[20,-5.6]]);// Barteln, Bart
+  g.restore()}
 // flat: nur den Boden malen (ohne Rand und Schatten, damit Plättchen nahtlos aneinanderliegen)
 // und die Objekte als Liste {t,x,y,...} zurückgeben, die die 3D-Ansicht als Körper baut
 function sign(g,x,y,k,col){g.fillStyle='rgba(60,50,40,.25)';g.beginPath();g.ellipse(x+1*k,y+.6*k,3*k,1.2*k,0,0,7);g.fill();g.fillStyle='#6b4a3f';g.fillRect(x-.7*k,y-9*k,1.4*k,9*k);

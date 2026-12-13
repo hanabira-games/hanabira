@@ -119,12 +119,21 @@ if(uSnow>0.){vec3 snN0=inverseTransformDirection(normal,viewMatrix);vec3 snG=nor
       parts.push([G3.box,fc,mat(x+.05*S,y+.17*S,z,.095*S,.18*S,.01*S)]);parts.push([G3.ball,cl.white,mat(x+.05*S,y+.29*S,z+.006*S,.018*S,.018*S,.006*S)])}
     else if(o.t==='heart'){parts.push([G3.disc,cl.gravel,mat(0,y-.004,0,.3,.008,.3)]);parts.push([G3.cyl,cl.stone,mat(0,y,0,.09,.1,.09)]);
       const hy=y+.3;parts.push([G3.box,cl.red,mat(0,hy-.105,0,.15,.15,.07,0,0,Math.PI/4)]);for(const sx of[-.075,.075])parts.push([G3.ball,cl.red,mat(sx,hy+.055,0,.088,.088,.045)])}
-    else if(o.t==='drache'){const gold=C('#d9a23a'),n=11;
-      for(let i=0;i<n;i++){const u=i/(n-1),px=-.42+u*.78,pz=Math.sin(u*Math.PI*2.2)*.16,py=y+.07+Math.abs(Math.sin(u*Math.PI*2.2+1))*.11+u*.06,rr=.05+Math.sin(u*Math.PI)*.035;
-        parts.push([G3.ball,i%3===1?cl.red:gold,mat(px,py,pz,rr,rr,rr)]);if(i%2===0&&i>0&&i<n-1)parts.push([G3.pyr,cl.red,mat(px,py+rr*.8,pz,.035,.06,.035)])}
-      parts.push([G3.ball,cl.red,mat(.44,y+.26,-.1,.085,.07,.07)]);parts.push([G3.box,cl.red,mat(.53,y+.21,-.1,.09,.045,.07)]);
-      for(const sz of[-.14,-.06]){parts.push([G3.ball,cl.white,mat(.47,y+.3,sz+.0,.018,.018,.018)]);parts.push([G3.pyr,cl.light,mat(.4,y+.31,sz,.022,.09,.022,0,0,.5)])}
-      parts.push([G3.pyr,PINK[2],mat(-.5,y+.06,0,.07,.1,.03,0,0,1.2)])}
+    else if(o.t==='drache'){/* Pappmaché-Tanzdrache: kantige Segmente, großer Kopf mit offenem Maul, Hörnern, Augen, Mähne und Bart */
+      const gold=C('#d9a23a'),orange=C('#e86a1c'),n=11,P=u=>[-.52+u*.66,y+.07+Math.abs(Math.sin(u*Math.PI*2.2+1))*.11+u*.08,Math.sin(u*Math.PI*2.2)*.16];
+      for(let i=0;i<n;i++){const u=i/(n-1),[px,py,pz]=P(u),rr=.045+Math.sin(Math.min(1,u*1.3)*Math.PI*.6)*.04,[qx,,qz]=P(Math.min(1,u+.05)),[ax,,az]=P(Math.max(0,u-.05)),ry=-Math.atan2(qz-az,qx-ax);
+        parts.push([G3.blob,[cl.red,orange,gold][i%3],mat(px,py,pz,rr*1.3,rr,rr,ry)]);parts.push([G3.blob,gold,mat(px,py-rr*.4,pz,rr*1.05,rr*.7,rr*.85,ry)]);
+        if(i>0&&i<n-1)parts.push([G3.pyr,i%2?gold:cl.red,mat(px,py+rr*.75,pz,.03,.07,.012,ry,0,.45)])}
+      for(const s of[-1,0,1])parts.push([G3.pyr,s?orange:cl.red,mat(-.54,P(0)[1],P(0)[2],.035,.1,.012,0,s*.6,1.6)]);// Schwanzflamme
+      const[hx,hy,hz]=P(1),H=(x,yy,z)=>[hx+x,hy+yy,hz+z];
+      parts.push([G3.blob,gold,mat(...H(.05,.06,0),.13,.105,.115)]);// Schädel
+      parts.push([G3.box,gold,mat(...H(.12,.03,0),.17,.065,.15,0,0,.12)]);parts.push([G3.blob,cl.red,mat(...H(.27,.075,0),.045,.04,.065)]);// Oberkiefer, Nase
+      parts.push([G3.box,cl.red,mat(...H(.1,-.02,0),.15,.04,.11,0,0,-.3)]);parts.push([G3.blob,cl.black,mat(...H(.16,.0,0),.07,.03,.05)]);parts.push([G3.ball,cl.light,mat(...H(.18,.0,0),.025,.025,.025)]);// Unterkiefer, Rachen, Perle
+      for(const s of[-1,1]){for(let j=0;j<3;j++)parts.push([G3.pyr,cl.white,mat(...H(.13+j*.05,.035+j*.006,s*.06),.016,.035,.016,0,Math.PI,0)]);// Zähne
+        parts.push([G3.ball,cl.white,mat(...H(.1,.13,s*.065),.035,.035,.03)]);parts.push([G3.ball,cl.black,mat(...H(.125,.135,s*.075),.017,.017,.017)]);// Augen
+        parts.push([G3.pyr,gold,mat(...H(.01,.13,s*.05),.025,.16,.025,0,-s*.45,.75)]);// Hörner
+        for(let j=0;j<3;j++)parts.push([G3.pyr,[cl.red,orange,gold][j],mat(...H(-.04,.05+j*.04,s*.08),.05,.13,.015,0,-s*(1.9-j*.45),.5)]);// Mähne
+        parts.push([G3.pyr,cl.light,mat(...H(.12,-.05,s*.03),.02,.11,.02,0,Math.PI+s*.2,-.4)])}}// Bart
     else if(o.t==='stone'){parts.push([G3.disc,cl.gravel,mat(x,y-.004,z,.1,.006,.1)]);parts.push([G3.stone,cl.stone,mat(x,y+.025,z,.055,.04,.045,r()*3,.2)]);
       parts.push([G3.stone,cl.stoneD,mat(x+.05,y+.012,z+.03,.028,.022,.025,r()*3)]);parts.push([G3.blob,cl.moss,mat(x-.04,y+.004,z+.04,.035,.012,.03)])}
     else if(o.t==='bonsai'){if(!o.nd)parts.push([G3.disc,cl.gravel,mat(x,y-.004,z,.2,.006,.2)]);parts.push([G3.box,C('#8a5a3c'),mat(x,y,z,.11,.045,.08)]);parts.push([G3.trunk,cl.trunk,mat(x,y+.045,z,.026,.1,.026,0,.5,.35)]);
