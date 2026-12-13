@@ -119,12 +119,37 @@ if(uSnow>0.){vec3 snN0=inverseTransformDirection(normal,viewMatrix);vec3 snG=nor
       parts.push([G3.box,fc,mat(x+.05*S,y+.17*S,z,.095*S,.18*S,.01*S)]);parts.push([G3.ball,cl.white,mat(x+.05*S,y+.29*S,z+.006*S,.018*S,.018*S,.006*S)])}
     else if(o.t==='heart'){parts.push([G3.disc,cl.gravel,mat(0,y-.004,0,.3,.008,.3)]);parts.push([G3.cyl,cl.stone,mat(0,y,0,.09,.1,.09)]);
       const hy=y+.3;parts.push([G3.box,cl.red,mat(0,hy-.105,0,.15,.15,.07,0,0,Math.PI/4)]);for(const sx of[-.075,.075])parts.push([G3.ball,cl.red,mat(sx,hy+.055,0,.088,.088,.045)])}
-    else if(o.t==='drache'){const gold=C('#d9a23a'),n=11;
-      for(let i=0;i<n;i++){const u=i/(n-1),px=-.42+u*.78,pz=Math.sin(u*Math.PI*2.2)*.16,py=y+.07+Math.abs(Math.sin(u*Math.PI*2.2+1))*.11+u*.06,rr=.05+Math.sin(u*Math.PI)*.035;
-        parts.push([G3.ball,i%3===1?cl.red:gold,mat(px,py,pz,rr,rr,rr)]);if(i%2===0&&i>0&&i<n-1)parts.push([G3.pyr,cl.red,mat(px,py+rr*.8,pz,.035,.06,.035)])}
-      parts.push([G3.ball,cl.red,mat(.44,y+.26,-.1,.085,.07,.07)]);parts.push([G3.box,cl.red,mat(.53,y+.21,-.1,.09,.045,.07)]);
-      for(const sz of[-.14,-.06]){parts.push([G3.ball,cl.white,mat(.47,y+.3,sz+.0,.018,.018,.018)]);parts.push([G3.pyr,cl.light,mat(.4,y+.31,sz,.022,.09,.022,0,0,.5)])}
-      parts.push([G3.pyr,PINK[2],mat(-.5,y+.06,0,.07,.1,.03,0,0,1.2)])}
+    else if(o.t==='drache'){/* Pappmaché-Tanzdrache: kantige Segmente, großer Kopf mit offenem Maul, Hörnern, Augen, Mähne und Bart */
+      const gold=C('#d9a23a'),orange=C('#e86a1c'),n=11,P=u=>[-.52+u*.66,y+.07+Math.abs(Math.sin(u*Math.PI*2.2+1))*.11+u*.08,Math.sin(u*Math.PI*2.2)*.16];
+      for(let i=0;i<n;i++){const u=i/(n-1),[px,py,pz]=P(u),rr=.045+Math.sin(Math.min(1,u*1.3)*Math.PI*.6)*.04,[qx,,qz]=P(Math.min(1,u+.05)),[ax,,az]=P(Math.max(0,u-.05)),ry=-Math.atan2(qz-az,qx-ax);
+        parts.push([G3.blob,[cl.red,orange,gold][i%3],mat(px,py,pz,rr*1.3,rr,rr,ry)]);parts.push([G3.blob,gold,mat(px,py-rr*.4,pz,rr*1.05,rr*.7,rr*.85,ry)]);
+        if(i>0&&i<n-1)parts.push([G3.pyr,i%2?gold:cl.red,mat(px,py+rr*.75,pz,.03,.07,.012,ry,0,.45)])}
+      for(const s of[-1,0,1])parts.push([G3.pyr,s?orange:cl.red,mat(-.54,P(0)[1],P(0)[2],.035,.1,.012,0,s*.6,1.6)]);// Schwanzflamme
+      /* Kopf wie im Atmosphäre-Modus: aus Querschnitten gezogene, geschlossene Form (Schädel mit Schnauze, eigener Unterkiefer), dahinter ein Blattkragen */
+      const[hx,hy,hz]=P(1),[bx,,bz]=P(.94),amber=C('#f0a02c'),beard=C('#f7e6a8'),maw=C('#8a2630'),X4=()=>new T.Matrix4(),V3=(a,b,c)=>new T.Vector3(a,b,c),hs=.135;
+      const HM=X4().makeTranslation(hx+.035,hy+.03,hz).multiply(X4().makeRotationY(-Math.atan2(hz-bz,hx-bx))).multiply(X4().makeRotationZ(.14)).multiply(X4().makeScale(hs,hs,hs)),JM=HM.clone().multiply(X4().makeTranslation(-.1,-.1,0)).multiply(X4().makeRotationZ(-.46));
+      const loft=(S,n=10,p=.75)=>{const R=S.map(([x,w,yT,yB])=>{const a=[];for(let j=0;j<n;j++){const th=j/n*6.2832,c=Math.cos(th),s=Math.sin(th);a.push([x,(yT+yB)/2+(yT-yB)/2*Math.sign(s)*Math.pow(Math.abs(s),p),w*Math.sign(c)*Math.pow(Math.abs(c),p)])}return a}),v=[],Tr=(a,b,c)=>v.push(...a,...b,...c),L=S.length-1;
+        for(let i=0;i<L;i++)for(let j=0;j<n;j++){const a=R[i][j],b=R[i+1][j],c=R[i+1][(j+1)%n],d=R[i][(j+1)%n];Tr(a,b,c);Tr(a,c,d)}
+        const c0=[S[0][0],(S[0][2]+S[0][3])/2,0],c1=[S[L][0],(S[L][2]+S[L][3])/2,0];for(let j=0;j<n;j++){Tr(c0,R[0][j],R[0][(j+1)%n]);Tr(c1,R[L][(j+1)%n],R[L][j])}
+        const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.computeVertexNormals();return g};
+      const leafG=(()=>{const g=new T.OctahedronGeometry(1,0),p=g.attributes.position;for(let i=0;i<p.count;i++){const yy=p.getY(i);p.setY(i,(yy>0?yy*.7:yy*.3)+.3)}return ni(g)})();
+      /* dir: Grundkörper (Fuß im Ursprung, Höhe 1 nach oben) von b aus in Richtung d legen; n = Richtung der flachen Seite */
+      const dir=(M,g,c,b,d,len,wid,th=1,n=V3(1,0,0))=>{d=d.clone().normalize();if(Math.abs(n.dot(d))>.95)n=V3(0,0,1);const nn=n.clone().addScaledVector(d,-n.dot(d)).normalize(),w=new T.Vector3().crossVectors(d,nn);parts.push([g,c,M.clone().multiply(X4().makeBasis(w.multiplyScalar(wid),d.multiplyScalar(len),nn.multiplyScalar(wid*th)).setPosition(b))])};
+      const put=(M,g,c,x,yy,z,sx,sy=sx,sz=sx,rx=0)=>parts.push([g,c,M.clone().multiply(mat(x,yy,z,sx,sy,sz,0,rx))]),at=(S,x,c)=>{let i=0;while(i<S.length-2&&S[i+1][0]<x)i++;const f=Math.max(0,Math.min(1,(x-S[i][0])/(S[i+1][0]-S[i][0])));return S[i][c]+(S[i+1][c]-S[i][c])*f};
+      const SK=[[-.6,.44,.5,-.3],[-.32,.56,.74,-.2],[0,.6,.86,-.06],[.28,.52,.66,0],[.58,.38,.42,.05],[.98,.35,.4,.1],[1.3,.41,.52,.17],[1.52,.27,.44,.26]],JW=[[-.05,.4,.02,-.24],[.5,.39,0,-.24],[1,.31,.02,-.19],[1.3,.19,.07,-.07]],I4=X4();
+      for(let j=0;j<9;j++){const a=(j-4)/4*2.4,c=Math.cos(a),s=Math.sin(a);dir(HM,leafG,j%2?orange:cl.red,V3(-.5,.2+c*.36,s*.42),V3(-.5,c,s),1,.34,.25)}// Kragen
+      for(let j=0;j<8;j++){const a=(j-3.5)/4*2.4,c=Math.cos(a),s=Math.sin(a);dir(HM,leafG,amber,V3(-.72,.18+c*.34,s*.4),V3(-.75,c,s),.82,.3,.25)}
+      parts.push([loft(SK),amber,HM]);parts.push([loft(SK.slice(3).map(([x,w,,yB])=>[x,w*1.04,yB+.03,yB-.06])),cl.red,HM]);put(HM,G3.blob,maw,.15,-.02,0,.44,.27,.34);// Schädel, rote Lippe, Rachen
+      for(const s of[-1,1]){put(HM,G3.ball,cl.white,.2,.58,s*.46,.21);put(HM,G3.ball,cl.black,.35,.6,s*.56,.1);put(HM,G3.blob,cl.red,.14,.76,s*.42,.28,.12,.25,-s*.35);// Auge, Brauenwulst
+        put(HM,G3.blob,orange,1.4,.5,s*.19,.15);// Nüstern
+        const h0=V3(-.12,.72,s*.26),d1=V3(-.45,1,s*.35).normalize(),h1=h0.clone().addScaledVector(d1,.6);dir(HM,G3.cyl,gold,h0,d1,.66,.17);dir(HM,G3.pyr,gold,h1,V3(-1,.5,s*.25),.62,.13);dir(HM,G3.pyr,gold,h1,V3(.35,1,s*.3),.38,.1);// Geweih
+        dir(HM,leafG,amber,V3(-.22,.42,s*.5),V3(-.5,.45,s),.72,.2,.3,V3(.3,1,0));// Ohr
+        const w0=V3(1.22,.3,s*.38),dw=V3(.55,.15,s).normalize(),w1=w0.clone().addScaledVector(dw,.6);dir(HM,G3.cyl,gold,w0,dw,.62,.055);dir(HM,G3.pyr,gold,w1,V3(-.45,-.35,s*.7),.7,.05);// Barteln
+        for(let j=0;j<4;j++){const x=.55+j*.25;dir(HM,G3.pyr,cl.white,V3(x,at(SK,x,3)-.04,s*at(SK,x,1)*.84),V3(.12,-1,0),j===3?.32:.2,j===3?.13:.1)}
+        for(let j=0;j<3;j++){const x=.45+j*.28;dir(JM,G3.pyr,cl.white,V3(x,at(JW,x,2)+.05,s*at(JW,x,1)*.84),V3(.12,1,0),j===2?.28:.18,j===2?.12:.1)}
+        for(let j=0;j<4;j++){const x=.05+j*.3;dir(JM,leafG,j%2?beard:amber,V3(x,at(JW,x,3)+.04,s*at(JW,x,1)*.55),V3(-.55,-1,s*.2),.36+(j%2)*.12,.09,.5,V3(0,0,1))}}
+      parts.push([loft(JW),amber,JM]);parts.push([loft(JW.map(([x,w,yT])=>[x,w*1.04,yT+.06,yT-.03])),cl.red,JM]);parts.push([loft([[.15,.17,.1,.03],[.6,.2,.12,.05],[.95,.15,.2,.1],[1.12,.08,.3,.24]],8),cl.red,JM]);put(JM,G3.ball,cl.light,.78,.3,0,.16);// Unterkiefer, Lippe, Zunge, Perle
+      for(let j=0;j<3;j++)dir(JM,leafG,j===1?beard:amber,V3(1.1,-.06,(j-1)*.09),V3(-.3,-1,(j-1)*.2),.6-Math.abs(j-1)*.14,.1,.5,V3(0,0,1))}// Bart
     else if(o.t==='stone'){parts.push([G3.disc,cl.gravel,mat(x,y-.004,z,.1,.006,.1)]);parts.push([G3.stone,cl.stone,mat(x,y+.025,z,.055,.04,.045,r()*3,.2)]);
       parts.push([G3.stone,cl.stoneD,mat(x+.05,y+.012,z+.03,.028,.022,.025,r()*3)]);parts.push([G3.blob,cl.moss,mat(x-.04,y+.004,z+.04,.035,.012,.03)])}
     else if(o.t==='bonsai'){if(!o.nd)parts.push([G3.disc,cl.gravel,mat(x,y-.004,z,.2,.006,.2)]);parts.push([G3.box,C('#8a5a3c'),mat(x,y,z,.11,.045,.08)]);parts.push([G3.trunk,cl.trunk,mat(x,y+.045,z,.026,.1,.026,0,.5,.35)]);
