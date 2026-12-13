@@ -1158,7 +1158,7 @@ $('bCamp').onclick=()=>{renderCamp();$('camp').hidden=false};$('bScore').onclick
 $('bExp').onclick=async()=>{const t=exportText();$('expTxt').value=t;try{await navigator.clipboard.writeText(t);toast('Spielstand kopiert. Bewahre den Text gut auf.')}catch(e){$('expTxt').select();toast('Markiere den Text und kopiere ihn.')}};
 $('bReset').onclick=()=>{const b=$('bReset');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich? Alles von vorn. Nochmal tippen';setTimeout(()=>{b.dataset.sure='';b.textContent='Neue Kampagne beginnen'},4000);return}
   b.dataset.sure='';$('camp').hidden=true;solo(true)};
-$('bLvX').onclick=()=>closeLand();$('bAgain').onclick=leave;$('bUndoEnd').onclick=()=>{if(G)act({k:'undo',n:G.n})};$('bView').onclick=()=>{endHidden=G.camp.round;$('end').hidden=true};$('bEndOpen').onclick=()=>{endHidden=-1;$('end').hidden=false};
+$('bLvX').onclick=()=>closeLand();$('bAgain').onclick=leave;$('bUndoEnd').onclick=()=>{if(G)act({k:'undo',n:G.n})};$('bView').onclick=()=>{const h=G&&G.done&&G.camp.history.find(x=>x.round===G.camp.round);if(h&&h.land){openLand(h,'end');return}endHidden=G.camp.round;$('end').hidden=true};// wie im Kampagnenblatt; nur alte Runden ohne gespeicherte Landschaft zeigen das Brett wie früher$('bEndOpen').onclick=()=>{endHidden=-1;$('end').hidden=false};
 $('bNext').onclick=()=>{if(G)act({k:'next',round:G.camp.round})};
 const rotate=d=>{if(VW)return;const wasArmed=!!(sel&&G&&armed===armKey(sel[0],sel[1]));rot=(rot+d+6)%6;if(wasArmed)armed=armKey(sel[0],sel[1]);if(G&&curId(G)!=null)miniTile($('curCv'),getTile(curId(G)),rot);updPlace()};
 $('bRotL').onclick=()=>rotate(5);$('bRotR').onclick=()=>rotate(1); // rotate(1) dreht im Uhrzeigersinn
@@ -1199,20 +1199,20 @@ function hiArea(){const G=VW?VW.S:G0(),board=VW?VW.board:board0();if(!G||!hiA)re
 /* Landschaft einer früheren Runde ansehen (Kampagnenblatt › Rundenblätter): nur zum Anschauen. Die Ansichten lesen solange über HB diesen
    Nachbau statt des laufenden Spiels; das laufende Spiel (auch Mehrspieler-Nachrichten) läuft unberührt im Hintergrund weiter */
 const NOSLOTS=new Map();
-function openLand(h){const L=h&&h.land;if(!L||!G)return;const memo=new Map();
+function openLand(h,back){const L=h&&h.land;if(!L||!G)return;const memo=new Map();
   const gt=id=>{if(!memo.has(id)){const t=genTile(L.seed,id,L.m);if(t.wish)t.wish.n=L.k[id]||5;memo.set(id,t)}return memo.get(id)};
   const placed=L.p.split(';').map(t=>{const a=t.split(',').map(Number);return[a[0],a[1],a[2],a[3],'']});
   let bd;try{bd=makeBoard(placed,gt)}catch(e){toast('Diese Landschaft lässt sich leider nicht anzeigen.');return}
   const S={v:4,code:G.code,seed:L.seed,mods:L.m,marks:L.k,placed,heartOn:L.h,taskDone:L.d,taskFail:L.f,blessed:L.b,done:true,rev:0,n:placed.length,
     lOrder:[],li:0,tOrder:[],ti:0,log:[],players:{},camp:G.camp,score:h.score,dbl:[],bonus:{},store:null};
   if(hiA){hiA=null;hiRev++}
-  VW={S,board:bd,reg:regions(bd),h};document.body.classList.add('hbview');
+  VW={S,board:bd,reg:regions(bd),h,back};document.body.classList.add('hbview');
   $('lvT').textContent='Runde '+h.round+' · '+h.score+' Punkte';$('lvD').textContent=fmtDate(h.date)+' · '+placed.length+' Plättchen';$('lv').hidden=false;
   for(const id of['camp','end','tasks','scoreOv','settings'])$(id).hidden=true;
   HBidle.wake();if(activeView){activeView.reset();if(activeView.invalidate)activeView.invalidate()}}
-function closeLand(quiet){if(!VW)return;VW=null;if(hiA){hiA=null;hiRev++}document.body.classList.remove('hbview');$('lv').hidden=true;mkKey='';
+function closeLand(quiet){if(!VW)return;const back=VW.back;VW=null;if(hiA){hiA=null;hiRev++}document.body.classList.remove('hbview');$('lv').hidden=true;mkKey='';
   HBidle.wake();if(activeView){activeView.reset();if(activeView.invalidate)activeView.invalidate()}
-  if(!quiet&&G){refresh();renderCamp();$('camp').hidden=false}}
+  if(!quiet&&G){if(back==='end')endHidden=-1;refresh();if(back!=='end'){renderCamp();$('camp').hidden=false}}}
 const ICONSEL='.lb3.lnk,.flag3,button.lb3,.mpn.bub,.mpa';
 const HB={
   perfAuto(){if(settings.aPerf||settings.aPerfAuto)return;settings.aPerfAuto=1;saveSettings();renderSettings();toast('Bildrate niedrig: Darstellung auf „Geschwindigkeit“ umgestellt. Ändern unter Einstellungen.')},
