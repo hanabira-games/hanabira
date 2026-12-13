@@ -648,28 +648,49 @@ function hareN(C,B){
   ell(C,.1,0,.118,-.03,.96,1,1.45,.12);ell(C,.07,0,.128,.085,.95,1,1.1);ell(B,.058,0,.095,.08,.8,.72,1.25);
   for(const sx of[-1,1]){ell(C,.062,sx*.06,.095,-.065,.62,1,1.25);ell(C,.026,sx*.058,.02,.0,.75,.55,2.7);ell(B,.017,sx*.058,.012,.06,.9,.5,1.4);
     cyl(C,.018,.014,.09,sx*.036,.05,.13,8);ell(B,.018,sx*.036,.01,.142,1,.65,1.35)}
-  ell(C,.062,0,.22,.155,.88,.92,1.12,-.25);ell(C,.036,0,.198,.205,1,.9,1);ell(B,.03,0,.185,.214,1.05,.72,.9);ell('#c9867c',.009,0,.206,.238,1.25,.8,.8);
+  ell(C,.062,0,.22,.155,.88,.92,1.12,-.25);ell(C,.036,0,.198,.205,1,.9,1);ell(B,.024,0,.186,.213,1,.68,.85);ell('#c9867c',.009,0,.206,.238,1.25,.8,.8);
   cyl('#3a2a24',.0025,.0025,.022,0,.185,.236,4);
-  for(const sx of[-1,1]){ell('#1d1612',.015,sx*.043,.232,.18,.75,1,1.05);ell('#ffffff',.0045,sx*.051,.239,.19);ell(B,.022,sx*.03,.188,.198,.9,.85,1);
+  for(const sx of[-1,1]){ell('#1d1612',.015,sx*.043,.232,.18,.75,1,1.05);ell('#ffffff',.0045,sx*.051,.239,.19);ell(B,.014,sx*.022,.19,.2,.9,.8,1);
     for(let i=0;i<3;i++)cyl(C,.001,.0006,.065,sx*.058,.192-i*.006,.214-i*.006,3,0,Math.PI/2+sx*(i-1)*.14)}
   ell(B,.036,0,.155,-.152,1,1,.85)}
 function hareEar(C,In,tip){ell(C,.03,0,.082,0,1,2.75,.38);ell(In,.021,0,.084,.007,1,2.7,.22);if(tip)ell(CK_,.011,0,.157,0,1.3,1.5,.5)}
-/* Fuchs nah, sitzend: Keulen, aufrechter Rumpf mit weißem Latz, schwarze Strümpfe, Kopf mit weißen Wangen, spitze Schnauze, Bernsteinaugen, Ohren mit schwarzer Rückseite */
-function foxN(F,W){
-  for(const sx of[-1,1]){ell(F,.1,sx*.075,.1,-.05,.75,1,1.15);ell(CK_,.024,sx*.1,.013,.035,1,.6,1.8);
-    cyl(F,.023,.019,.15,sx*.045,.205,.105,10);cyl(CK_,.019,.016,.14,sx*.045,.075,.115,10);ell(CK_,.023,sx*.045,.012,.132,1,.6,1.4)}
-  ell(F,.12,0,.2,-.02,.95,1.15,1.05,.3);ell(F,.09,0,.31,.05,.9,1.1,.95,.4);ell(W,.075,0,.285,.098,.8,1.15,.7,.35);ell(F,.06,0,.39,.09,.9,1,.9);
-  ell(F,.085,0,.45,.12,1,.88,1);for(const sx of[-1,1])ell(W,.046,sx*.05,.418,.158,.9,.78,1);
-  {const s=new THREE.ConeGeometry(.046,.14,14);s.rotateX(Math.PI/2);s.scale(1,.82,1);s.translate(0,.428,.24);add(F,s)}ell(W,.032,0,.408,.225,.95,.55,1.7);ell(CK_,.015,0,.43,.31,1.1,.85,.9);
-  cyl('#2a1a12',.0022,.0022,.02,0,.414,.302,4);
-  for(const sx of[-1,1]){ell('#e3a128',.014,sx*.041,.47,.19,1,.75,.7);ell(CK_,.0075,sx*.044,.47,.198,.45,1,.6);ell('#fff',.003,sx*.046,.474,.2);
-    for(let i=0;i<3;i++)cyl('#efe8dc',.001,.0007,.1,sx*.075,.418-i*.006,.272-i*.01,3,0,Math.PI/2+sx*(i-1)*.12);
-    const e=new THREE.ConeGeometry(.052,.14,4);e.rotateY(Math.PI/4);e.scale(1,1,.32);e.rotateZ(-sx*.22);e.translate(sx*.056,.565,.098);add(CK_,e);
-    const n=new THREE.ConeGeometry(.036,.1,4);n.rotateY(Math.PI/4);n.scale(1,1,.25);n.rotateZ(-sx*.22);n.translate(sx*.052,.552,.106);add(W,n)}}
-/* buschige Lute, im Ursprung am Rumpf angesetzt, legt sich seitlich um die Pfoten; weiße Spitze */
-function foxTail(F,W){const pts=[[0,0,0],[0,-.05,-.1],[.07,-.06,-.18],[.17,-.055,-.17],[.24,-.06,-.07],[.25,-.07,.05],[.21,-.08,.15]],N=22,rr=[];
-  for(let i=0;i<N;i++){const u=i/(N-1);rr.push(.022+.068*Math.sin(Math.min(1,u*1.25)*Math.PI*.82)*(u>.86?Math.sqrt(Math.max(0,(1-u)/.14))*.85+.15:1))}
-  const c=new THREE.CatmullRomCurve3(pts.map(p=>new V3(...p))),P=c.getPoints(N-1),cut=16;add(F,tube(P.slice(0,cut+1),rr.slice(0,cut+1),12));add(W,tube(P.slice(cut),rr.slice(cut),12));ell(W,.022,P[N-1].x,P[N-1].y,P[N-1].z)}
+/* Fuchs nah, sitzend, nach Foto im Anime-Stil: schmaler Kopf mit langer Schnauze, große Ohren (schwarz außen, hell innen),
+   flache Mandelaugen statt Kugeln, weiße Wangenkrause und Latz mit Fransen, schwarze Läufe, dunkle Lute mit heller Spitze */
+const _q=new THREE.Quaternion(),_up=new V3(0,1,0);
+/* Franse: flacher Zacken (4-seitiger Kegel), Fuß in p, Spitze in Richtung d */
+function tuft(k,p,d,len,w,flat=.45){const g=new THREE.ConeGeometry(w,len,4);g.scale(1,1,flat);g.translate(0,len/2,0);const v=new V3(...d).normalize();g.applyQuaternion(_q.setFromUnitVectors(_up,v));g.translate(p[0],p[1],p[2]);add(k,g)}
+/* flache Scheibe auf einer Oberfläche: dünne Achse entlang n */
+function disc(k,r,c,n,off,sx,sy,rz=0){const v=new V3(...n).normalize();ell(k,r,c[0]+v.x*off,c[1]+v.y*off,c[2]+v.z*off,sx,sy,.18,-Math.asin(v.y),Math.atan2(v.x,v.z),rz)}
+function foxN(F,W){const K=CK_;
+  for(const sx of[-1,1]){ell(F,.085,sx*.07,.09,-.05,.72,1,1.2);ell(K,.02,sx*.095,.012,.04,1,.55,1.9);
+    cyl(F,.022,.018,.12,sx*.04,.25,.07,10);cyl(K,.019,.016,.19,sx*.04,.1,.08,10);ell(K,.021,sx*.04,.012,.098,1,.6,1.5)}
+  ell(F,.105,0,.2,-.03,.9,1.2,1.05,.3);ell(F,.075,0,.32,.04,.88,1.1,.95,.4);ell(F,.055,0,.4,.085,.9,1,.9,.3);
+  /* heller Latz vom Kinn bis zur Brust, unten ausgefranst */
+  ell(W,.068,0,.3,.085,.78,1.3,.62,.35);ell(W,.05,0,.39,.12,.8,1,.7,.3);
+  for(let i=-2;i<=2;i++)tuft(W,[i*.02,.23,.09-Math.abs(i)*.008],[i*.25,-1,.2],.035,.012);
+  /* Kopf: flacher Schädel, schmale lange Schnauze, leicht abwärts */
+  ell(F,.072,0,.455,.11,1.08,.84,1.1);ell(F,.05,0,.475,.085,1.1,.8,1);
+  {const s=new THREE.ConeGeometry(.04,.17,16);s.rotateX(Math.PI/2+.12);s.scale(1,.78,1);s.translate(0,.43,.235);add(F,s)}
+  ell(W,.03,0,.41,.215,.9,.5,2.1,.1);ell(K,.012,0,.418,.318,1.2,.85,.9);cyl(K,.0016,.0016,.03,0,.403,.296,4,.3,0);
+  /* weiße Wangen mit Krause nach hinten und unten */
+  for(const sx of[-1,1]){ell(W,.03,sx*.04,.418,.155,.62,.55,1.3);
+    tuft(W,[sx*.06,.425,.125],[sx*.6,-.6,-.6],.034,.016,.35);tuft(W,[sx*.054,.405,.12],[sx*.4,-.9,-.4],.032,.015,.35);tuft(F,[sx*.066,.445,.085],[sx*.55,-.45,-.7],.034,.015,.35);
+    /* Mandelauge: dunkler Rand, bernsteinfarbene Iris, schmale Pupille, kleiner Glanz */
+    const c=[0,.465,.11],n=[sx*.62,.28,.74],L=Math.hypot(...n),R=.074,e=[c[0]+n[0]/L*R*1.02,c[1]+n[1]/L*R*.86,c[2]+n[2]/L*R*1.06];
+    disc(K,.016,e,n,0,1.55,.62,sx*.32);disc('#d99a2b',.011,e,n,.0035,1.25,.6,sx*.32);disc(K,.006,e,n,.006,.55,1,0);disc('#fff',.0028,[e[0]+sx*.002,e[1]+.003,e[2]],n,.008,1,1);
+    for(let i=0;i<3;i++)cyl('#e6dccb',.0008,.0005,.06,sx*.048,.405-i*.005,.285-i*.012,3,0,Math.PI/2+sx*(i-1)*.12);
+    /* große Ohren: schwarz außen, hell innen, mit Fransen am Ohrgrund */
+    const o=new THREE.ConeGeometry(.058,.158,4);o.rotateY(Math.PI/4);o.scale(1,1,.3);o.rotateZ(-sx*.28);o.translate(sx*.058,.575,.085);add(K,o);
+    const n2=new THREE.ConeGeometry(.042,.118,4);n2.rotateY(Math.PI/4);n2.scale(1,1,.22);n2.rotateZ(-sx*.28);n2.translate(sx*.055,.56,.094);add('#efe2c8',n2);
+    tuft('#efe2c8',[sx*.05,.515,.1],[sx*.3,1,.4],.04,.012)}}
+/* buschige Lute, im Ursprung am Rumpf angesetzt, legt sich seitlich um die Pfoten: rot, zur Mitte dunkel gesprenkelt, cremefarbene Spitze mit Fransen */
+function foxTail(F,W){const pts=[[0,0,0],[0,-.05,-.1],[.07,-.06,-.18],[.17,-.055,-.17],[.24,-.06,-.07],[.25,-.07,.05],[.21,-.08,.15]],N=24,rr=[];
+  for(let i=0;i<N;i++){const u=i/(N-1);rr.push(.022+.066*Math.sin(Math.min(1,u*1.25)*Math.PI*.82)*(u>.86?Math.sqrt(Math.max(0,(1-u)/.14))*.85+.15:1))}
+  const c=new THREE.CatmullRomCurve3(pts.map(p=>new V3(...p))),P=c.getPoints(N-1),c1=9,c2=19;
+  add(F,tube(P.slice(0,c1+1),rr.slice(0,c1+1),12));add('#5b3524',tube(P.slice(c1,c2+1),rr.slice(c1,c2+1),12));add('#eadcc0',tube(P.slice(c2),rr.slice(c2),12));
+  const tip=P[N-1],dir=new V3().subVectors(P[N-1],P[N-4]).normalize();
+  for(let i=0;i<6;i++){const a=i/6*6.283,side=new V3(Math.cos(a)*.6,Math.sin(a)*.6,0);tuft('#eadcc0',[tip.x,tip.y,tip.z],[dir.x+side.x,dir.y+side.y*.6,dir.z+side.z],.05,.014)}
+  for(let i=0;i<7;i++){const k=c1+1+i,pp=P[k],a=i*2.1;tuft('#5b3524',[pp.x,pp.y+rr[k]*.6,pp.z],[Math.cos(a)*.7,.5+.3*Math.sin(a),Math.sin(a)*.7],.045,.014)}}
 function spotter(t,o,q){const tr=o.trees||[],near=(l,lx,lz,f)=>l.some(p=>Math.hypot(p[0]-t.x-lx,p[1]-t.z-lz)<(f||p[2]));
   const free=(lx,lz,rr=.9)=>hexDl(lx,lz)>1.8&&(!t.riv.length||riverD(t,lx,lz)>3)&&(!t.path.length||polyD(t.path,lx,lz)>1.5)&&!t.pads.some(p=>Math.hypot(t.x+lx-p.x,t.z+lz-p.z)<p.r+rr)&&!(t.zr||[]).some(z=>Math.hypot(z[0]-lx,z[1]-lz)<1.3)&&!near(tr,lx,lz,1.2)&&!near(t.keep||[],lx,lz);
   const spot=(pred,n=90,cx=0,cz=0,sp=1)=>{for(let i=0;i<n;i++){const lx=cx+(q()-.5)*2*A*sp,lz=cz+(q()-.5)*2*R*sp;if(hexDl(lx,lz)>1.8&&pred(lx,lz,t.x+lx,t.z+lz))return[lx,lz]}return null};
