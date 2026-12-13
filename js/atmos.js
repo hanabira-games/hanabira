@@ -665,14 +665,13 @@ function hareEar(C,In,tip){ell(C,.03,0,.082,0,1,2.75,.38);ell(In,.021,0,.084,.00
 function fur(L,flow,fn){if(!FURMODE)return fn();const a=FURL,b=FURF;FURL=L;FURF=flow||null;fn();FURL=a;FURF=b}
 let FURT=null,FURM=null;
 function furTex(){if(FURT)return FURT;const W=256,H=128,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),r=rng(4711);
-  const g0=x.createLinearGradient(0,H,0,H*.78);g0.addColorStop(0,'rgba(235,235,235,1)');g0.addColorStop(1,'rgba(235,235,235,0)');x.fillStyle=g0;x.fillRect(0,0,W,H);
-  for(let i=0;i<520;i++){const px=r()*W,h=H*(.35+.65*Math.pow(r(),.6)),bend=(r()-.5)*14,w=.8+r()*1.6,v=Math.floor(170+85*r());
+  for(let i=0;i<760;i++){const px=r()*W,h=H*(.35+.65*Math.pow(r(),.6)),bend=(r()-.5)*14,w=.8+r()*1.6,v=Math.floor(170+85*r());
     for(const o of[-W,0,W]){const gr=x.createLinearGradient(0,H,0,H-h);gr.addColorStop(0,`rgba(${v},${v},${v},1)`);gr.addColorStop(.7,`rgba(${v},${v},${v},.85)`);gr.addColorStop(1,`rgba(${v},${v},${v},0)`);
       x.strokeStyle=gr;x.lineWidth=w;x.beginPath();x.moveTo(px+o,H);x.quadraticCurveTo(px+o+bend*.3,H-h*.5,px+o+bend,H-h);x.stroke()}}
   FURT=new THREE.CanvasTexture(c);FURT.wrapS=THREE.RepeatWrapping;FURT.colorSpace=THREE.SRGBColorSpace;FURT.anisotropy=4;return FURT}
 function furMat(){if(FURM)return FURM;const m=std({vertexColors:true,roughness:.92,map:furTex(),alphaTest:.42,side:THREE.DoubleSide,alphaToCoverage:true});
-  m.onBeforeCompile=sh=>{sh.vertexShader='attribute vec3 fn;varying vec3 vFn;\n'+sh.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvFn=normalize(normalMatrix*fn);');
-    sh.fragmentShader='varying vec3 vFn;\n'+sh.fragmentShader.replace('#include <alphatest_fragment>','{float sil=1.-abs(dot(normalize(vFn),normalize(vViewPosition)));diffuseColor.a*=smoothstep(.12,.55,sil);}\n#include <alphatest_fragment>')
+  m.onBeforeCompile=sh=>{sh.vertexShader='attribute vec3 fn;varying vec3 vFn;varying float vFv;\n'+sh.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvFn=normalize(normalMatrix*fn);vFv=uv.y;');
+    sh.fragmentShader='varying vec3 vFn;varying float vFv;\n'+sh.fragmentShader.replace('#include <alphatest_fragment>','{float sil=1.-abs(dot(normalize(vFn),normalize(vViewPosition)));/* nur am Umriss; der Ansatz am Körper löst sich auf, damit keine Kante zur Fläche entsteht */diffuseColor.a*=smoothstep(.06,.38,sil)*smoothstep(.0,.35,vFv+.12*sil);}\n#include <alphatest_fragment>')
       .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')};
   m.customProgramCacheKey=()=>'furfin';FURM=m;return m}
 const FTW=.045;/* Breite einer Texturkachel in Welteinheiten */
@@ -685,7 +684,7 @@ function finGeo(parts){const P=[],N=[],F=[],C=[],U=[],r=rng(99);const a=new V3()
     for(const q of ed.values()){a.fromBufferAttribute(pos,q[0]);b.fromBufferAttribute(pos,q[1]);const len=a.distanceTo(b);if(len<1e-5)continue;na.fromBufferAttribute(nor,q[0]);nb.fromBufferAttribute(nor,q[1]);fnv.set(q[2],q[3],q[4]).normalize();
       const L=pt.L*(.75+.5*r()),da=na.clone().addScaledVector(fl,.9).normalize().multiplyScalar(L),db=nb.clone().addScaledVector(fl,.9).normalize().multiplyScalar(L),u0=r(),u1=u0+len/FTW;
       const v=[[a,na,u0,0],[b,nb,u1,0],[b.clone().add(db),nb,u1,1],[a.clone().add(da),na,u0,1]];
-      for(const i of[0,1,2,0,2,3]){const w=v[i];P.push(w[0].x,w[0].y,w[0].z);N.push(w[1].x,w[1].y,w[1].z);F.push(fnv.x,fnv.y,fnv.z);const s=w[3]?1.08:.92;C.push(col.r*s,col.g*s,col.b*s);U.push(w[2],w[3])}}
+      for(const i of[0,1,2,0,2,3]){const w=v[i];P.push(w[0].x,w[0].y,w[0].z);N.push(w[1].x,w[1].y,w[1].z);F.push(fnv.x,fnv.y,fnv.z);const s=w[3]?1.12:1.02;C.push(col.r*s,col.g*s,col.b*s);U.push(w[2],w[3])}}
     g.dispose()}
   const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));G.setAttribute('fn',new THREE.Float32BufferAttribute(F,3));G.setAttribute('color',new THREE.Float32BufferAttribute(C,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));return G}
 /* Shells ergänzen die Fins auf der Fläche: einige leicht aufgeblähte Schichten, in denen nur noch die Haarspitzen stehen bleiben
@@ -742,7 +741,7 @@ function borderGeo(parts){const P=[],N=[],C=[],U=[],r=rng(321),a=new V3(),b=new 
       const d=inV.sub(t);d.addScaledVector(nn,-d.dot(nn)).normalize();strip(p0,p1,n0,n1,d,L,col)}
     /* 2. offene Röhrenenden */
     if(pt.tube){const cnt=new Map();for(let f=0;f<ix.length;f+=3)for(let j=0;j<3;j++){const i0=ix[f+j],i1=ix[f+(j+1)%3],k=i0<i1?i0*1048576+i1:i1*1048576+i0,e=cnt.get(k);if(e)e[0]++;else cnt.set(k,[1,i0,i1,ix[f+(j+2)%3]])}
-      for(const e of cnt.values()){if(e[0]!==1)continue;const p0=V(e[1]),p1=V(e[2]),n0=Nn(e[1]),n1=Nn(e[2]);t.addVectors(p0,p1).multiplyScalar(.5);const d=t.clone().sub(V(e[3]));nn.addVectors(n0,n1).normalize();d.addScaledVector(nn,-d.dot(nn)).normalize();strip(p0,p1,n0,n1,d,L,col)}}
+      for(const e of cnt.values()){if(e[0]!==1)continue;const p0=V(e[1]),p1=V(e[2]),n0=Nn(e[1]),n1=Nn(e[2]);t.addVectors(p0,p1).multiplyScalar(.5);const d=t.clone().sub(V(e[3]));nn.addVectors(n0,n1).normalize();d.addScaledVector(nn,-d.dot(nn)).normalize();strip(p0,p1,n0,n1,d,L*.45,col)}}
     g.dispose()}
   if(!P.length)return null;const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));G.setAttribute('color',new THREE.Float32BufferAttribute(C,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));return G}
 function furActor(fn){FURS.length=0;const m=actor(fn);if(FURS.length){if(FURTEX){const sf=new THREE.Mesh(surfGeo(FURS),surfMat());sf.receiveShadow=true;m.add(sf);const bg=FURB?borderGeo(FURS):null;if(bg){const bm=new THREE.Mesh(bg,borderMat());bm.receiveShadow=true;m.add(bm)}}const f=new THREE.Mesh(finGeo(FURS),furMat());f.receiveShadow=true;m.add(f);if(FSH>0){const sm=new THREE.Mesh(shellGeo(FURS),shellMat());sm.receiveShadow=true;m.add(sm)}}FURS.length=0;return m}
@@ -782,9 +781,10 @@ function foxN(F,W){const K=CK_,B=[0,-.25,-1],Dn=[0,-1,-.2];
     fur(.022,[0,1,.3],()=>{const n2=new THREE.ConeGeometry(.042,.118,4,3);n2.rotateY(Math.PI/4);n2.scale(1,1,.22);n2.rotateZ(-sx*.28);n2.translate(sx*.055,.56,.094);add('#efe2c8',n2)})}}
 /* buschige Lute, im Ursprung am Rumpf angesetzt, legt sich seitlich um die Pfoten: rot, zur Mitte dunkel, cremefarbene Spitze; lange Fins */
 function foxTail(F,W){const pts=[[0,0,0],[0,-.05,-.1],[.07,-.06,-.18],[.17,-.055,-.17],[.24,-.06,-.07],[.25,-.07,.05],[.21,-.08,.15]],N=24,rr=[];
-  for(let i=0;i<N;i++){const u=i/(N-1);rr.push(.018+.058*Math.sin(Math.min(1,u*1.25)*Math.PI*.82)*(u>.86?Math.sqrt(Math.max(0,(1-u)/.14))*.85+.15:1))}
+  const rf=u=>.018+.058*Math.sin(Math.min(1,u*1.25)*Math.PI*.82);for(let i=0;i<N;i++){const u=i/(N-1);rr.push(u<.8?rf(u):rf(.8)*Math.sqrt(Math.max(0,1-Math.pow((u-.8)/.2,2)))+.004)}/* volle, runde Spitze */
   const c=new THREE.CatmullRomCurve3(pts.map(p=>new V3(...p))),P=c.getPoints(N-1),c1=9,c2=19;
-  fur(.045,null,()=>{add(F,tube(P.slice(0,c1+1),rr.slice(0,c1+1),12));add('#5b3524',tube(P.slice(c1,c2+1),rr.slice(c1,c2+1),12));add('#eadcc0',tube(P.slice(c2),rr.slice(c2),12));ell('#eadcc0',.016,P[N-1].x,P[N-1].y,P[N-1].z)})}
+  /* tube() wickelt die Dreiecke nach innen; für die beidseitig beleuchtete Fläche umdrehen, sonst wirkt die Röhre von außen hohl und dunkel */const T=(p,r)=>{const g=tube(p,r,12),ix=g.index.array;for(let i=0;i<ix.length;i+=3){const t=ix[i+1];ix[i+1]=ix[i+2];ix[i+2]=t}return g};
+  fur(.045,null,()=>{add(F,T(P.slice(0,c1+1),rr.slice(0,c1+1)));add('#5b3524',T(P.slice(c1,c2+1),rr.slice(c1,c2+1)));add('#eadcc0',T(P.slice(c2),rr.slice(c2)));ell('#eadcc0',.016,P[N-1].x,P[N-1].y,P[N-1].z)})}
 function spotter(t,o,q){const tr=o.trees||[],near=(l,lx,lz,f)=>l.some(p=>Math.hypot(p[0]-t.x-lx,p[1]-t.z-lz)<(f||p[2]));
   const free=(lx,lz,rr=.9)=>hexDl(lx,lz)>1.8&&(!t.riv.length||riverD(t,lx,lz)>3)&&(!t.path.length||polyD(t.path,lx,lz)>1.5)&&!t.pads.some(p=>Math.hypot(t.x+lx-p.x,t.z+lz-p.z)<p.r+rr)&&!(t.zr||[]).some(z=>Math.hypot(z[0]-lx,z[1]-lz)<1.3)&&!near(tr,lx,lz,1.2)&&!near(t.keep||[],lx,lz);
   const spot=(pred,n=90,cx=0,cz=0,sp=1)=>{for(let i=0;i<n;i++){const lx=cx+(q()-.5)*2*A*sp,lz=cz+(q()-.5)*2*R*sp;if(hexDl(lx,lz)>1.8&&pred(lx,lz,t.x+lx,t.z+lz))return[lx,lz]}return null};
