@@ -453,7 +453,7 @@ function compact(){}
 function dropTile(o){o.dead=true;scene.remove(o.g);poolDirty=true;o.g.traverse(m=>{if(!m.isMesh)return;if(m.customDepthMaterial)m.customDepthMaterial.dispose();if(m.geometry!==bladeG&&m.geometry!==bladeG4&&m.geometry!==flowerG8&&m.geometry!==riceG&&m.geometry!==carpetG&&m.geometry!==cloudG&&m.geometry!==flowerG)m.geometry.dispose();if(m.isInstancedMesh){if(m.material!==flowerM&&m.material!==cloudM)m.material.dispose();m.dispose()}});
   stat.grass-=o.grassN||0;stat.bloss-=o.blN||0;tileObjs.splice(tileObjs.indexOf(o),1);if(TILES.get(key(o.t.q,o.t.r))===o.t)TILES.delete(key(o.t.q,o.t.r));lastT=null}
 /* kleine Szenen: Banner, Torii am Waldpfad, Steg mit Gestalt oder Boot am Teich, Brunnen im Dorf, Schrein, Pagode, Teehaus */
-MAT.orange=std({color:0xe86a1c,roughness:.6});MAT.amber=std({color:0xf0a02c,roughness:.6});MAT.lampR=std({color:0xff6a55,emissive:0xe8281a,emissiveIntensity:1.5,roughness:.6});MAT.lampP=std({color:0xffa6c4,emissive:0xff4f8e,emissiveIntensity:1.3,roughness:.6});MAT.lampB=std({color:0x9fd0ff,emissive:0x3a8cf0,emissiveIntensity:1.3,roughness:.6});MAT.banS=std({color:0xe86a9a,roughness:.9,side:THREE.DoubleSide});MAT.banR=std({color:0xe3a948,roughness:.9,side:THREE.DoubleSide});MAT.banD=std({color:0xc8423a,roughness:.9,side:THREE.DoubleSide});
+MAT.orange=std({color:0xe86a1c,roughness:.6});MAT.beard=std({color:0xf7e6a8,roughness:.9});MAT.amber=std({color:0xf0a02c,roughness:.6});MAT.lampR=std({color:0xff6a55,emissive:0xe8281a,emissiveIntensity:1.5,roughness:.6});MAT.lampP=std({color:0xffa6c4,emissive:0xff4f8e,emissiveIntensity:1.3,roughness:.6});MAT.lampB=std({color:0x9fd0ff,emissive:0x3a8cf0,emissiveIntensity:1.3,roughness:.6});MAT.banS=std({color:0xe86a9a,roughness:.9,side:THREE.DoubleSide});MAT.banR=std({color:0xe3a948,roughness:.9,side:THREE.DoubleSide});MAT.banD=std({color:0xc8423a,roughness:.9,side:THREE.DoubleSide});
 MAT.deer=std({color:0x9a6a45,roughness:.9});MAT.gold=std({color:0xe2b040,roughness:.45,metalness:.3,emissive:0x6a4a10,emissiveIntensity:.5});MAT.robe=std({color:0x3c3a44,roughness:.9});MAT.blanket=std({color:0xc8322c,roughness:.95});
 const HERO={shrine:1,hokora:1,pagode:2,teehaus:3,matsuri:4,bauernhof:5,burgstadt:6,hirsch:7,gaertnerin:8,moench:9,burg:10,hanami:11,ernte:12,huegel:13,wolke:14};
 function plan(t){if(t.feat==='bluetentunnel'&&t.riv.length&&!t.bridge){const p=t.riv[0],i=p.length>>1,dx=p[i+1][0]-p[i-1][0],dz=p[i+1][1]-p[i-1][1],l=Math.hypot(dx,dz);t.bridge={lx:p[i][0],lz:p[i][1],dx:-dz/l,dz:dx/l,len:6.4};t.tun=1}
@@ -548,24 +548,30 @@ function details(t,r){const ok=(lx,lz,dr=2.6,dp=1.6)=>hexDl(lx,lz)>1.2&&(!t.riv.
       {const g2=new THREE.CylinderGeometry(rr*.78,rr*.72,len*1.08,6,1);g2.translate(0,0,0);const o=new V3(0,-rr*.32,0);lim('gold',g2,a.clone().add(o),d,len)}// heller Bauch
       const m=a.clone().add(b).multiplyScalar(.5),up=new V3(0,1,0),bk=d.clone().normalize().multiplyScalar(-.55);if(i>0)fin(i%2?'amber':'red',rr*.55,rr*1.25,m.clone().add(new V3(0,rr*.82,0)),up.clone().add(bk))}// Rückenzacke
     {const a=P(0),d=P(0).sub(P(.05)).normalize();for(const[s,k]of[[-1,'amber'],[0,'red'],[1,'orange']])fin(k,.22,.95,a,d.clone().add(new V3(0,.45*s+.2,.5*s)),.25)}// Schwanzflamme
-    const e=P(1),te=P(1).sub(P(.96));MX=M0.clone().multiply(new THREE.Matrix4().makeTranslation(e.x-.05,e.y+.1,e.z)).multiply(new THREE.Matrix4().makeRotationY(Math.atan2(-te.z,te.x))).multiply(new THREE.Matrix4().makeRotationZ(.22)).multiply(new THREE.Matrix4().makeScale(1.7,1.7,1.7));
-    t.dHead=new V3(.6,0,0).applyMatrix4(MX).toArray();
-    {const g=new THREE.IcosahedronGeometry(.62,1);g.scale(1.2,.95,1);g.translate(.15,.2,0);add('amber',flat(g))}// Schädel
-    {const g=new THREE.CylinderGeometry(.34,.5,1.25,6,1);g.scale(1,1,1.2);lim('amber',g,new V3(.3,.3,0),new V3(1,.12,0),1.25)}// Oberkiefer
-    {const g=new THREE.IcosahedronGeometry(.27,0);g.scale(.8,.75,1.35);g.translate(1.62,.5,0);add('red',flat(g));for(const s of[-1,1])sph('hair',.05,1.83,.55,s*.13)}// Nase
-    box('red',1.15,.1,.74,.95,.03,0,0,0,.12);// roter Gaumenrand
-    {const g=new THREE.CylinderGeometry(.18,.34,1.15,7,1);g.scale(1,1,1.15);lim('red',g,new V3(.3,-.2,0),new V3(1,-.5,0),1.15)}// Unterkiefer
-    {const g=new THREE.IcosahedronGeometry(.36,0);g.scale(1.5,.75,1);g.translate(.6,-.17,0);add('obi',flat(g))}sph('gold',.17,1.0,-.18,0);// Rachen mit Perle
-    for(const s of[-1,1]){for(let j=0;j<5;j++){const x=.6+j*.22,big=j===4;fin('kimono',big?.08:.06,big?.32:.2,new V3(x,.03+.12*(x-.5),s*.38),new V3(0,-1,0),1)}// obere Zähne
-      for(let j=0;j<4;j++){const x=.55+j*.2;fin('kimono',.055,j===3?.28:.18,new V3(x,-.38-.5*(x-.45),s*.27),new V3(.2,1,0),1)}// untere Zähne
-      sph('kimono',.22,.55,.62,s*.38,.85,1,.9);sph('hair',.11,.72,.66,s*.43);sph('kimono',.035,.79,.71,s*.45);// große Augen
-      box('red',.55,.12,.18,.5,.86,s*.36,s*.25,0,-.25);// Augenbraue
-      lim('gold',new THREE.CylinderGeometry(.035,.1,1.15,5),new V3(-.05,.65,s*.25),new V3(-.7,1,s*.45),1.15);lim('gold',new THREE.CylinderGeometry(.025,.06,.45,5),new V3(-.33,1.05,s*.42),new V3(.4,1,s*.25),.45);// Geweih
-      lim('gold',new THREE.CylinderGeometry(.012,.02,1.1,4),new V3(1.55,.35,s*.3),new V3(.6,-.25,s*1),1.1,0);lim('gold',new THREE.CylinderGeometry(.008,.012,.8,4),new V3(2.1,.22,s*1.2),new V3(.2,-1,s*.3),.8,0);// Barteln
-      for(let j=0;j<3;j++)fin(['red','orange','kimono'][j],.26,.95-j*.15,new V3(-.05,.15+j*.12,s*.5),new V3(-.55,.6-j*.55,s*1),.22);// Wangenfächer
-      for(let j=0;j<4;j++){const a=(j+.5)/4*1.6;fin(C[(j+(s>0?1:0))%3],.24,.9,new V3(-.45,.25+Math.cos(a)*.35,s*Math.sin(a)*.4),new V3(-.9,Math.cos(a)*1.1,s*Math.sin(a)*1.1),.25)}}// Mähne
-    fin('orange',.24,.9,new V3(-.45,.62,0),new V3(-.9,1.1,0),.25);
-    for(let j=0;j<7;j++){const z=(j-3)*.1,x=.5+Math.abs(z)*.6+(j%2)*.1;fin(j%2?'amber':'kimono',.07,.75+(j%3)*.15,new V3(x,-.62-.3*(x-.4),z),new V3(-.25,-1,z*.5),.6)}}// Bart
+    /* Kopf: aus Querschnitten gezogene Pappmaché-Form (Schädel mit Stirnwulst und aufgestülpter Schnauze, eigener Unterkiefer), dahinter ein Blattkragen */
+    const e=P(1),te=P(1).sub(P(.96)),HS=1.3,HM=M0.clone().multiply(new THREE.Matrix4().makeTranslation(e.x+.3,e.y+.08,e.z)).multiply(new THREE.Matrix4().makeRotationY(Math.atan2(-te.z,te.x))).multiply(new THREE.Matrix4().makeRotationZ(.14)).multiply(new THREE.Matrix4().makeScale(HS,HS,HS)),JM=HM.clone().multiply(new THREE.Matrix4().makeTranslation(-.1,-.1,0)).multiply(new THREE.Matrix4().makeRotationZ(-.46));
+    MX=HM;t.dHead=new V3(.5,.2,0).applyMatrix4(MX).toArray();
+    const loft=(k,S,n=10,p=.75)=>{const R=S.map(([x,w,yT,yB])=>{const a=[];for(let j=0;j<n;j++){const th=j/n*6.2832,c=Math.cos(th),s=Math.sin(th);a.push(new V3(x,(yT+yB)/2+(yT-yB)/2*Math.sign(s)*Math.pow(Math.abs(s),p),w*Math.sign(c)*Math.pow(Math.abs(c),p)))}return a}),v=[],T=(a,b,c)=>v.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z),L=S.length-1;
+      for(let i=0;i<L;i++)for(let j=0;j<n;j++){const a=R[i][j],b=R[i+1][j],c=R[i+1][(j+1)%n],d=R[i][(j+1)%n];T(a,b,c);T(a,c,d)}
+      const c0=new V3(S[0][0],(S[0][2]+S[0][3])/2,0),c1=new V3(S[L][0],(S[L][2]+S[L][3])/2,0);for(let j=0;j<n;j++){T(c0,R[0][j],R[0][(j+1)%n]);T(c1,R[L][(j+1)%n],R[L][j])}
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(v.length/3*2),2));g.computeVertexNormals();add(k,g)};
+    const leaf=(k,b,d,len,wid,th=.22,n=new V3(1,0,0))=>{const g=new THREE.OctahedronGeometry(1,0),p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i);p.setXYZ(i,p.getX(i)*wid,(y>0?y*.7:y*.3)*len+len*.3,p.getZ(i)*wid*th)}d=d.clone().normalize();const nn=n.clone().addScaledVector(d,-n.dot(d)).normalize(),w=new V3().crossVectors(d,nn);g.applyMatrix4(new THREE.Matrix4().makeBasis(w,d,nn).setPosition(b));add(k,flat(g))};
+    const at=(S,x,c)=>{let i=0;while(i<S.length-2&&S[i+1][0]<x)i++;const f=Math.max(0,Math.min(1,(x-S[i][0])/(S[i+1][0]-S[i][0])));return S[i][c]+(S[i+1][c]-S[i][c])*f},tooth=(x,y,z,l,up)=>fin('kimono',l*.36,l,new V3(x,y,z),new V3(.12,up,0),1);
+    const SK=[[-.6,.44,.5,-.3],[-.32,.56,.74,-.2],[0,.6,.86,-.06],[.28,.52,.66,0],[.58,.38,.42,.05],[.98,.35,.4,.1],[1.3,.41,.52,.17],[1.52,.27,.44,.26]],JW=[[-.05,.4,.02,-.24],[.5,.39,0,-.24],[1,.31,.02,-.19],[1.3,.19,.07,-.07]];
+    for(let j=0;j<11;j++){const a=(j-5)/5*2.5,c=Math.cos(a),s=Math.sin(a);leaf(j%2?'orange':'red',new V3(-.5,.2+c*.36,s*.42),new V3(-.5,c,s),.98,.3)}// Kragen, vordere Reihe
+    for(let j=0;j<10;j++){const a=(j-4.5)/5*2.5,c=Math.cos(a),s=Math.sin(a);leaf('amber',new V3(-.72,.18+c*.34,s*.4),new V3(-.75,c,s),.8,.27)}// hintere Reihe
+    loft('amber',SK);loft('red',SK.slice(3).map(([x,w,,yB])=>[x,w*1.04,yB+.03,yB-.06]));// Schädel, rote Lippe
+    for(const s of[-1,1]){sph('kimono',.2,.2,.58,s*.46);sph('hair',.1,.345,.6,s*.56);sph('kimono',.03,.41,.66,s*.6);{const g=new THREE.IcosahedronGeometry(.25,0);g.scale(1.1,.5,1);g.rotateX(-s*.35);g.translate(.14,.75,s*.42);add('red',flat(g))}// Auge, Brauenwulst
+      {const g=new THREE.IcosahedronGeometry(.15,0);g.translate(1.4,.5,s*.19);add('orange',flat(g))}sph('hair',.04,1.52,.52,s*.2);// Nüstern
+      const h0=new V3(-.12,.72,s*.26),d1=new V3(-.45,1,s*.35).normalize(),h1=h0.clone().addScaledVector(d1,.62);lim('gold',new THREE.CylinderGeometry(.065,.1,.66,6),h0,d1,.66);lim('gold',new THREE.CylinderGeometry(.025,.065,.6,6),h1,new V3(-1,.5,s*.25),.6);lim('gold',new THREE.CylinderGeometry(.02,.05,.36,5),h1,new V3(.35,1,s*.3),.36);// Geweih
+      leaf('amber',new V3(-.22,.42,s*.5),new V3(-.5,.45,s),.72,.2,.3,new V3(.3,1,0));leaf('red',new V3(-.22,.42,s*.53),new V3(-.5,.45,s),.5,.11,.3,new V3(.3,1,0));// Ohr
+      const w0=new V3(1.22,.3,s*.38),dw=new V3(.55,.15,s).normalize(),w1=w0.clone().addScaledVector(dw,.6);lim('gold',new THREE.CylinderGeometry(.02,.032,.62,5),w0,dw,.62);lim('gold',new THREE.CylinderGeometry(.008,.02,.7,5),w1,new V3(-.45,-.35,s*.7),.7);// Barteln
+      for(let j=0;j<5;j++){const x=.5+j*.2;tooth(x,at(SK,x,3)-.04,s*at(SK,x,1)*.84,j===4?.3:.17,-1)}}
+    {const g=new THREE.IcosahedronGeometry(.34,0);g.scale(1.3,.8,1);g.translate(.15,-.02,0);add('obi',flat(g))}// Rachen
+    MX=JM;loft('amber',JW);loft('red',JW.map(([x,w,yT])=>[x,w*1.04,yT+.06,yT-.03]));loft('red',[[.15,.17,.1,.03],[.6,.2,.12,.05],[.95,.15,.2,.1],[1.12,.08,.3,.24]],8);sph('gold',.16,.78,.3,0);// Unterkiefer, Lippe, Zunge, Perle
+    for(const s of[-1,1]){for(let j=0;j<4;j++){const x=.42+j*.22;tooth(x,at(JW,x,2)+.05,s*at(JW,x,1)*.84,j===3?.26:.16,1)}
+      for(let j=0;j<6;j++){const x=.02+j*.2;leaf(j%2?'beard':'amber',new V3(x,at(JW,x,3)+.04,s*at(JW,x,1)*.55),new V3(-.55,-1,s*.2),.3+(j%3)*.09,.07,.5,new V3(0,0,1))}}
+    for(let j=0;j<3;j++)leaf(j===1?'beard':'amber',new V3(1.1,-.06,(j-1)*.09),new V3(-.3,-1,(j-1)*.2),.6-Math.abs(j-1)*.14,.085,.5,new V3(0,0,1))}// Bart
   if(t.feat==='bauernhof'&&t.hero){const h=t.hero;at(t.x+h.lx+3.6,t.z+h.lz+2.2,.9);hasa();at(t.x+h.lx-3.4,t.z+h.lz+2.6,-.5);hasa()}
   if(t.bonsai)for(let k=0;k<60;k++){const lx=(r()-.5)*2*A,lz=(r()-.5)*2*R;if(!ok(lx,lz)||hexDl(lx,lz)<2||weights(t,lx,lz,t.x+lx,t.z+lz)[3]<.8)continue;at(t.x+lx,t.z+lz,r()*6);bonsai();break}
   if(t.hero&&t.hero.k!==5){const h=t.hero,x=t.x+h.lx,z=t.z+h.lz,ry=(r()-.5)*.8;h.ry=ry;at(x,z,ry);
