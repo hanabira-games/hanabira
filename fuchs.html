@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hanabira · Fuchs-Testseite</title>
+<title>Hanabira · Fell-Testseite (Fuchs, Hase)</title>
 <meta name="robots" content="noindex">
 <script>/* Testseite für das Fell des Fuchses: öffnet den Atmosphäre-Modus mit nur einem Plättchen und dem Fuchs */
-(function(){var q=new URLSearchParams(location.search),fur=q.get('fur')||'2';location.replace('atmos.html?studio=1&life=fox&tile=SSSSSS&id=3&ty=-0.9&nodof&fur='+encodeURIComponent(fur)+(q.has('gras')?'&gras':''))})()</script>
+(function(){var q=new URLSearchParams(location.search),fur=q.get('fur')||'2';var t=q.get('tier')==='hase'||q.get('life')==='hare'?'hare':'fox';location.replace('atmos.html?studio=1&life='+t+'&tile=SSSSSS&id=3&ty='+(t==='hare'?'-1':'-0.9')+'&nodof&fur='+encodeURIComponent(fur)+(q.has('gras')?'&gras':''))})()</script>
 </head>
 <body style="background:#1b1622;color:#fff;font:15px system-ui,sans-serif"><noscript>Bitte JavaScript aktivieren.</noscript></body>
 </html>

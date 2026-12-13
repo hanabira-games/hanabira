@@ -650,16 +650,17 @@ function nearSw(g,mid,near){if(SNAPPING){mid.visible=true;near.visible=false;ret
 function ell(k,r,x,y,z,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0){const R=r*Math.max(sx,sy,sz),g=R<.02?new THREE.SphereGeometry(r,10,7):R<.05?new THREE.SphereGeometry(r,14,10):new THREE.SphereGeometry(r,20,14);const T=new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx,ry,rz,'YXZ')).premultiply(new THREE.Matrix4().makeTranslation(x,y,z)).multiply(new THREE.Matrix4().makeScale(sx,sy,sz));g.applyMatrix4(T);
   /* vereinfachte Fins: grobe Hilfskugel mit wenigen Kanten */if(FURL&&FURTEX){const c=new THREE.SphereGeometry(r,R<.05?8:11,R<.05?6:8);c.applyMatrix4(T);FURC=c.toNonIndexed()}if(FURL&&FURTEX)FURE={m:T,r};add(k,g)}
 /* Hase nah: Körper aus Hinterteil, Rumpf und Brust, lange Hinterläufe, Vorderpfoten, Kopf mit Schnauze, Augen mit Glanzpunkt, Schnurrhaare, Blume (Schwanz) */
-function hareN(C,B){
-  ell(C,.1,0,.118,-.03,.96,1,1.45,.12);ell(C,.07,0,.128,.085,.95,1,1.1);ell(B,.058,0,.095,.08,.8,.72,1.25);
-  for(const sx of[-1,1]){ell(C,.062,sx*.06,.095,-.065,.62,1,1.25);ell(C,.026,sx*.058,.02,.0,.75,.55,2.7);ell(B,.017,sx*.058,.012,.06,.9,.5,1.4);
-    cyl(C,.018,.014,.09,sx*.036,.05,.13,8);ell(B,.018,sx*.036,.01,.142,1,.65,1.35)}
-  ell(C,.062,0,.22,.155,.88,.92,1.12,-.25);ell(C,.036,0,.198,.205,1,.9,1);ell(B,.024,0,.186,.213,1,.68,.85);ell('#c9867c',.009,0,.206,.238,1.25,.8,.8);
+function hareN(C,B){const Bk=[0,-.15,-1],Dn=[0,-1,-.3];
+  fur(.016,Bk,()=>{ell(C,.1,0,.118,-.03,.96,1,1.45,.12);ell(C,.07,0,.128,.085,.95,1,1.1);for(const sx of[-1,1])ell(C,.062,sx*.06,.095,-.065,.62,1,1.25)});
+  fur(.02,Dn,()=>ell(B,.058,0,.095,.08,.8,.72,1.25));
+  for(const sx of[-1,1]){fur(.008,[0,0,1],()=>ell(C,.026,sx*.058,.02,.0,.75,.55,2.7));ell(B,.017,sx*.058,.012,.06,.9,.5,1.4);
+    fur(.007,Dn,()=>cyl(C,.018,.014,.09,sx*.036,.05,.13,8));ell(B,.018,sx*.036,.01,.142,1,.65,1.35)}
+  fur(.011,[0,.15,-1],()=>{ell(C,.062,0,.22,.155,.88,.92,1.12,-.25);ell(C,.036,0,.198,.205,1,.9,1)});fur(.012,Dn,()=>ell(B,.024,0,.186,.213,1,.68,.85));ell('#c9867c',.009,0,.206,.238,1.25,.8,.8);
   cyl('#3a2a24',.0025,.0025,.022,0,.185,.236,4);
-  for(const sx of[-1,1]){ell('#1d1612',.015,sx*.043,.232,.18,.75,1,1.05);ell('#ffffff',.0045,sx*.051,.239,.19);ell(B,.014,sx*.022,.19,.2,.9,.8,1);
+  for(const sx of[-1,1]){ell('#1d1612',.015,sx*.043,.232,.18,.75,1,1.05);ell('#ffffff',.0045,sx*.051,.239,.19);fur(.012,[sx*.5,-.5,-.6],()=>ell(B,.014,sx*.022,.19,.2,.9,.8,1));
     for(let i=0;i<3;i++)cyl(C,.001,.0006,.065,sx*.058,.192-i*.006,.214-i*.006,3,0,Math.PI/2+sx*(i-1)*.14)}
-  ell(B,.036,0,.155,-.152,1,1,.85)}
-function hareEar(C,In,tip){ell(C,.03,0,.082,0,1,2.75,.38);ell(In,.021,0,.084,.007,1,2.7,.22);if(tip)ell(CK_,.011,0,.157,0,1.3,1.5,.5)}
+  /* Blume: besonders flauschig */fur(.026,null,()=>ell(B,.036,0,.155,-.152,1,1,.85))}
+function hareEar(C,In,tip){fur(.007,[0,1,0],()=>ell(C,.03,0,.082,0,1,2.75,.38));ell(In,.021,0,.084,.007,1,2.7,.22);if(tip)ell(CK_,.011,0,.157,0,1.3,1.5,.5)}
 /* ---- Fell mit Fins: an jeder Kante der Fellteile steht ein schmaler Streifen nach außen, mit einer Haar-Textur mit Alpha.
    Sichtbar nur dort, wo die Fläche zur Kamera hin kippt (Umriss), daher wirkt der Rand fransig, die Fläche bleibt ruhig. */
 function fur(L,flow,fn){if(!FURMODE)return fn();const a=FURL,b=FURF;FURL=L;FURF=flow||null;fn();FURL=a;FURF=b}
@@ -886,8 +887,8 @@ const MK={
     return{G,acts:[tt=>{m.scale.y=1+.012*Math.sin(tt*.7+ph);m.rotation.x=.1*Math.pow(Math.max(0,Math.sin(tt*.045+ph)),12)}]}},
   hare(t,o,q){if(t.ty.filter(v=>v===0).length<2)return null;const{free,spot}=spotter(t,o,q),p=spot((lx,lz,x,z)=>free(lx,lz,1.6)&&hexDl(lx,lz)>2.6&&weights(t,lx,lz,x,z)[0]>.6);if(!p)return null;
     const G=new THREE.Group(),x=t.x+p[0],z=t.z+p[1],br=q()<.5,C=br?'#b89a7a':'#e9e2d6',B=br?'#efe3cf':'#f8f4ee',In=br?'#d9a99a':'#efb9b0',ph=q()*6,rr=.7,m=new THREE.Group(),m0=actor(()=>{sph(C,.11,0,.11,0,.9,1,1.35);sph(C,.07,0,.24,.11);for(const sx of[-1,1])cyl(C,.014,.02,.125,sx*.03,.34,.08,5,-.2,0);sph('#fff6ea',.04,0,.1,-.15)});
-    /* Nahfassung mit beweglichen Ohren */const mN=actor(()=>hareN(C,B)),ears=[-1,1].map(sx=>{const e=actor(()=>hareEar(C,In,br));e.position.set(sx*.026,.265,.135);e.rotation.set(-.42,0,sx*.2);mN.add(e);return e});mN.visible=false;m.add(m0,mN);m.scale.setScalar(1.2);G.add(m);keepOut(t,x,z,1.6);
-    return{G,acts:[tt=>{if(nearSw(m,m0,mN)){const tw=Math.pow(Math.max(0,Math.sin(tt*.9+ph)),14);ears.forEach((e,i)=>{e.rotation.x=-.42+.3*tw*(i?1:-.4)+.05*Math.sin(tt*.5+i);e.rotation.z=(i?1:-1)*(.2+.12*tw)})}const c=tt/8.8+ph,k=Math.floor(c),f=c-k,mv=Math.min(1,f/.114),a=(k+mv*mv*(3-2*mv))*.95,px=x+Math.cos(a)*rr,pz=z+Math.sin(a)*rr;m.position.set(px,height(px,pz)-.01+(mv<1?.16*Math.abs(Math.sin(mv*Math.PI*3)):0),pz);m.rotation.y=-a+(mv<1?0:.5*Math.sin(tt*.3+ph))}]}},
+    /* Nahfassung mit beweglichen Ohren */const mN=furActor(()=>hareN(C,B)),ears=[-1,1].map(sx=>{const e=furActor(()=>hareEar(C,In,br));e.position.set(sx*.026,.265,.135);e.rotation.set(-.42,0,sx*.2);mN.add(e);return e});mN.visible=false;m.add(m0,mN);m.scale.setScalar(1.2);G.add(m);keepOut(t,x,z,1.6);
+    return{G,acts:[tt=>{if(nearSw(m,m0,mN)){const tw=Math.pow(Math.max(0,Math.sin(tt*.9+ph)),14);ears.forEach((e,i)=>{e.rotation.x=-.42+.3*tw*(i?1:-.4)+.05*Math.sin(tt*.5+i);e.rotation.z=(i?1:-1)*(.2+.12*tw)})}const c=STUDIO?ph:tt/8.8+ph,k=Math.floor(c),f=STUDIO?.9:c-k,mv=Math.min(1,f/.114),a=(k+mv*mv*(3-2*mv))*.95,px=x+Math.cos(a)*rr,pz=z+Math.sin(a)*rr;m.position.set(px,height(px,pz)-.01+(mv<1?.16*Math.abs(Math.sin(mv*Math.PI*3)):0),pz);m.rotation.y=-a+(mv<1?0:.5*Math.sin(tt*.3+ph))}]}},
   fox(t,o,q){if(t.ty.filter(v=>v===0).length<2)return null;const{free,spot}=spotter(t,o,q),p=spot((lx,lz,x,z)=>free(lx,lz,1.2)&&weights(t,lx,lz,x,z)[0]>.6);if(!p)return null;
     const G=new THREE.Group(),x=t.x+p[0],z=t.z+p[1],F='#cf6a2e',Wt='#f3ece0',ph=q()*6,m=fput(G,new THREE.Group(),x,z,q()*6.28),m0=actor(()=>{sph(F,.17,0,.2,0,.9,1.1,1.25);sph(Wt,.1,0,.2,.14);sph(F,.11,0,.44,.12,1,.9,1.1);const s=new THREE.ConeGeometry(.05,.14,6);s.rotateX(Math.PI/2);s.translate(0,.42,.27);add(Wt,s);for(const sx of[-1,1]){const g=new THREE.ConeGeometry(.04,.11,4);g.translate(sx*.065,.57,.1);add(CK_,g)}}),
       tail=actor(()=>{sph(F,.085,0,0,-.2,1,1,2.3);sph(Wt,.06,0,0,-.4)});tail.position.set(0,.12,-.12);m0.add(tail);
@@ -1444,9 +1445,9 @@ if(window.__atmos)window.__atmos.wake=wake;
 if(GAME)for(const e of['pointerdown','pointermove','wheel','keydown','touchstart'])addEventListener(e,()=>{try{parent.HBidle&&parent.HBidle.wake()}catch(_){}},{capture:true,passive:true});
 /* Testseite fuchs.html (?studio): nur ein Plättchen mit dem Fuchs, Bäume ausgeblendet, Kamera nah am Tier, Fell-Modus umschaltbar */
 if(STUDIO){const top=document.getElementById('uiTop'),box=document.createElement('div');
-  box.innerHTML='<b>Fuchs · Fell-Test</b><br><label>Fell <select id="oFur"><option value="0">glatt</option><option value="1">Fins an allen Kanten</option><option value="2">vereinfachte Fins + Felltextur</option><option value="3">… + 3 Shells</option><option value="4">… + 6 Shells</option></select></label><label><input type="checkbox" id="oGr"> Gras</label><small id="oFS"></small>';
-  if(top){top.innerHTML='';top.appendChild(box)}const sel=document.getElementById('oFur'),gr=document.getElementById('oGr');sel.value=String(FURMODE);
+  box.innerHTML='<b>Fell-Test</b><br><label>Tier <select id="oTier"><option value="fox">Fuchs</option><option value="hare">Hase</option></select></label><label>Fell <select id="oFur"><option value="0">glatt</option><option value="1">Fins an allen Kanten</option><option value="2">vereinfachte Fins + Felltextur</option><option value="3">… + 3 Shells</option><option value="4">… + 6 Shells</option></select></label><label><input type="checkbox" id="oGr"> Gras</label><small id="oFS"></small>';
+  if(top){top.innerHTML='';top.appendChild(box)}const sel=document.getElementById('oFur'),gr=document.getElementById('oGr'),ti=document.getElementById('oTier'),KIND=Q.get('life')||'fox';sel.value=String(FURMODE);ti.value=KIND;ti.onchange=()=>{const u=new URL(location.href);u.searchParams.set('life',ti.value);location.replace(u)};
   sel.onchange=()=>{const u=new URL(location.href);u.searchParams.set('fur',sel.value);location.replace(u)};gr.checked=Q.has('gras');DBGH=gr.checked?1:2;gr.onchange=()=>{DBGH=gr.checked?1:2};
   const fs=document.getElementById('oFS');let placed=false;
-  setInterval(()=>{const A=window.__atmos;if(!A||A.busy())return;if(!placed){const f=A.fx().find(f=>f[0]==='fox');if(!f)return;placed=true;const o=A.orb;o.tx=f[1];o.tz=f[2];o.td=2.2;o.tel=.2;o.taz=f[3]+.7;A.snap()}
-    const r=A.furStat(),k=v=>(v/1000).toFixed(1).replace('.',',')+' Tsd.';fs.textContent='Dreiecke Fuchs: Grundform '+k(r.near)+(r.surf?' · Felltextur-Fläche '+k(r.surf):'')+(r.border?' · Grenzfransen '+k(r.border):'')+(r.fin?' · Fins '+k(r.fin):'')+(r.shell?' · Shells '+k(r.shell):'')+' (nah unter 16 Einheiten)'},600)}
+  setInterval(()=>{const A=window.__atmos;if(!A||A.busy())return;if(!placed){const f=A.fx().find(f=>f[0]===KIND);if(!f)return;placed=true;const o=A.orb;o.tx=f[1];o.tz=f[2];o.td=2.2;o.tel=.2;o.taz=f[3]+.7;A.snap()}
+    const r=A.furStat(),k=v=>(v/1000).toFixed(1).replace('.',',')+' Tsd.';fs.textContent='Dreiecke '+(KIND==='hare'?'Hase':'Fuchs')+': Grundform '+k(r.near)+(r.surf?' · Felltextur-Fläche '+k(r.surf):'')+(r.border?' · Grenzfransen '+k(r.border):'')+(r.fin?' · Fins '+k(r.fin):'')+(r.shell?' · Shells '+k(r.shell):'')+' (nah unter 16 Einheiten)'},600)}
