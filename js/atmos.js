@@ -243,7 +243,9 @@ const BK={};let MX=new THREE.Matrix4(),LOMODE=0;/* 1: Teile nur für nah und mit
 /* REC: Liste, in die add() die Teile eines Hauses in Hauskoordinaten mitschreibt (Häuser-Cache, siehe house()) */
 let REC=null;
 /* Fell-Fins: Teile, die zwischen fur(L,…) entstehen, bekommen später Fransen der Länge L (siehe finGeo) */
-let FURL=0,FURF=null,FURC=null,FURE=null,FURNS=false;const FURS=[];
+let FURL=0,FURF=null,FURC=null,FURE=null,FURNS=false,LOWP=false;
+/* LOWP: dieselben Bauanleitungen (hareN, foxN …) als Low-Poly-Fassung für die mittlere Distanz: wenige Segmente, kein Fell, winzige Details entfallen */
+const lowp=fn=>{LOWP=true;try{return fn()}finally{LOWP=false}};const FURS=[];
 /* Fell-Modus (Testseite ?fur=): 0 glatt, 1 Fins an jeder Kante (fein), 2 vereinfachte Fins + Felltextur, 3 dazu 3 Shells, 4 dazu 6 Shells */
 const FURMODE=Q.has('fur')?+Q.get('fur'):2,FURTEX=FURMODE>=2,FURB=!Q.has('noborder');
 function add(k,g,lo){const tb=g.userData.tube;if(g.index)g=g.toNonIndexed();g.userData={};/* clone() teilt userData mit der Vorlage: ohne eigenes Objekt landeten alle Fernfassungen einer Steinform am selben Ort */for(const n of Object.keys(g.attributes))if(n!=='position'&&n!=='normal'&&n!=='uv')g.deleteAttribute(n);
@@ -258,7 +260,7 @@ function add(k,g,lo){const tb=g.userData.tube;if(g.index)g=g.toNonIndexed();g.us
 function box(k,w,h,d,x,y,z,ry=0,rx=0,rz=0){const g=new THREE.BoxGeometry(w,h,d),uv=g.attributes.uv,S=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];
   for(let f=0;f<6;f++)for(let i=0;i<4;i++){const j=f*4+i;uv.setXY(j,uv.getX(j)*S[f][0]*.5,uv.getY(j)*S[f][1]*.5)}
   if(rx||ry||rz)g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx,ry,rz)));g.translate(x,y,z);add(k,g)}
-function cyl(k,r0,r1,h,x,y,z,seg=14,rx=0,rz=0){const g=new THREE.CylinderGeometry(r0,r1,h,seg);if(rx||rz)g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx,0,rz)));g.translate(x,y,z);add(k,g)}
+function cyl(k,r0,r1,h,x,y,z,seg=14,rx=0,rz=0){if(LOWP){if(r0<.003&&r1<.003)return;seg=Math.max(4,Math.ceil(seg/2))}const g=new THREE.CylinderGeometry(r0,r1,h,seg);if(rx||rz)g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx,0,rz)));g.translate(x,y,z);add(k,g)}
 function sph(k,r,x,y,z,sx=1,sy=1,sz=1){const R=r*Math.max(sx,sy,sz),g=R<.08?new THREE.SphereGeometry(r,8,6):R<.16?new THREE.SphereGeometry(r,10,7):R<.35?new THREE.SphereGeometry(r,14,9):new THREE.SphereGeometry(r,18,12);g.scale(sx,sy,sz);g.translate(x,y,z);add(k,g)}
 function tube(pts,rr,seg,vs=1){const n=pts.length,pos=[],nor=[],uv=[],idx=[],N=new V3(),B=new V3();let pt=null,len=0;
   for(let i=0;i<n;i++){const t=new V3().subVectors(pts[Math.min(i+1,n-1)],pts[Math.max(i-1,0)]).normalize();
@@ -645,9 +647,9 @@ function wingM(){box(CW_,.95,.02,.34,.5,0,0);box(CK_,.32,.022,.3,1.05,0,-.03)}
 const fput=(G,m,x,z,ry,y)=>{m.position.set(x,y??height(x,z)-.02,z);m.rotation.y=ry||0;G.add(m);return m};
 /* Nahfassungen der Tiere: ist die Kamera ganz nah (unter rund 16 Einheiten, bei Geschwindigkeit/Mobil 12), zeigt sich ein fein gebautes Modell,
    sonst das bisherige für die mittlere Distanz. Die Fern-Momentaufnahme (fxSnap) nimmt immer das mittlere. */
-const NEARD=16,nearV=new V3();let SNAPPING=false;
+const NEARD=Q.has('neard')?+Q.get('neard'):16,nearV=new V3();let SNAPPING=false;
 function nearSw(g,mid,near){if(SNAPPING){mid.visible=true;near.visible=false;return false}g.getWorldPosition(nearV);const k=opt.fast||LOW?.75:1,d=nearV.distanceTo(camera.position),on=d<NEARD*k+(near.visible?1:-1);if(on!==near.visible){near.visible=on;mid.visible=!on}return on}
-function ell(k,r,x,y,z,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0){const R=r*Math.max(sx,sy,sz),g=R<.02?new THREE.SphereGeometry(r,10,7):R<.05?new THREE.SphereGeometry(r,14,10):new THREE.SphereGeometry(r,20,14);const T=new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx,ry,rz,'YXZ')).premultiply(new THREE.Matrix4().makeTranslation(x,y,z)).multiply(new THREE.Matrix4().makeScale(sx,sy,sz));g.applyMatrix4(T);
+function ell(k,r,x,y,z,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0){const R=r*Math.max(sx,sy,sz);if(LOWP&&R<.006)return;const g=LOWP?(R<.03?new THREE.SphereGeometry(r,6,4):new THREE.SphereGeometry(r,9,6)):R<.02?new THREE.SphereGeometry(r,10,7):R<.05?new THREE.SphereGeometry(r,14,10):new THREE.SphereGeometry(r,20,14);const T=new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx,ry,rz,'YXZ')).premultiply(new THREE.Matrix4().makeTranslation(x,y,z)).multiply(new THREE.Matrix4().makeScale(sx,sy,sz));g.applyMatrix4(T);
   /* vereinfachte Fins: grobe Hilfskugel mit wenigen Kanten */if(FURL&&FURTEX){const c=new THREE.SphereGeometry(r,R<.05?8:11,R<.05?6:8);c.applyMatrix4(T);FURC=c.toNonIndexed()}if(FURL&&FURTEX)FURE={m:T,r};add(k,g)}
 /* Hase nah: Körper aus Hinterteil, Rumpf und Brust, lange Hinterläufe, Vorderpfoten, Kopf mit Schnauze, Augen mit Glanzpunkt, Schnurrhaare, Blume (Schwanz) */
 function hareN(C,B){const Bk=[0,-.15,-1],Dn=[0,-1,-.3];
@@ -663,7 +665,7 @@ function hareN(C,B){const Bk=[0,-.15,-1],Dn=[0,-1,-.3];
 function hareEar(C,In,tip){fur(.007,[0,1,0],()=>ell(C,.03,0,.082,0,1,2.75,.38));ell(In,.021,0,.084,.007,1,2.7,.22);if(tip)ell(CK_,.011,0,.157,0,1.3,1.5,.5)}
 /* ---- Fell mit Fins: an jeder Kante der Fellteile steht ein schmaler Streifen nach außen, mit einer Haar-Textur mit Alpha.
    Sichtbar nur dort, wo die Fläche zur Kamera hin kippt (Umriss), daher wirkt der Rand fransig, die Fläche bleibt ruhig. */
-function fur(L,flow,fn){if(!FURMODE)return fn();const a=FURL,b=FURF;FURL=L;FURF=flow||null;fn();FURL=a;FURF=b}
+function fur(L,flow,fn){if(!FURMODE||LOWP)return fn();const a=FURL,b=FURF;FURL=L;FURF=flow||null;fn();FURL=a;FURF=b}
 let FURT=null,FURM=null;
 function furTex(){if(FURT)return FURT;const W=256,H=128,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),r=rng(4711);
   for(let i=0;i<760;i++){const px=r()*W,h=H*(.35+.65*Math.pow(r(),.6)),bend=(r()-.5)*14,w=.8+r()*1.6,v=Math.floor(170+85*r());
@@ -755,7 +757,7 @@ function tuft(k,p,d,len,w,flat=.45){const g=new THREE.ConeGeometry(w,len,4);g.sc
 function disc(k,r,c,n,off,sx,sy,rz=0){const v=new V3(...n).normalize();ell(k,r,c[0]+v.x*off,c[1]+v.y*off,c[2]+v.z*off,sx,sy,.18,-Math.asin(v.y),Math.atan2(v.x,v.z),rz)}
 /* Loft: Ringe [z, cy, rx, ry] entlang der Achse +z, nur der Bogen a0..a1 (Ellipse x=rx·cos a, y=cy+ry·sin a), als zusammenhängende Fläche.
    Zwei Bögen mit gleichen Ringen schließen nahtlos aneinander (z. B. oben rot, unten weiß). */
-function loft(k,rings,a0,a1,sa=10,sub=3){const R=[];for(let i=0;i<rings.length-1;i++)for(let j=0;j<sub;j++){const f=j/sub,s=f*f*(3-2*f),A=rings[i],B=rings[i+1];R.push(A.map((v,m)=>v+(B[m]-v)*(m===0?f:s)))}R.push(rings[rings.length-1]);
+function loft(k,rings,a0,a1,sa=10,sub=3){if(LOWP){sa=Math.max(3,Math.ceil(sa/2.5));sub=1}const R=[];for(let i=0;i<rings.length-1;i++)for(let j=0;j<sub;j++){const f=j/sub,s=f*f*(3-2*f),A=rings[i],B=rings[i+1];R.push(A.map((v,m)=>v+(B[m]-v)*(m===0?f:s)))}R.push(rings[rings.length-1]);
   const pos=[],nor=[],uv=[],idx=[];let len=0;for(let i=0;i<R.length;i++){const[z,cy,rx,ry]=R[i],P=R[Math.max(0,i-1)],N=R[Math.min(R.length-1,i+1)],dz=Math.max(1e-4,N[0]-P[0]),drx=(N[2]-P[2])/dz,dry=(N[3]-P[3])/dz,dcy=(N[1]-P[1])/dz;if(i)len+=Math.hypot(z-R[i-1][0],cy-R[i-1][1]);
     for(let j=0;j<=sa;j++){const a=a0+(a1-a0)*j/sa,c=Math.cos(a),sn=Math.sin(a),x=rx*c,y=cy+ry*sn;const nx=c/Math.max(rx,1e-4),ny=sn/Math.max(ry,1e-4),nz=-(nx*drx*c+ny*(dcy+dry*sn));const l=Math.hypot(nx,ny,nz)||1;
       pos.push(x,y,z);nor.push(nx/l,ny/l,nz/l);uv.push((a-a0)/6.283*2,len)}}
@@ -781,10 +783,10 @@ function foxN(F,W){const K=CK_,B=[0,-.25,-1],Dn=[0,-1,-.2];
     fur(.01,null,()=>{const o=new THREE.ConeGeometry(.058,.158,4,3);o.rotateY(Math.PI/4);o.scale(1,1,.3);o.rotateZ(-sx*.28);o.translate(sx*.058,.575,.085);add(K,o)});
     fur(.022,[0,1,.3],()=>{const n2=new THREE.ConeGeometry(.042,.118,4,3);n2.rotateY(Math.PI/4);n2.scale(1,1,.22);n2.rotateZ(-sx*.28);n2.translate(sx*.055,.56,.094);add('#efe2c8',n2)})}}
 /* buschige Lute, im Ursprung am Rumpf angesetzt, legt sich seitlich um die Pfoten: rot, zur Mitte dunkel, cremefarbene Spitze; lange Fins */
-function foxTail(F,W){const pts=[[0,0,0],[0,-.05,-.1],[.07,-.06,-.18],[.17,-.055,-.17],[.24,-.06,-.07],[.25,-.07,.05],[.21,-.08,.15]],N=24,rr=[];
+function foxTail(F,W){const pts=[[0,0,0],[0,-.05,-.1],[.07,-.06,-.18],[.17,-.055,-.17],[.24,-.06,-.07],[.25,-.07,.05],[.21,-.08,.15]],N=LOWP?11:24,rr=[];
   const rf=u=>.018+.058*Math.sin(Math.min(1,u*1.25)*Math.PI*.82);for(let i=0;i<N;i++){const u=i/(N-1);rr.push(u<.8?rf(u):rf(.8)*Math.sqrt(Math.max(0,1-Math.pow((u-.8)/.2,2)))+.004)}/* volle, runde Spitze */
-  const c=new THREE.CatmullRomCurve3(pts.map(p=>new V3(...p))),P=c.getPoints(N-1),c1=9,c2=19;
-  /* tube() wickelt die Dreiecke nach innen; für die beidseitig beleuchtete Fläche umdrehen, sonst wirkt die Röhre von außen hohl und dunkel */const T=(p,r)=>{const g=tube(p,r,12),ix=g.index.array;for(let i=0;i<ix.length;i+=3){const t=ix[i+1];ix[i+1]=ix[i+2];ix[i+2]=t}return g};
+  const c=new THREE.CatmullRomCurve3(pts.map(p=>new V3(...p))),P=c.getPoints(N-1),c1=Math.round(N*9/24),c2=Math.round(N*19/24);
+  /* tube() wickelt die Dreiecke nach innen; für die beidseitig beleuchtete Fläche umdrehen, sonst wirkt die Röhre von außen hohl und dunkel */const T=(p,r)=>{const g=tube(p,r,LOWP?6:12),ix=g.index.array;for(let i=0;i<ix.length;i+=3){const t=ix[i+1];ix[i+1]=ix[i+2];ix[i+2]=t}return g};
   fur(.045,null,()=>{add(F,T(P.slice(0,c1+1),rr.slice(0,c1+1)));FURNS=true;add('#5b3524',T(P.slice(c1,c2+1),rr.slice(c1,c2+1)));FURNS=false;/* weiße Spitze minimal dicker, damit sie den dunklen Teil überdeckt */add('#eadcc0',T(P.slice(c2),rr.slice(c2).map(v=>v*1.07)));ell('#eadcc0',.016,P[N-1].x,P[N-1].y,P[N-1].z)})}
 function spotter(t,o,q){const tr=o.trees||[],near=(l,lx,lz,f)=>l.some(p=>Math.hypot(p[0]-t.x-lx,p[1]-t.z-lz)<(f||p[2]));
   const free=(lx,lz,rr=.9)=>hexDl(lx,lz)>1.8&&(!t.riv.length||riverD(t,lx,lz)>3)&&(!t.path.length||polyD(t.path,lx,lz)>1.5)&&!t.pads.some(p=>Math.hypot(t.x+lx-p.x,t.z+lz-p.z)<p.r+rr)&&!(t.zr||[]).some(z=>Math.hypot(z[0]-lx,z[1]-lz)<1.3)&&!near(tr,lx,lz,1.2)&&!near(t.keep||[],lx,lz);
@@ -886,14 +888,13 @@ const MK={
     const m=fput(G,actor(()=>person({mat:'robe',sit:1,obi:'woodD'})),x,z,ry,y+.14);keepOut(t,x,z,2);
     return{G,acts:[tt=>{m.scale.y=1+.012*Math.sin(tt*.7+ph);m.rotation.x=.1*Math.pow(Math.max(0,Math.sin(tt*.045+ph)),12)}]}},
   hare(t,o,q){if(t.ty.filter(v=>v===0).length<2)return null;const{free,spot}=spotter(t,o,q),p=spot((lx,lz,x,z)=>free(lx,lz,1.6)&&hexDl(lx,lz)>2.6&&weights(t,lx,lz,x,z)[0]>.6);if(!p)return null;
-    const G=new THREE.Group(),x=t.x+p[0],z=t.z+p[1],br=q()<.5,C=br?'#b89a7a':'#e9e2d6',B=br?'#efe3cf':'#f8f4ee',In=br?'#d9a99a':'#efb9b0',ph=q()*6,rr=.7,m=new THREE.Group(),m0=actor(()=>{sph(C,.11,0,.11,0,.9,1,1.35);sph(C,.07,0,.24,.11);for(const sx of[-1,1])cyl(C,.014,.02,.125,sx*.03,.34,.08,5,-.2,0);sph('#fff6ea',.04,0,.1,-.15)});
-    /* Nahfassung mit beweglichen Ohren */const mN=furActor(()=>hareN(C,B)),ears=[-1,1].map(sx=>{const e=furActor(()=>hareEar(C,In,br));e.position.set(sx*.026,.265,.135);e.rotation.set(-.42,0,sx*.2);mN.add(e);return e});mN.visible=false;m.add(m0,mN);m.scale.setScalar(1.2);G.add(m);keepOut(t,x,z,1.6);
-    return{G,acts:[tt=>{if(nearSw(m,m0,mN)){const tw=Math.pow(Math.max(0,Math.sin(tt*.9+ph)),14);ears.forEach((e,i)=>{e.rotation.x=-.42+.3*tw*(i?1:-.4)+.05*Math.sin(tt*.5+i);e.rotation.z=(i?1:-1)*(.2+.12*tw)})}const c=STUDIO?ph:tt/8.8+ph,k=Math.floor(c),f=STUDIO?.9:c-k,mv=Math.min(1,f/.114),a=(k+mv*mv*(3-2*mv))*.95,px=x+Math.cos(a)*rr,pz=z+Math.sin(a)*rr;m.position.set(px,height(px,pz)-.01+(mv<1?.16*Math.abs(Math.sin(mv*Math.PI*3)):0),pz);m.rotation.y=-a+(mv<1?0:.5*Math.sin(tt*.3+ph))}]}},
+    const G=new THREE.Group(),x=t.x+p[0],z=t.z+p[1],br=q()<.5,C=br?'#b89a7a':'#e9e2d6',B=br?'#efe3cf':'#f8f4ee',In=br?'#d9a99a':'#efb9b0',ph=q()*6,rr=.7,m=new THREE.Group(),m0=lowp(()=>{const a=actor(()=>hareN(C,B));for(const sx of[-1,1]){const e=actor(()=>hareEar(C,In,br));e.position.set(sx*.026,.265,.135);e.rotation.set(-.42,0,-sx*.2);a.add(e)}return a});/* mittlere Distanz: dieselbe Form als Low-Poly */
+    /* Nahfassung mit beweglichen Ohren */const mN=furActor(()=>hareN(C,B)),ears=[-1,1].map(sx=>{const e=furActor(()=>hareEar(C,In,br));e.position.set(sx*.026,.265,.135);e.rotation.set(-.42,0,-sx*.2);mN.add(e);return e});mN.visible=false;m.add(m0,mN);m.scale.setScalar(1.2);G.add(m);keepOut(t,x,z,1.6);
+    return{G,acts:[tt=>{if(nearSw(m,m0,mN)){const tw=Math.pow(Math.max(0,Math.sin(tt*.9+ph)),14);ears.forEach((e,i)=>{e.rotation.x=-.42+.3*tw*(i?1:-.4)+.05*Math.sin(tt*.5+i);e.rotation.z=(i?-1:1)*(.2+.12*tw)})}const c=STUDIO?ph:tt/8.8+ph,k=Math.floor(c),f=STUDIO?.9:c-k,mv=Math.min(1,f/.114),a=(k+mv*mv*(3-2*mv))*.95,px=x+Math.cos(a)*rr,pz=z+Math.sin(a)*rr;m.position.set(px,height(px,pz)-.01+(mv<1?.16*Math.abs(Math.sin(mv*Math.PI*3)):0),pz);m.rotation.y=-a+(mv<1?0:.5*Math.sin(tt*.3+ph))}]}},
   fox(t,o,q){if(t.ty.filter(v=>v===0).length<2)return null;const{free,spot}=spotter(t,o,q),p=spot((lx,lz,x,z)=>free(lx,lz,1.2)&&weights(t,lx,lz,x,z)[0]>.6);if(!p)return null;
-    const G=new THREE.Group(),x=t.x+p[0],z=t.z+p[1],F='#cf6a2e',Wt='#f3ece0',ph=q()*6,m=fput(G,new THREE.Group(),x,z,q()*6.28),m0=actor(()=>{sph(F,.17,0,.2,0,.9,1.1,1.25);sph(Wt,.1,0,.2,.14);sph(F,.11,0,.44,.12,1,.9,1.1);const s=new THREE.ConeGeometry(.05,.14,6);s.rotateX(Math.PI/2);s.translate(0,.42,.27);add(Wt,s);for(const sx of[-1,1]){const g=new THREE.ConeGeometry(.04,.11,4);g.translate(sx*.065,.57,.1);add(CK_,g)}}),
-      tail=actor(()=>{sph(F,.085,0,0,-.2,1,1,2.3);sph(Wt,.06,0,0,-.4)});tail.position.set(0,.12,-.12);m0.add(tail);
+    const G=new THREE.Group(),x=t.x+p[0],z=t.z+p[1],F='#cf6a2e',Wt='#f3ece0',ph=q()*6,m=fput(G,new THREE.Group(),x,z,q()*6.28),/* mittlere Distanz: dieselbe Form als Low-Poly */m0=lowp(()=>actor(()=>foxN(F,Wt))),tail=lowp(()=>actor(()=>foxTail(F,Wt)));tail.position.set(0,.12,-.1);m0.add(tail);
       /* Nahfassung: die Lute schwingt nur sanft, weil sie um die Pfoten liegt */const mN=furActor(()=>foxN(F,Wt)),tN=furActor(()=>foxTail(F,Wt));tN.position.set(0,.12,-.1);mN.add(tN);mN.visible=false;m.add(m0,mN);
-      const ry=m.rotation.y;keepOut(t,x,z,1.5);return{G,acts:[tt=>{nearSw(m,m0,mN);tail.rotation.y=.55*Math.sin(tt*.7+ph);tN.rotation.y=.12*Math.sin(tt*.7+ph);m.rotation.y=ry+.7*sstep(.7,.95,Math.sin(tt*.09+ph))}]}},
+      const ry=m.rotation.y;keepOut(t,x,z,1.5);return{G,acts:[tt=>{nearSw(m,m0,mN);tail.rotation.y=tN.rotation.y=.12*Math.sin(tt*.7+ph);m.rotation.y=ry+.7*sstep(.7,.95,Math.sin(tt*.09+ph))}]}},
   duck(t,o,q){if(t.riv.length!==1||t.pond||t.riv[0].length<24)return null;const p=t.riv[0],G=new THREE.Group(),acts=[],ph=q()*6.28;
     [0,1].forEach(i=>{const m=actor(()=>{const B=i?'#8a6a4a':'#9a968c';sph(B,.13,0,.07,0,.85,.7,1.45);sph('#fff6ea',.05,0,.1,-.17);sph(i?'#8a6a4a':'#2f6b4a',.065,0,.2,.13);box('#e0b030',.05,.022,.09,0,.19,.21)});G.add(m);
       acts.push(tt=>{const tq=tt-i*3.1,u=5+14*(.5+.5*Math.sin(tq*.045+ph)),k=Math.min(p.length-2,Math.floor(u)),f=u-k,dir=Math.cos(tq*.045+ph)>=0?1:-1,tx=p[k+1][0]-p[k][0],tz=p[k+1][1]-p[k][1],l=Math.hypot(tx,tz),sd=(i?.3:-.25)+.12*Math.sin(tq*.21+i);
