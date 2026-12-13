@@ -243,14 +243,14 @@ const BK={};let MX=new THREE.Matrix4(),LOMODE=0;/* 1: Teile nur für nah und mit
 /* REC: Liste, in die add() die Teile eines Hauses in Hauskoordinaten mitschreibt (Häuser-Cache, siehe house()) */
 let REC=null;
 /* Fell-Fins: Teile, die zwischen fur(L,…) entstehen, bekommen später Fransen der Länge L (siehe finGeo) */
-let FURL=0,FURF=null,FURC=null,FURE=null;const FURS=[];
+let FURL=0,FURF=null,FURC=null,FURE=null,FURNS=false;const FURS=[];
 /* Fell-Modus (Testseite ?fur=): 0 glatt, 1 Fins an jeder Kante (fein), 2 vereinfachte Fins + Felltextur, 3 dazu 3 Shells, 4 dazu 6 Shells */
 const FURMODE=Q.has('fur')?+Q.get('fur'):2,FURTEX=FURMODE>=2,FURB=!Q.has('noborder');
 function add(k,g,lo){const tb=g.userData.tube;if(g.index)g=g.toNonIndexed();g.userData={};/* clone() teilt userData mit der Vorlage: ohne eigenes Objekt landeten alle Fernfassungen einer Steinform am selben Ort */for(const n of Object.keys(g.attributes))if(n!=='position'&&n!=='normal'&&n!=='uv')g.deleteAttribute(n);
   if(lo){if(lo.index)lo=lo.toNonIndexed();for(const n of Object.keys(lo.attributes))if(n!=='position'&&n!=='normal'&&n!=='uv')lo.deleteAttribute(n)}
   if(REC)REC.push([k,g.clone(),lo?lo.clone():lo,LOMODE]);
   g.applyMatrix4(MX);
-  if(FURL){let gc=null;if(FURC){gc=FURC;gc.applyMatrix4(MX);FURC=null}let el=null;if(FURE){el={inv:FURE.m.clone().premultiply(MX).invert(),r:FURE.r};FURE=null}FURS.push({g:g.clone(),gc,k,L:FURL,f:FURF,tube:tb,el});if(FURTEX)return}/* mit Felltextur zeichnet furActor die Fläche selbst */
+  if(FURL){let gc=null;if(FURC){gc=FURC;gc.applyMatrix4(MX);FURC=null}let el=null;if(FURE){el={inv:FURE.m.clone().premultiply(MX).invert(),r:FURE.r};FURE=null}FURS.push({g:g.clone(),gc,k,L:FURL,f:FURF,tube:tb,el,ns:FURNS});if(FURTEX)return}/* mit Felltextur zeichnet furActor die Fläche selbst */
   if(LOMODE===1)g.userData.lf=null;else if(LOMODE===2)g.userData.only=1;
   if(lo!==undefined){if(lo)lo.applyMatrix4(MX);g.userData.lo=lo}
   if(LCUR&&LOMODE!==2&&(k==='paper'||k==='paperD'||k.slice(0,4)==='lamp')){g.computeBoundingBox();const c=g.boundingBox.getCenter(new V3());LCUR.push([c.x,c.y,c.z,k==='paperD'?.6:k==='paper'?1:1.2])}/* Lichtquelle für die Nacht merken */
@@ -665,29 +665,28 @@ function hareEar(C,In,tip){ell(C,.03,0,.082,0,1,2.75,.38);ell(In,.021,0,.084,.00
 function fur(L,flow,fn){if(!FURMODE)return fn();const a=FURL,b=FURF;FURL=L;FURF=flow||null;fn();FURL=a;FURF=b}
 let FURT=null,FURM=null;
 function furTex(){if(FURT)return FURT;const W=256,H=128,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),r=rng(4711);
-  const g0=x.createLinearGradient(0,H,0,H*.78);g0.addColorStop(0,'rgba(235,235,235,1)');g0.addColorStop(1,'rgba(235,235,235,0)');x.fillStyle=g0;x.fillRect(0,0,W,H);
-  for(let i=0;i<520;i++){const px=r()*W,h=H*(.35+.65*Math.pow(r(),.6)),bend=(r()-.5)*14,w=.8+r()*1.6,v=Math.floor(170+85*r());
+  for(let i=0;i<760;i++){const px=r()*W,h=H*(.35+.65*Math.pow(r(),.6)),bend=(r()-.5)*14,w=.8+r()*1.6,v=Math.floor(170+85*r());
     for(const o of[-W,0,W]){const gr=x.createLinearGradient(0,H,0,H-h);gr.addColorStop(0,`rgba(${v},${v},${v},1)`);gr.addColorStop(.7,`rgba(${v},${v},${v},.85)`);gr.addColorStop(1,`rgba(${v},${v},${v},0)`);
       x.strokeStyle=gr;x.lineWidth=w;x.beginPath();x.moveTo(px+o,H);x.quadraticCurveTo(px+o+bend*.3,H-h*.5,px+o+bend,H-h);x.stroke()}}
   FURT=new THREE.CanvasTexture(c);FURT.wrapS=THREE.RepeatWrapping;FURT.colorSpace=THREE.SRGBColorSpace;FURT.anisotropy=4;return FURT}
 function furMat(){if(FURM)return FURM;const m=std({vertexColors:true,roughness:.92,map:furTex(),alphaTest:.42,side:THREE.DoubleSide,alphaToCoverage:true});
-  m.onBeforeCompile=sh=>{sh.vertexShader='attribute vec3 fn;varying vec3 vFn;\n'+sh.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvFn=normalize(normalMatrix*fn);');
-    sh.fragmentShader='varying vec3 vFn;\n'+sh.fragmentShader.replace('#include <alphatest_fragment>','{float sil=1.-abs(dot(normalize(vFn),normalize(vViewPosition)));diffuseColor.a*=smoothstep(.12,.55,sil);}\n#include <alphatest_fragment>')
-      .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')};
-  m.customProgramCacheKey=()=>'furfin';FURM=m;return m}
-const FTW=.045;/* Breite einer Texturkachel in Welteinheiten */
-function finGeo(parts){const P=[],N=[],F=[],C=[],U=[],r=rng(99);const a=new V3(),b=new V3(),na=new V3(),nb=new V3(),fl=new V3(),e1=new V3(),e2=new V3(),fnv=new V3();
+  m.onBeforeCompile=sh=>{sh.vertexShader='attribute vec3 fn,pn;varying vec3 vFn,vPn;varying float vFv;\n'+sh.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvFn=normalize(normalMatrix*fn);vPn=normalize(normalMatrix*pn);vFv=uv.y;');
+    sh.fragmentShader='varying vec3 vFn,vPn;varying float vFv;\n'+sh.fragmentShader.replace('#include <alphatest_fragment>','{float sil=1.-abs(dot(normalize(vFn),normalize(vViewPosition)));/* nur am Umriss; der Ansatz am Körper löst sich auf, damit keine Kante zur Fläche entsteht */vec3 vd=normalize(vViewPosition);/* von der Kante her gesehene Fins (nur ein Strich auf der Fläche) verschwinden: sonst zeichnen ihre Ansätze das Kantennetz nach */diffuseColor.a*=smoothstep(.3,.62,sil)*smoothstep(.3,.7,abs(dot(normalize(vPn),vd)))*smoothstep(.0,.35,vFv+.12*sil);\n#ifdef FINDBG\ndiffuseColor.a=1.;\n#endif\n}\n#include <alphatest_fragment>')
+      .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);').replace('#include <dithering_fragment>','#include <dithering_fragment>\n#ifdef FINDBG\n{float sl=1.-abs(dot(normalize(vFn),normalize(vViewPosition)));gl_FragColor=vec4(sl,sl,sl,1.);}\n#endif')};
+  if(Q.has('finred'))m.defines={FINDBG:1};m.customProgramCacheKey=()=>'furfin';FURM=m;return m}
+const FTW=.045,_fq=new V3(),_fm=new V3();/* Breite einer Texturkachel in Welteinheiten */
+function finGeo(parts){const els=parts.filter(p=>p.el),hid=(p,self)=>{for(const e of els){if(e===self)continue;_fq.copy(p).applyMatrix4(e.el.inv);if(_fq.length()<e.el.r*.99)return true}return false},P=[],N=[],F=[],C=[],U=[],PN=[],r=rng(99);const a=new V3(),b=new V3(),na=new V3(),nb=new V3(),fl=new V3(),e1=new V3(),e2=new V3(),fnv=new V3();
   for(const pt of parts){let g=(pt.gc||pt.g).clone();if(!g.attributes.normal)g.computeVertexNormals();for(const k of Object.keys(g.attributes))if(k!=='position'&&k!=='normal')g.deleteAttribute(k);g=mergeVertices(g,1e-4);/* Normalen der Vorlage behalten: Röhren sind andersherum gewickelt */
     const pos=g.attributes.position,nor=g.attributes.normal,ix=g.index.array,col=MAT[pt.k]?MAT[pt.k].color:new THREE.Color(pt.k),ed=new Map();
     for(let t=0;t<ix.length;t+=3){a.fromBufferAttribute(pos,ix[t]);e1.fromBufferAttribute(pos,ix[t+1]).sub(a);e2.fromBufferAttribute(pos,ix[t+2]).sub(a);fnv.crossVectors(e1,e2);if(fnv.lengthSq()<1e-14)continue;fnv.normalize();na.fromBufferAttribute(nor,ix[t]);if(fnv.dot(na)<0)fnv.negate();
       for(let j=0;j<3;j++){const i0=ix[t+j],i1=ix[t+(j+1)%3],k=i0<i1?i0*1048576+i1:i1*1048576+i0;let q=ed.get(k);if(!q){q=[i0,i1,0,0,0];ed.set(k,q)}q[2]+=fnv.x;q[3]+=fnv.y;q[4]+=fnv.z}}
     if(pt.f)fl.set(...pt.f);else fl.set(0,0,0);
-    for(const q of ed.values()){a.fromBufferAttribute(pos,q[0]);b.fromBufferAttribute(pos,q[1]);const len=a.distanceTo(b);if(len<1e-5)continue;na.fromBufferAttribute(nor,q[0]);nb.fromBufferAttribute(nor,q[1]);fnv.set(q[2],q[3],q[4]).normalize();
+    for(const q of ed.values()){a.fromBufferAttribute(pos,q[0]);b.fromBufferAttribute(pos,q[1]);const len=a.distanceTo(b);if(len<1e-5)continue;if(hid(_fm.addVectors(a,b).multiplyScalar(.5),pt))continue;/* Kanten im Inneren eines anderen Fellteils (Nähte zwischen Kugeln) bekommen keine Fins */na.fromBufferAttribute(nor,q[0]);nb.fromBufferAttribute(nor,q[1]);fnv.set(q[2],q[3],q[4]).normalize();
       const L=pt.L*(.75+.5*r()),da=na.clone().addScaledVector(fl,.9).normalize().multiplyScalar(L),db=nb.clone().addScaledVector(fl,.9).normalize().multiplyScalar(L),u0=r(),u1=u0+len/FTW;
-      const v=[[a,na,u0,0],[b,nb,u1,0],[b.clone().add(db),nb,u1,1],[a.clone().add(da),na,u0,1]];
-      for(const i of[0,1,2,0,2,3]){const w=v[i];P.push(w[0].x,w[0].y,w[0].z);N.push(w[1].x,w[1].y,w[1].z);F.push(fnv.x,fnv.y,fnv.z);const s=w[3]?1.08:.92;C.push(col.r*s,col.g*s,col.b*s);U.push(w[2],w[3])}}
+      /* Fuß etwas unter der Fläche, Ausblenden nach den Eckpunkt-Normalen: benachbarte Fins gehen stufenlos ineinander über */const sa=na.clone().multiplyScalar(-L*.3),sb=nb.clone().multiplyScalar(-L*.3),v=[[a.clone().add(sa),na,u0,0],[b.clone().add(sb),nb,u1,0],[b.clone().add(db),nb,u1,1],[a.clone().add(da),na,u0,1]];
+      const pn=new V3().subVectors(b,a).cross(da).normalize();for(const i of[0,1,2,0,2,3]){const w=v[i];P.push(w[0].x,w[0].y,w[0].z);N.push(w[1].x,w[1].y,w[1].z);F.push(w[1].x,w[1].y,w[1].z);PN.push(pn.x,pn.y,pn.z);const s=w[3]?1.12:1.02;C.push(col.r*s,col.g*s,col.b*s);U.push(w[2],w[3])}}
     g.dispose()}
-  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));G.setAttribute('fn',new THREE.Float32BufferAttribute(F,3));G.setAttribute('color',new THREE.Float32BufferAttribute(C,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));return G}
+  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));G.setAttribute('fn',new THREE.Float32BufferAttribute(F,3));G.setAttribute('pn',new THREE.Float32BufferAttribute(PN,3));G.setAttribute('color',new THREE.Float32BufferAttribute(C,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));return G}
 /* Shells ergänzen die Fins auf der Fläche: einige leicht aufgeblähte Schichten, in denen nur noch die Haarspitzen stehen bleiben
    (Haarzellen aus der Lage auf der Grundfläche, dreiseitig projiziert). FSH = Zahl der Schichten. */
 const FSH=Q.has('shells')?+Q.get('shells'):FURMODE===3?3:FURMODE===4?6:0;let SHM=null;
@@ -741,11 +740,11 @@ function borderGeo(parts){const P=[],N=[],C=[],U=[],r=rng(321),a=new V3(),b=new 
       /* Richtung: vom sichtbaren Teil hin zur verdeckten Seite, entlang der Fläche */const inV=s===1?V(odd):V(o[0]).add(V(o[1])).multiplyScalar(.5);t.addVectors(p0,p1).multiplyScalar(.5);nn.addVectors(n0,n1).normalize();
       const d=inV.sub(t);d.addScaledVector(nn,-d.dot(nn)).normalize();strip(p0,p1,n0,n1,d,L,col)}
     /* 2. offene Röhrenenden */
-    if(pt.tube){const cnt=new Map();for(let f=0;f<ix.length;f+=3)for(let j=0;j<3;j++){const i0=ix[f+j],i1=ix[f+(j+1)%3],k=i0<i1?i0*1048576+i1:i1*1048576+i0,e=cnt.get(k);if(e)e[0]++;else cnt.set(k,[1,i0,i1,ix[f+(j+2)%3]])}
-      for(const e of cnt.values()){if(e[0]!==1)continue;const p0=V(e[1]),p1=V(e[2]),n0=Nn(e[1]),n1=Nn(e[2]);t.addVectors(p0,p1).multiplyScalar(.5);const d=t.clone().sub(V(e[3]));nn.addVectors(n0,n1).normalize();d.addScaledVector(nn,-d.dot(nn)).normalize();strip(p0,p1,n0,n1,d,L,col)}}
+    if(pt.tube&&!pt.ns){const cnt=new Map();for(let f=0;f<ix.length;f+=3)for(let j=0;j<3;j++){const i0=ix[f+j],i1=ix[f+(j+1)%3],k=i0<i1?i0*1048576+i1:i1*1048576+i0,e=cnt.get(k);if(e)e[0]++;else cnt.set(k,[1,i0,i1,ix[f+(j+2)%3]])}
+      for(const e of cnt.values()){if(e[0]!==1)continue;const p0=V(e[1]),p1=V(e[2]),n0=Nn(e[1]),n1=Nn(e[2]);t.addVectors(p0,p1).multiplyScalar(.5);const d=t.clone().sub(V(e[3]));nn.addVectors(n0,n1).normalize();d.addScaledVector(nn,-d.dot(nn)).normalize();strip(p0,p1,n0,n1,d,L*.45,col)}}
     g.dispose()}
   if(!P.length)return null;const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));G.setAttribute('color',new THREE.Float32BufferAttribute(C,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));return G}
-function furActor(fn){FURS.length=0;const m=actor(fn);if(FURS.length){if(FURTEX){const sf=new THREE.Mesh(surfGeo(FURS),surfMat());sf.receiveShadow=true;m.add(sf);const bg=FURB?borderGeo(FURS):null;if(bg){const bm=new THREE.Mesh(bg,borderMat());bm.receiveShadow=true;m.add(bm)}}const f=new THREE.Mesh(finGeo(FURS),furMat());f.receiveShadow=true;m.add(f);if(FSH>0){const sm=new THREE.Mesh(shellGeo(FURS),shellMat());sm.receiveShadow=true;m.add(sm)}}FURS.length=0;return m}
+function furActor(fn){FURS.length=0;const m=actor(fn);if(FURS.length){if(FURTEX){const sf=new THREE.Mesh(surfGeo(FURS),surfMat());sf.receiveShadow=true;m.add(sf);const bg=FURB?borderGeo(FURS):null;if(bg){const bm=new THREE.Mesh(bg,borderMat());bm.receiveShadow=true;m.add(bm)}}if(!Q.has('nofins')){const f=new THREE.Mesh(finGeo(FURS),furMat());f.receiveShadow=true;m.add(f)}if(FSH>0){const sm=new THREE.Mesh(shellGeo(FURS),shellMat());sm.receiveShadow=true;m.add(sm)}}FURS.length=0;return m}
 /* Fuchs nah, sitzend, nach Foto im Anime-Stil: schmaler Kopf mit langer Schnauze, große Ohren (schwarz außen, hell innen),
    flache Mandelaugen statt Kugeln, weiße Wangenkrause und Latz mit Fransen, schwarze Läufe, dunkle Lute mit heller Spitze */
 const _q=new THREE.Quaternion(),_up=new V3(0,1,0);
@@ -782,9 +781,10 @@ function foxN(F,W){const K=CK_,B=[0,-.25,-1],Dn=[0,-1,-.2];
     fur(.022,[0,1,.3],()=>{const n2=new THREE.ConeGeometry(.042,.118,4,3);n2.rotateY(Math.PI/4);n2.scale(1,1,.22);n2.rotateZ(-sx*.28);n2.translate(sx*.055,.56,.094);add('#efe2c8',n2)})}}
 /* buschige Lute, im Ursprung am Rumpf angesetzt, legt sich seitlich um die Pfoten: rot, zur Mitte dunkel, cremefarbene Spitze; lange Fins */
 function foxTail(F,W){const pts=[[0,0,0],[0,-.05,-.1],[.07,-.06,-.18],[.17,-.055,-.17],[.24,-.06,-.07],[.25,-.07,.05],[.21,-.08,.15]],N=24,rr=[];
-  for(let i=0;i<N;i++){const u=i/(N-1);rr.push(.018+.058*Math.sin(Math.min(1,u*1.25)*Math.PI*.82)*(u>.86?Math.sqrt(Math.max(0,(1-u)/.14))*.85+.15:1))}
+  const rf=u=>.018+.058*Math.sin(Math.min(1,u*1.25)*Math.PI*.82);for(let i=0;i<N;i++){const u=i/(N-1);rr.push(u<.8?rf(u):rf(.8)*Math.sqrt(Math.max(0,1-Math.pow((u-.8)/.2,2)))+.004)}/* volle, runde Spitze */
   const c=new THREE.CatmullRomCurve3(pts.map(p=>new V3(...p))),P=c.getPoints(N-1),c1=9,c2=19;
-  fur(.045,null,()=>{add(F,tube(P.slice(0,c1+1),rr.slice(0,c1+1),12));add('#5b3524',tube(P.slice(c1,c2+1),rr.slice(c1,c2+1),12));add('#eadcc0',tube(P.slice(c2),rr.slice(c2),12));ell('#eadcc0',.016,P[N-1].x,P[N-1].y,P[N-1].z)})}
+  /* tube() wickelt die Dreiecke nach innen; für die beidseitig beleuchtete Fläche umdrehen, sonst wirkt die Röhre von außen hohl und dunkel */const T=(p,r)=>{const g=tube(p,r,12),ix=g.index.array;for(let i=0;i<ix.length;i+=3){const t=ix[i+1];ix[i+1]=ix[i+2];ix[i+2]=t}return g};
+  fur(.045,null,()=>{add(F,T(P.slice(0,c1+1),rr.slice(0,c1+1)));FURNS=true;add('#5b3524',T(P.slice(c1,c2+1),rr.slice(c1,c2+1)));FURNS=false;/* weiße Spitze minimal dicker, damit sie den dunklen Teil überdeckt */add('#eadcc0',T(P.slice(c2),rr.slice(c2).map(v=>v*1.07)));ell('#eadcc0',.016,P[N-1].x,P[N-1].y,P[N-1].z)})}
 function spotter(t,o,q){const tr=o.trees||[],near=(l,lx,lz,f)=>l.some(p=>Math.hypot(p[0]-t.x-lx,p[1]-t.z-lz)<(f||p[2]));
   const free=(lx,lz,rr=.9)=>hexDl(lx,lz)>1.8&&(!t.riv.length||riverD(t,lx,lz)>3)&&(!t.path.length||polyD(t.path,lx,lz)>1.5)&&!t.pads.some(p=>Math.hypot(t.x+lx-p.x,t.z+lz-p.z)<p.r+rr)&&!(t.zr||[]).some(z=>Math.hypot(z[0]-lx,z[1]-lz)<1.3)&&!near(tr,lx,lz,1.2)&&!near(t.keep||[],lx,lz);
   const spot=(pred,n=90,cx=0,cz=0,sp=1)=>{for(let i=0;i<n;i++){const lx=cx+(q()-.5)*2*A*sp,lz=cz+(q()-.5)*2*R*sp;if(hexDl(lx,lz)>1.8&&pred(lx,lz,t.x+lx,t.z+lz))return[lx,lz]}return null};
