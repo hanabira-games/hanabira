@@ -737,7 +737,7 @@ const {drawTile,miniTile}=HBArt;
 /* ---------- Zustand ---------- */
 const rp=new Map();let pvLast='',pvT=0,turnKey='',hintShown=false;// Vorschau der Mitspieler (nur flüchtig, nicht im Spielstand)
 let G=null,mode=null,code='',board=new Map(),slots=new Map(),reg=()=>0,rot=0,sel=null,hover=null,busy=false,seenLog=-1,canMove=true,endHidden=-1,persisted=false;
-let net=null,uid='';const peers=new Map();
+let net=null,uid='';const peers=new Map(),pIn=new Map(),peerSt=new Map();// pIn: Gerät ist im Spiel (true) oder wartet noch im Startbildschirm (false)
 try{uid=sessionStorage.getItem('hb_uid')||'';if(!uid){uid='p'+Math.random().toString(36).slice(2,10);sessionStorage.setItem('hb_uid',uid)}}catch(e){uid='p'+Math.random().toString(36).slice(2,10)}
 try{$('nm').value=localStorage.getItem('hb_name')||''}catch(e){}
 const myName=()=>($('nm').value.trim()||'Gast').slice(0,16);
@@ -944,6 +944,7 @@ function enter(m,state,c){unlSeen=null;unlQ.length=0;try{localStorage.setItem('h
   seenLog=G.log.length?G.log[G.log.length-1].id:-1;
   $('lobby').hidden=true;$('top').hidden=false;$('dock').hidden=false;$('bCenter').hidden=false;$('codeChip').hidden=!code;$('codeTxt').textContent=code;
   refresh();if(activeView)activeView.reset();
+  if(m==='online')sayHello();// allen sagen: jetzt im Spiel (Wartende hören so, wer den Stand schicken kann)
 }
 /* Liste der Aufträge (Antippen von „Aufträge x/3“): offen, erfüllt, gescheitert; Antippen eines Eintrags zeigt das Plättchen */
 function renderTasks(){if(!G)return;const pos=new Map(G.placed.map(a=>[a[2],a])),dbl=new Set(G.dbl||[]),done=G.taskDone,fail=G.taskFail,
@@ -976,12 +977,16 @@ function renderTasks(){if(!G)return;const pos=new Map(G.placed.map(a=>[a[2],a]))
     if(!ids.length){body.append(el('p','none',none));continue}const ul=el('ul','tll '+kind);for(const id of ids){const li=item(id,kind);if(li)ul.append(li)}body.append(ul)}
   const nt=Math.max(0,G.tOrder.length-G.ti);$('tlNote').textContent=(G.done?'':'Noch '+nt+' Auftr'+(nt===1?'ag':'äge')+' im Stapel. ')+'Antippen zeigt das Plättchen auf dem Spielbrett.'}
 function renderScore(){if(!G)return;$('scR').textContent='Runde '+G.camp.round+' · Zwischenstand';const d=$('scSheet');d.textContent='';const sh=sheetOf(G),se=sheetEl(sh,sh.total),tl=se.querySelector('.total span');if(tl)tl.textContent='Punkte bisher';d.append(se)}
-function leave(noStore){if(!noStore)store();if(net){try{net.room.leave()}catch(e){}net=null}peers.clear();mode=null;G=null;
+function leave(noStore){if(!noStore)store();if(net){try{net.room.leave()}catch(e){}net=null}peers.clear();pIn.clear();peerSt.clear();mode=null;G=null;
   for(const id of['top','dock','end','camp','tasks','scoreOv','bCenter','settings','help'])$(id).hidden=true;$('lobby').hidden=false;renderSaves();
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
 function saveName(){try{localStorage.setItem('hb_name',myName())}catch(e){}}
 const lmsg=t=>{$('lmsg').textContent=t};
-const onlineSet=()=>new Set([uid,...peers.values()]);
+// online = wer im Spiel ist; wer noch im Startbildschirm auf den Stand wartet, zählt nicht (sonst bekäme er den Zug oder die Spielleitung)
+const onlineSet=()=>{const s=new Set([uid]);for(const[p,u]of peers)if(pIn.get(p)!==false)s.add(u);return s};
+/* Hallo: u/nm wie bisher, g=1 im Spiel, s=Stand (rev) des eigenen gespeicherten Spiels oder -1, r=1 bittet um ein Hallo zurück */
+const helloMsg=r=>{const inG=!!(G&&mode==='online'),S=inG?null:net&&localCopy(net.code);return{u:uid,nm:myName(),g:inG?1:0,s:inG?G.rev:S?S.rev:-1,...(r?{r:1}:{})}};
+function sayHello(r,opt){if(net)net.hello.send(helloMsg(r),opt).catch(()=>{})}
 /* Reihenfolge im Mehrspielermodus: wer am Zug ist, setzt; danach ist der nächste Mitspieler dran, der online ist */
 const isMyTurn=()=>mode!=='online'||!G||!G.turn||G.turn===uid;
 function nextTurn(S,after){const on=onlineSet(),ids=Object.keys(S.players||{}).filter(u=>on.has(u));if(!ids.length)return uid;return ids[(ids.indexOf(after)+1)%ids.length]}
@@ -989,9 +994,9 @@ function fixTurn(S){if(mode!=='online'||!S)return S;const on=onlineSet();return 
 function hostFixTurn(){if(G&&mode==='online'&&G.host===uid){const F=fixTurn(G);if(F!==G)bump(F)}}
 function broadcast(){if(net&&G&&mode==='online')net.state.send(G).catch(()=>{})}
 function bump(N){N.rev=(G.rev||0)+1;G=N;refresh();broadcast()}
-function checkHost(){if(!G||mode!=='online')return;const on=onlineSet();if(on.has(G.host))return;const h=[...on].sort()[0];if(h===uid){bump({...G,host:uid});toast('Die Spielleitung ist zu dir gewechselt.')}}
+function checkHost(){if(!G||mode!=='online'||!net)return;const on=onlineSet();if(on.has(G.host))return;const h=[...on].sort()[0];if(h===uid){bump({...G,host:uid});toast('Die Spielleitung ist zu dir gewechselt.')}}
 function connect(c){
-  if(net){try{net.room.leave()}catch(e){}}peers.clear();
+  if(net){try{net.room.leave()}catch(e){}}peers.clear();pIn.clear();peerSt.clear();
   const room=window.HBroom?window.HBroom(c,settings.net):window.HBjoin({appId:'hanabira-games-sakura-v1'},'hb-'+c);
   const state=room.makeAction('state'),actA=room.makeAction('act'),hello=room.makeAction('hello'),pvA=room.makeAction('pv'),fullA=room.makeAction('full');
   net={room,state,act:actA,hello,pv:pvA,code:c};
@@ -999,17 +1004,21 @@ function connect(c){
     if(G)leave(true);else{try{net.room.leave()}catch(e){}net=null;peers.clear()}
     lmsg('Dieses Spiel ist voll: Es spielen schon '+MAXP+' Personen mit. Sobald jemand geht, ist wieder Platz.')});rp.clear();pvLast='';
   pvA.onMessage((d,{peerId})=>{const u=peers.get(peerId);if(!u||!d||typeof d!=='object')return;{const o=rp.get(u);if(!o||o.on!==!!d.on||o.q!==(+d.q||0)||o.r!==(+d.r||0)||o.rot!==(((+d.rot||0)%6)+6)%6)HBidle.wake()}rp.set(u,{on:!!d.on,q:+d.q||0,r:+d.r||0,rot:(((+d.rot||0)%6)+6)%6,n:+d.n,seed:+d.seed,t:Date.now()})});
-  room.onPeerJoin(({peerId})=>{hello.send({u:uid,nm:myName()},{target:peerId}).catch(()=>{});if(G&&mode==='online'&&G.host===uid)state.send(G,{target:peerId}).catch(()=>{})});
-  room.onPeerLeave(({peerId})=>{const u=peers.get(peerId);peers.delete(peerId);rp.delete(u);if(G&&u&&u===G.host&&!onlineSet().has(u))checkHost();hostFixTurn();if(G)drawPlayers()});
+  room.onPeerJoin(({peerId})=>{hello.send(helloMsg(),{target:peerId}).catch(()=>{});if(G&&mode==='online'&&G.host===uid)state.send(G,{target:peerId}).catch(()=>{})});
+  room.onPeerLeave(({peerId})=>{const u=peers.get(peerId);peers.delete(peerId);pIn.delete(peerId);peerSt.delete(peerId);rp.delete(u);if(G&&u&&u===G.host&&!onlineSet().has(u))checkHost();hostFixTurn();if(G)drawPlayers()});
   hello.onMessage((d,{peerId})=>{if(!d||typeof d.u!=='string')return;const u=d.u.slice(0,40),nm=String(d.nm||'Gast').slice(0,16);peers.set(peerId,u);
+    const wasIn=pIn.get(peerId);pIn.set(peerId,d.g!==0);peerSt.set(peerId,Number.isFinite(+d.s)?+d.s:-1);// ältere Versionen schicken kein g: gelten als im Spiel
+    if(d.r)hello.send(helloMsg(),{target:peerId}).catch(()=>{});
+    if(d.g===0&&!(G&&mode==='online'))return;// zwei Wartende: keiner hat einen Stand zu verschicken (das regelt joinGame)
+    const resend=d.g===0&&wasIn===false;// derselbe Wartende fragt erneut: der Stand ist wohl nicht angekommen, diesmal auch über Firebase
     if(G&&mode==='online'&&G.host===uid){const ps={...(G.players||{})},on=onlineSet();
       if(!ps[u]||ps[u].name!==nm){let col=ps[u]?ps[u].c:-1;for(const[k,v]of Object.entries(ps))if(k!==u&&v.name===nm&&!on.has(k)){if(col<0)col=v.c;delete ps[k]}
         if(!ps[u]&&col<0){// neu dazugekommen: höchstens MAXP online, sonst bekommt der Neue den Platz eines Offline-Spielers
           if(Object.keys(ps).filter(k=>on.has(k)).length>=MAXP){fullA.send({max:MAXP},{target:peerId}).catch(()=>{});drawPlayers();return}
           if(Object.keys(ps).length>=MAXP){const off=Object.keys(ps).find(k=>!on.has(k)&&k!==G.host);if(off){col=ps[off].c;delete ps[off]}}}
         if(col<0){const used=new Set(Object.values(ps).map(v=>v.c));col=0;while(used.has(col)&&col<PCOL.length)col++;col%=PCOL.length}
-        ps[u]={name:nm,c:col};bump(fixTurn({...G,players:ps}))}else{state.send(G,{target:peerId}).catch(()=>{});hostFixTurn()}}
-    else if(G&&mode==='online'&&u===G.host)state.send(G,{target:peerId}).catch(()=>{}); // die Spielleitung hat neu geladen: Stand sofort zurückgeben
+        ps[u]={name:nm,c:col};bump(fixTurn({...G,players:ps}));if(d.g===0)state.send(G,{target:peerId,fb:resend}).catch(()=>{})}else{state.send(G,{target:peerId,fb:resend}).catch(()=>{});hostFixTurn()}}
+    else if(G&&mode==='online'&&u===G.host)state.send(G,{target:peerId,fb:resend}).catch(()=>{}); // die Spielleitung hat neu geladen: Stand sofort zurückgeben
     if(G)drawPlayers()});
   state.onMessage(d=>{const S=clean(d);if(!S||!net||S.code!==c||net.code!==c)return;
     if(mode!=='online'||!G){if(!(S.players||{})[uid])return;// erst ins Spiel, wenn die Spielleitung einen Platz vergeben hat (sonst ist es vielleicht voll)
@@ -1030,18 +1039,37 @@ function createGame(){
   toast('Gib den Code '+c+' an deine Mitspieler weiter.');
 }
 function localCopy(c){try{return clean(JSON.parse(localStorage.getItem('hb_g_'+c)||'null'))}catch(e){return null}}
+let joinT=null;
 function joinGame(){
   saveName();const c=$('code').value.trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(c))return lmsg('Der Code hat fünf Zeichen.');
   if(!netOk())return lmsg('Die Online-Verbindung ist noch nicht geladen.');
   const has=!!localCopy(c);
   lmsg(has?'Suche Mitspieler. Sonst geht es gleich mit eurem gespeicherten Stand weiter …':'Suche Mitspieler mit diesem Code …');connect(c);
-  // Hallo wiederholen, bis die Spielleitung den Stand geschickt hat (die erste Nachricht kann beim Verbindungsaufbau verloren gehen)
-  const t0=Date.now(),re=setInterval(()=>{if(mode==='online'||!net||net.code!==c||Date.now()-t0>180000)return clearInterval(re);
-    if(peers.size)net.hello.send({u:uid,nm:myName()}).catch(()=>{})},3000);
-  setTimeout(()=>{if(mode==='online'||!net||net.code!==c)return;const S=localCopy(c);
-    if(peers.size)return lmsg('Die Spielleitung ist gefunden, die Verbindung wird noch aufgebaut. Bitte einen Moment warten …');
-    if(S){S.host=uid;lmsg('');enter('online',S,c);try{location.hash=c}catch(e){}toast('Niemand online. Ihr spielt euren gespeicherten Stand weiter, andere können jederzeit dazukommen.')}
-    else lmsg('Gerade ist niemand mit diesem Code online. Wer das Spiel erstellt hat, muss die Seite offen haben.')},has?5000:12000);
+  /* Warten auf den Stand. Alle 3 s ein Hallo mit Bitte um Antwort (die erste Nachricht kann beim Verbindungsaufbau verloren gehen),
+     ab dem zweiten Mal auch über Firebase. Wer im Spiel ist, schickt den Stand. Hört man nur andere Wartende (z. B. nachdem die Spielleitung
+     selbst neu geladen hat), fängt der mit dem neuesten gespeicherten Stand an (gleich neu: kleinere Kennung) und die anderen kommen zu ihm.
+     Kommt trotz Spielleitung kein Stand, wird die Verbindung nach 20 s neu aufgebaut; nach 3 Minuten wird aufgegeben. */
+  clearInterval(joinT);const t0=Date.now(),grace=has?5000:12000;let tries=0,found=0,rebuilt=0,said='';
+  const say=t=>{if(t!==said){said=t;lmsg(t)}};
+  const tick=()=>{if(mode==='online'||!net||net.code!==c){clearInterval(joinT);return}const now=Date.now();
+    tries++;sayHello(1,tries>1?{fb:true}:undefined);
+    const ins=[...peers.keys()].filter(p=>pIn.get(p)!==false),wait=[...peers.keys()].filter(p=>pIn.get(p)===false);
+    if(ins.length){if(!found)found=now;
+      if(now-found>20000&&now-rebuilt>20000&&rebuilt<3){rebuilt=now;found=now;connect(c);setTimeout(()=>sayHello(1,{fb:true}),800);return say('Die Spielleitung antwortet nicht. Die Verbindung wird neu aufgebaut …')}
+      if(now-t0>60000)return say('Die Spielleitung ist da, aber ihr Stand kommt nicht an. Am besten lädt die Spielleitung die Seite einmal neu. Es wird weiter versucht …');
+      return say('Die Spielleitung ist gefunden, die Verbindung wird noch aufgebaut. Bitte einen Moment warten …')}
+    found=0;if(now-t0<grace)return;
+    if(rebuilt&&now-rebuilt<12000)return;// nach dem Neuaufbau erst wieder alle hören, bevor jemand selbst anfängt
+    const S=localCopy(c);
+    if(S){// nur Wartende da (oder niemand): wer den neuesten Stand hat, fängt an
+      const mine=S.rev,better=wait.some(p=>{const r=peerSt.get(p)??-1;return r>mine||(r===mine&&String(peers.get(p))<uid)});
+      if(!better){clearInterval(joinT);S.host=uid;lmsg('');enter('online',S,c);hostFixTurn();try{location.hash=c}catch(e){}
+        toast(wait.length?'Ihr spielt euren gespeicherten Stand weiter. Du bist jetzt die Spielleitung.':'Niemand online. Ihr spielt euren gespeicherten Stand weiter, andere können jederzeit dazukommen.');return}
+      return say('Ein Mitspieler mit neuerem Spielstand ist gefunden. Gleich geht es weiter …')}
+    if(wait.length&&wait.some(p=>(peerSt.get(p)??-1)>=0))return say('Ein Mitspieler mit gespeichertem Spielstand ist gefunden. Gleich geht es weiter …');
+    if(now-t0>180000){clearInterval(joinT);return say('Gerade ist niemand mit diesem Code im Spiel. Wer das Spiel erstellt hat, muss die Seite offen haben.')}
+    say('Gerade ist niemand mit diesem Code online. Wer das Spiel erstellt hat, muss die Seite offen haben. Es wird weiter gesucht …')};
+  joinT=setInterval(tick,3000);
 }
 function keepOld(k){try{const raw=localStorage.getItem(k);if(raw&&raw.length>20){localStorage.setItem('hb_alt_'+k+'_'+today(),raw);return true}}catch(e){}return false}
 function solo(fresh){saveName();let S=null;if(!fresh)try{S=clean(JSON.parse(localStorage.getItem('hb_solo')||'null'))}catch(e){}
@@ -1188,6 +1216,8 @@ const HB={
     return out}
 };
 /* Mehrspieler: eigene Position senden (wer am Zug ist: live; die anderen: ihr Vorschlag) und die der anderen anzeigen */
+/* Spielleitung weg, ohne dass es jemand gemerkt hat (z. B. Gerät im Hintergrund eingefroren): nach zwei Prüfungen ohne sie übernimmt jemand */
+{let miss=0;setInterval(()=>{if(mode!=='online'||!net||!G||onlineSet().has(G.host)){miss=0;return}if(++miss===1)sayHello(1);else checkHost()},8000)}
 setInterval(()=>{if(mode!=='online'||!net||!net.pv||!G)return;const p=G.done?null:sel||(isMyTurn()?hover:null),k=p?G.seed+':'+G.n+':'+p[0]+','+p[1]+':'+rot:'-'+G.seed+':'+G.n,now=Date.now();
   if(k===pvLast&&now-pvT<2500)return;pvLast=k;pvT=now;net.pv.send(p?{on:1,q:p[0],r:p[1],rot,n:G.n,seed:G.seed}:{on:0,n:G.n,seed:G.seed}).catch(()=>{})},120);
 const mpEls=new Map();
@@ -1234,7 +1264,7 @@ for(const b of $('viewOpts').children)b.onclick=()=>{settings.view=b.dataset.vie
 function netInfo(){const st=net&&net.room&&net.room.stats?net.room.stats():null;$('setNet').value=settings.net||'auto';
   $('netNote').textContent=!st?'Automatisch: direkt, und wer direkt nicht erreichbar ist, spielt über Firebase mit. Direkt ist im selben WLAN am schnellsten; Firebase hilft, wenn die direkte Verbindung nicht zustande kommt.':
     'Mitspielende gerade direkt verbunden: '+st.p2p+', über Firebase: '+st.fb+'.'+(st.mode!=='p2p'?(st.fbOk?' Firebase erreichbar.':' Firebase noch nicht erreichbar.'):'')}
-$('setNet').onchange=e=>{settings.net=e.target.value;saveSettings();if(net&&mode==='online'&&code){connect(code);setTimeout(()=>{if(net)net.hello.send({u:uid,nm:myName()}).catch(()=>{})},800)}netInfo()};
+$('setNet').onchange=e=>{settings.net=e.target.value;saveSettings();if(net&&mode==='online'&&code){connect(code);setTimeout(()=>sayHello(1),800)}netInfo()};
 $('setPetals').onchange=e=>{settings.petals=e.target.checked;saveSettings()};
 $('setSnow').onchange=e=>{settings.snow=e.target.checked;saveSettings();renderSettings();if(activeView&&activeView.invalidate)activeView.invalidate()};
 $('setAnim').onchange=e=>{settings.anim=e.target.checked;saveSettings();if(activeView&&activeView.invalidate)activeView.invalidate()};
