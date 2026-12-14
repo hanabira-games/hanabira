@@ -31,6 +31,10 @@ html,body{height:100%}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Zen Maru Gothic",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
 #cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.hbview #top,.hbview #dock,.hbview #taskCard,.hbview #end,.hbview #mpl,.hbview #bCenter{display:none!important}
+#lv{position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:12px;background:var(--paper);border-radius:16px;padding:8px 8px 8px 16px;box-shadow:0 4px 18px rgba(80,40,50,.2);max-width:calc(100% - 20px)}
+#lv[hidden]{display:none}#lv>div{display:flex;flex-direction:column;line-height:1.25}#lv b,#lv span{white-space:nowrap}#lv span{font-size:13px;opacity:.7}
+summary .lvb{margin-left:10px;min-height:30px;padding:2px 10px;font-size:13px;vertical-align:middle}
 .top{position:fixed;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;pointer-events:none}
 .top>*{pointer-events:auto}
 .brand{font:800 22px/1 "Shippori Mincho",serif;color:var(--pinkd);margin-right:4px}
@@ -236,6 +240,7 @@ body.v3.snow{background:linear-gradient(180deg,#d9e2ef 0%,#e9eef5 45%,#f4f1ee 10
 </div>
 
 <div id="toasts"></div>
+<div id="lv" hidden><div><b id="lvT"></b><span id="lvD"></span></div><button class="btn pri" id="bLvX" type="button">Zurück</button></div>
 
 <div id="start" hidden>
   <button class="btn pri" id="bPlay" type="button">Spiel starten</button>
@@ -577,7 +582,7 @@ function getTile(id){const k=G.seed+':'+id;if(!tileMemo.has(k)){const t=genTile(
 const edgeOf=(p,i)=>p.tile.e[(i+p.rot)%6];
 
 /* ---------- Spielregeln (rein, deterministisch) ---------- */
-function makeBoard(placed){const m=new Map();for(const[q,r,id,rot,by]of placed)m.set(key(q,r),{q,r,tile:getTile(id),rot,by});
+function makeBoard(placed,gt){gt=gt||getTile;const m=new Map();for(const[q,r,id,rot,by]of placed)m.set(key(q,r),{q,r,tile:gt(id),rot,by});
   // Wolkeninsel: jede Kante nimmt an, was angrenzt (offene Kanten und andere Wolken zählen als Zengarten)
   for(const p of m.values())if(p.tile.feat==='wolke'){const e=['Z','Z','Z','Z','Z','Z'];for(let i=0;i<6;i++){const n=m.get(key(p.q+DIRS[i][0],p.r+DIRS[i][1]));if(n&&n.tile.feat!=='wolke')e[(i+p.rot)%6]=edgeOf(n,i+3)}p.tile={...p.tile,e}}
   return m}
@@ -670,7 +675,7 @@ function applyPlace(S,mv){
   if(N.done){const c=N.camp,ri=rankIdx(N.score),got=[];
     for(const a of c.ach.slice()){const rw=rewardOf(a.id);if(!hasU(c,rw)&&NODEINFO[a.id].test(sh)){c.unlocked.push({id:rw,round:c.round,date:today()});got.push(NODEINFO[a.id].name);
       if(rw==='paket4')for(const t of TT)c.ach.push({id:'m_'+t,round:c.round,date:today()})}}
-    c.history.push({round:c.round,date:today(),score:N.score,sheet:sh,ach:got});c.total+=N.score;c.petals+=RANKS[ri][2];
+    c.history.push({round:c.round,date:today(),score:N.score,sheet:sh,ach:got,land:landOf(N)});{let n=0;for(let i=c.history.length-1;i>=0;i--)if(c.history[i].land&&++n>LANDMAX)delete c.history[i].land}c.total+=N.score;c.petals+=RANKS[ri][2];
     if(got.length)N.log=[...N.log,{u:'',nm:'Kampagne',id:(S.rev||0)+1,t:'Erfolg erreicht: '+got.join(', ')}].slice(-8)}
   return N;
 }
@@ -703,6 +708,17 @@ function applyAction0(S,mv){
   if(mv.k==='next'){if(!S.done||mv.round!==S.camp.round)return null;const c=JSON.parse(JSON.stringify(S.camp));c.round+=1;return newRound(S.code,c,S.players,S.host,S.rev)}
   return null;
 }
+function cleanMods(dm){const num=x=>Number.isFinite(+x)?+x:0,mods={hearts:num(dm.hearts),maxOpen:Math.min(4,Math.max(3,num(dm.maxOpen)||3))};
+  for(const b of MODB)mods[b]=!!dm[b];mods.lin=!!dm.lin;mods.cross=dm.cross===2?2:!!dm.cross;mods.mono=!!dm.mono;mods.few=!!dm.few;mods.flag1=!!dm.flag1;mods.bend=!!dm.bend;mods.dbl=(Array.isArray(dm.dbl)?dm.dbl:[]).filter(t=>TT.includes(t));return mods}
+/* Landschaft einer abgeschlossenen Runde, kurz gefasst für den Rundenverlauf: Plättchen „q,r,id,dreh;…“ plus das, was die Plättchen und Schilder daraus wieder erzeugt
+   (seed, mods, Auftragsmarken). Nur die letzten LANDMAX Runden behalten ihre Landschaft, damit der Spielstand (und im Mehrspieler jede Nachricht) klein bleibt */
+const LANDMAX=30;
+function landOf(S){const ids=new Set(S.placed.map(a=>a[2])),k={};for(const id of ids)if(S.marks&&S.marks[id]!=null)k[id]=S.marks[id];
+  return{seed:S.seed,m:S.mods,p:S.placed.map(a=>a[0]+','+a[1]+','+a[2]+','+a[3]).join(';'),k,h:(S.heartOn||[]).slice(),d:S.taskDone.slice(),f:S.taskFail.slice(),b:S.blessed.slice()}}
+function cleanLand(x){if(!x||typeof x!=='object'||typeof x.p!=='string'||!x.m||typeof x.m!=='object')return null;const num=v=>Number.isFinite(+v)?+v:0,ns=a=>(Array.isArray(a)?a:[]).slice(0,120).map(num);
+  const p=x.p.split(';').slice(0,160).map(t=>t.split(',').map(num)).filter(a=>a.length===4).map(a=>[a[0],a[1],a[2],((a[3]%6)+6)%6]),k={};
+  if(x.k&&typeof x.k==='object')for(const[i,v]of Object.entries(x.k))k[num(i)]=Math.min(7,Math.max(4,num(v)));
+  return p.length?{seed:num(x.seed),m:cleanMods(x.m),p:p.map(a=>a.join(',')).join(';'),k,h:ns(x.h),d:ns(x.d),f:ns(x.f),b:ns(x.b)}:null}
 function clean(d,deep){ // geteilte und geladene Daten sind nicht vertrauenswürdig
   if(!d||typeof d!=='object'||d.v!==4||!Array.isArray(d.placed))return null;
   const num=x=>Number.isFinite(+x)?+x:0,arr=x=>Array.isArray(x)?x:[],str=(x,n)=>String(x==null?'':x).slice(0,n||40);
@@ -712,7 +728,7 @@ function clean(d,deep){ // geteilte und geladene Daten sind nicht vertrauenswür
   if(c.prog&&typeof c.prog==='object')migrateProg(c);const prog={};if(c.prog&&typeof c.prog==='object')for(const s of SEGS)if(c.prog[s.id])prog[s.id]=Math.max(0,Math.min(s.n,num(c.prog[s.id])));
   const camp={round:Math.max(1,num(c.round)),total:num(c.total),started:str(c.started,10),petals:Math.max(0,num(c.petals)),prog,
     history:arr(c.history).slice(-500).map(h=>{const sh=h&&h.sheet||{};return{...dd(h),score:num(h&&h.score),ach:arr(h&&h.ach).map(x=>str(x,40)),
-      sheet:{task:nmap(sh.task,COLS),nTask:nmap(sh.nTask,COLS),flag:nmap(sh.flag,COLS),long:nmap(sh.long,['P','W']),bonus:nmap(sh.bonus,['herz','shrine','pagode','teehaus','matsuri','moench','gaertnerin','huegel','doppelt','drache']),total:num(sh.total)}}}),
+      sheet:{task:nmap(sh.task,COLS),nTask:nmap(sh.nTask,COLS),flag:nmap(sh.flag,COLS),long:nmap(sh.long,['P','W']),bonus:nmap(sh.bonus,['herz','shrine','pagode','teehaus','matsuri','moench','gaertnerin','huegel','doppelt','drache']),total:num(sh.total)},...(h&&h.land?{land:cleanLand(h.land)}:{})}}),
     unlocked:arr(c.unlocked).filter(x=>x&&NODEINFO[x.id]&&!/^(bluete|herz6|m_.)$/.test(x.id)).map(x=>({id:String(x.id),...dd(x)})),
     ach:arr(c.ach).filter(x=>x&&ACH.includes(x.id)).map(x=>({id:String(x.id),...dd(x)})),
     hearts:arr(c.hearts).slice(0,10).map(dd)};
@@ -720,8 +736,7 @@ function clean(d,deep){ // geteilte und geladene Daten sind nicht vertrauenswür
   for(const[sg,nd,old,sg2]of[['no','bluetentunnel','pagode','px'],['nr','huegel','mond','py']])if((prog[sg]||0)>=10&&!camp.unlocked.some(x=>x.id===nd)){camp.unlocked.push({id:nd,round:camp.round,date:today()});if(camp.ach.some(x=>x.id===old)||camp.unlocked.some(x=>x.id===old))prog[sg2]=6}
   refundDead(camp);
   if(camp.unlocked.some(x=>x.id==='truhe1')&&!camp.ach.some(x=>x.id==='herz6'))camp.ach.push({id:'herz6',round:camp.round,date:today()});
-  const dm=d.mods&&typeof d.mods==='object'?d.mods:modsOf(camp),mods={hearts:num(dm.hearts),maxOpen:Math.min(4,Math.max(3,num(dm.maxOpen)||3))};
-  for(const b of MODB)mods[b]=!!dm[b];mods.lin=!!dm.lin;mods.cross=dm.cross===2?2:!!dm.cross;mods.mono=!!dm.mono;mods.few=!!dm.few;mods.flag1=!!dm.flag1;mods.bend=!!dm.bend;mods.dbl=arr(dm.dbl).filter(t=>TT.includes(t));
+  const mods=cleanMods(d.mods&&typeof d.mods==='object'?d.mods:modsOf(camp));
   const players={};if(d.players&&typeof d.players==='object')for(const[k,v]of Object.entries(d.players).slice(0,16))players[str(k)]={name:str(v&&v.name,16)||'Gast',c:num(v&&v.c)};
   const bonus=nmap(d.bonus,['shrine','pagode','teehaus']),marks={};if(d.marks&&typeof d.marks==='object')for(const[k,v]of Object.entries(d.marks))marks[num(k)]=Math.min(7,Math.max(4,num(v)));
   return{v:4,code:str(d.code,5),host:str(d.host),turn:str(d.turn),seed:num(d.seed),n:num(d.n),lOrder:arr(d.lOrder).slice(0,80).map(num),li:num(d.li),tOrder:arr(d.tOrder).slice(0,40).map(num),ti:num(d.ti),marks,cont:!!d.cont,store:d.store==null?null:num(d.store),prev:!deep&&d.prev?clean(d.prev,1):null,prevBy:str(d.prevBy),useStore:!!d.useStore,lPri:!!d.lPri,dbl:arr(d.dbl).map(num),heartOn:arr(d.heartOn).slice(0,8).map(num),
@@ -737,6 +752,7 @@ const {drawTile,miniTile}=HBArt;
 
 /* ---------- Zustand ---------- */
 const rp=new Map();let pvLast='',pvT=0,turnKey='',hintShown=false;// Vorschau der Mitspieler (nur flüchtig, nicht im Spielstand)
+let VW=null;// Ansicht einer früheren Runde (openLand)
 let G=null,mode=null,code='',board=new Map(),slots=new Map(),reg=()=>0,rot=0,sel=null,hover=null,busy=false,seenLog=-1,canMove=true,endHidden=-1,persisted=false;
 let net=null,uid='';const peers=new Map(),pIn=new Map(),peerSt=new Map(),pNm=new Map(),pOld=new Set();// pIn: Gerät ist im Spiel (true) oder wartet noch im Startbildschirm (false)
 try{uid=sessionStorage.getItem('hb_uid')||'';if(!uid){uid='p'+Math.random().toString(36).slice(2,10);sessionStorage.setItem('hb_uid',uid)}}catch(e){uid='p'+Math.random().toString(36).slice(2,10)}
@@ -889,7 +905,10 @@ function renderCamp(){const c=G.camp;$('cRound').textContent=c.round;$('cTotal')
   c.hearts.forEach((h,i)=>ul.append(li('🏮 Himmelslaterne '+(i+1),'Runde '+h.round+' · '+fmtDate(h.date))));
   const ch=$('cHist');ch.textContent='';
   if(!G.done){const d=el('details');d.append(el('summary','','Runde '+c.round+' (läuft) · '+G.score+' Punkte'),sheetEl(sheetOf(G),G.score));ch.append(d)}
-  c.history.slice().reverse().forEach(h=>{const d=el('details');d.append(el('summary','','Runde '+h.round+' · '+h.score+' Punkte · '+fmtDate(h.date)),sheetEl(h.sheet,h.score));ch.append(d)});
+  c.history.slice().reverse().forEach(h=>{const d=el('details'),sm=el('summary','','Runde '+h.round+' · '+h.score+' Punkte · '+fmtDate(h.date));d.append(sm);
+    if(h.land){const b=el('button','btn lvb','Landschaft ansehen');b.type='button';b.onclick=e=>{e.preventDefault();openLand(h)};sm.append(b)}
+    d.append(sheetEl(h.sheet,h.score));ch.append(d)});
+  if(c.history.length&&c.history.some(h=>!h.land))ch.append(el('p','small',c.history.some(h=>h.land)?'Von den älteren Runden ist nur das Rundenblatt gespeichert. Die Landschaften der letzten '+LANDMAX+' Runden bleiben erhalten.':'Ab der nächsten abgeschlossenen Runde wird auch die Landschaft gespeichert und lässt sich hier wieder ansehen.'));
   if(!ch.children.length)ch.append(el('p','small','Noch keine Runde gespielt.'));
   $('expTxt').value=exportText();$('bReset').hidden=mode!=='solo';$('bReset').textContent='Neue Kampagne beginnen';
 }
@@ -912,7 +931,7 @@ function toast(t){const d=el('div','toast',t);$('toasts').append(d);setTimeout((
 
 /* Aktionen: Solo und Spielleitung rechnen selbst, alle anderen schicken an die Spielleitung */
 let armed='';const armKey=(q,r)=>G.n+':'+q+','+r+':'+rot;
-function place(q,r){if(!G||G.done||busy)return;if(!isMyTurn()){toast(turnName()+' ist am Zug. Dein Vorschlag ist für alle zu sehen.');return}
+function place(q,r){if(!G||G.done||busy||VW)return;if(!isMyTurn()){toast(turnName()+' ist am Zug. Dein Vorschlag ist für alle zu sehen.');return}
   if(mode==='online'&&armed!==armKey(q,r)){armed=armKey(q,r);sel=[q,r];updPlace();toast('Passt alles? Dann „Zug beenden“ tippen. Drehen geht noch.');return}
   armed='';act({k:'place',n:G.n,q,r,rot})}
 function hostApply(mv){
@@ -978,7 +997,7 @@ function renderTasks(){if(!G)return;const pos=new Map(G.placed.map(a=>[a[2],a]))
     if(!ids.length){body.append(el('p','none',none));continue}const ul=el('ul','tll '+kind);for(const id of ids){const li=item(id,kind);if(li)ul.append(li)}body.append(ul)}
   const nt=Math.max(0,G.tOrder.length-G.ti);$('tlNote').textContent=(G.done?'':'Noch '+nt+' Auftr'+(nt===1?'ag':'äge')+' im Stapel. ')+'Antippen zeigt das Plättchen auf dem Spielbrett.'}
 function renderScore(){if(!G)return;$('scR').textContent='Runde '+G.camp.round+' · Zwischenstand';const d=$('scSheet');d.textContent='';const sh=sheetOf(G),se=sheetEl(sh,sh.total),tl=se.querySelector('.total span');if(tl)tl.textContent='Punkte bisher';d.append(se)}
-function leave(noStore){if(!noStore)store();if(net){try{net.room.leave()}catch(e){}net=null}peers.clear();pIn.clear();peerSt.clear();pNm.clear();pOld.clear();mode=null;G=null;
+function leave(noStore){if(VW)closeLand(true);if(!noStore)store();if(net){try{net.room.leave()}catch(e){}net=null}peers.clear();pIn.clear();peerSt.clear();pNm.clear();pOld.clear();mode=null;G=null;
   for(const id of['top','dock','end','camp','tasks','scoreOv','bCenter','settings','help'])$(id).hidden=true;$('lobby').hidden=false;renderSaves();
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
 function saveName(){try{localStorage.setItem('hb_name',myName())}catch(e){}}
@@ -1139,9 +1158,9 @@ $('bCamp').onclick=()=>{renderCamp();$('camp').hidden=false};$('bScore').onclick
 $('bExp').onclick=async()=>{const t=exportText();$('expTxt').value=t;try{await navigator.clipboard.writeText(t);toast('Spielstand kopiert. Bewahre den Text gut auf.')}catch(e){$('expTxt').select();toast('Markiere den Text und kopiere ihn.')}};
 $('bReset').onclick=()=>{const b=$('bReset');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich? Alles von vorn. Nochmal tippen';setTimeout(()=>{b.dataset.sure='';b.textContent='Neue Kampagne beginnen'},4000);return}
   b.dataset.sure='';$('camp').hidden=true;solo(true)};
-$('bAgain').onclick=leave;$('bUndoEnd').onclick=()=>{if(G)act({k:'undo',n:G.n})};$('bView').onclick=()=>{endHidden=G.camp.round;$('end').hidden=true};$('bEndOpen').onclick=()=>{endHidden=-1;$('end').hidden=false};
+$('bLvX').onclick=()=>closeLand();$('bAgain').onclick=leave;$('bUndoEnd').onclick=()=>{if(G)act({k:'undo',n:G.n})};$('bView').onclick=()=>{const h=G&&G.done&&G.camp.history.find(x=>x.round===G.camp.round);if(h&&h.land){openLand(h,'end');return}endHidden=G.camp.round;$('end').hidden=true};// wie im Kampagnenblatt; nur alte Runden ohne gespeicherte Landschaft zeigen das Brett wie früher$('bEndOpen').onclick=()=>{endHidden=-1;$('end').hidden=false};
 $('bNext').onclick=()=>{if(G)act({k:'next',round:G.camp.round})};
-const rotate=d=>{const wasArmed=!!(sel&&G&&armed===armKey(sel[0],sel[1]));rot=(rot+d+6)%6;if(wasArmed)armed=armKey(sel[0],sel[1]);if(G&&curId(G)!=null)miniTile($('curCv'),getTile(curId(G)),rot);updPlace()};
+const rotate=d=>{if(VW)return;const wasArmed=!!(sel&&G&&armed===armKey(sel[0],sel[1]));rot=(rot+d+6)%6;if(wasArmed)armed=armKey(sel[0],sel[1]);if(G&&curId(G)!=null)miniTile($('curCv'),getTile(curId(G)),rot);updPlace()};
 $('bRotL').onclick=()=>rotate(5);$('bRotR').onclick=()=>rotate(1); // rotate(1) dreht im Uhrzeigersinn
 $('bPlace').onclick=()=>{if(sel)place(sel[0],sel[1])};$('bHerz').onclick=()=>{if(G)act({k:'heart',n:G.n})};$('bUndo').onclick=()=>{if(G)act({k:'undo',n:G.n})};$('bDiscard').onclick=()=>{if(G)act({k:'skip',n:G.n})};$('bKura').onclick=()=>{if(G)act({k:G.store==null?'keep':'usestore',n:G.n})};
 if(/^#[A-Z0-9]{5}$/.test(location.hash))$('code').value=location.hash.slice(1);
@@ -1162,8 +1181,8 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{dark=i
 const settings={view:'3d',petals:true};
 try{Object.assign(settings,JSON.parse(localStorage.getItem('hb_settings')||'{}'))}catch(e){}
 if(!settings.anim2){delete settings.anim;settings.anim2=1}// Animation ist jetzt ein Haken unter 3D und standardmäßig an (früher eigene Ansicht, meist aus)
-let mkKey='',mkList=[],hiA=null,hiRev=0,hiK='',hiL=null;
-function hiArea(){if(!G||!hiA)return null;const p0=board.get(key(hiA.q,hiA.r));
+let mkKey='',mkList=[],hiA=null,hiRev=0,hiK='',hiL=null;const G0=()=>G,board0=()=>board,regs0=()=>reg;
+function hiArea(){const G=VW?VW.S:G0(),board=VW?VW.board:board0();if(!G||!hiA)return null;const p0=board.get(key(hiA.q,hiA.r));
   // Himmelslaterne: nur die Kanten des Plättchens, die zum Nachbarn passen (je +1), in ihrer echten Farbe
   if(hiA.lan){if(!p0||!(G.heartOn||[]).includes(p0.tile.id)){hiA=null;hiRev++;return null}const rim=[];for(let j=0;j<6;j++){const nb=board.get(key(p0.q+DIRS[j][0],p0.r+DIRS[j][1]));if(nb&&edgeOf(nb,j+3)===edgeOf(p0,j))rim.push({q:p0.q,r:p0.r,i:j,c:edgeOf(p0,j)})}return{lan:true,q:p0.q,r:p0.r,edges:[],rim,rev:hiRev+':'+G.placed.length}}if(!p0||!p0.tile.e.includes(hiA.t)){hiA=null;hiRev++;return null}const k=G.seed+':'+G.placed.length+':'+hiRev;if(k===hiK)return hiL;hiK=k;
   const t=hiA.t,k0=nodeOf(p0,t),seen=new Set([k0]),st=[[p0,k0]],edges=[];
@@ -1177,15 +1196,32 @@ function hiArea(){if(!G||!hiA)return null;const p0=board.get(key(hiA.q,hiA.r));
   // alle Banner im selben Gebiet (jedes zählt am Ende einzeln: ×2, ×3)
   const flags=[...tl].map(k=>board.get(k)).filter(p=>p.tile.flag===t&&seen.has(nodeOf(p,t))).map(p=>key(p.q,p.r));
   return hiL={t,q:hiA.q,r:hiA.r,edges,rim,flags,rev:hiRev+':'+G.placed.length}}
+/* Landschaft einer früheren Runde ansehen (Kampagnenblatt › Rundenblätter): nur zum Anschauen. Die Ansichten lesen solange über HB diesen
+   Nachbau statt des laufenden Spiels; das laufende Spiel (auch Mehrspieler-Nachrichten) läuft unberührt im Hintergrund weiter */
+const NOSLOTS=new Map();
+function openLand(h,back){const L=h&&h.land;if(!L||!G)return;const memo=new Map();
+  const gt=id=>{if(!memo.has(id)){const t=genTile(L.seed,id,L.m);if(t.wish)t.wish.n=L.k[id]||5;memo.set(id,t)}return memo.get(id)};
+  const placed=L.p.split(';').map(t=>{const a=t.split(',').map(Number);return[a[0],a[1],a[2],a[3],'']});
+  let bd;try{bd=makeBoard(placed,gt)}catch(e){toast('Diese Landschaft lässt sich leider nicht anzeigen.');return}
+  const S={v:4,code:G.code,seed:L.seed,mods:L.m,marks:L.k,placed,heartOn:L.h,taskDone:L.d,taskFail:L.f,blessed:L.b,done:true,rev:0,n:placed.length,
+    lOrder:[],li:0,tOrder:[],ti:0,log:[],players:{},camp:G.camp,score:h.score,dbl:[],bonus:{},store:null};
+  if(hiA){hiA=null;hiRev++}
+  VW={S,board:bd,reg:regions(bd),h,back};document.body.classList.add('hbview');
+  $('lvT').textContent='Runde '+h.round+' · '+h.score+' Punkte';$('lvD').textContent=fmtDate(h.date)+' · '+placed.length+' Plättchen';$('lv').hidden=false;
+  for(const id of['camp','end','tasks','scoreOv','settings'])$(id).hidden=true;
+  HBidle.wake();if(activeView){activeView.reset();if(activeView.invalidate)activeView.invalidate()}}
+function closeLand(quiet){if(!VW)return;const back=VW.back;VW=null;if(hiA){hiA=null;hiRev++}document.body.classList.remove('hbview');$('lv').hidden=true;mkKey='';
+  HBidle.wake();if(activeView){activeView.reset();if(activeView.invalidate)activeView.invalidate()}
+  if(!quiet&&G){if(back==='end')endHidden=-1;refresh();if(back!=='end'){renderCamp();$('camp').hidden=false}}}
 const ICONSEL='.lb3.lnk,.flag3,button.lb3,.mpn.bub,.mpa';
 const HB={
   perfAuto(){if(settings.aPerf||settings.aPerfAuto)return;settings.aPerfAuto=1;saveSettings();renderSettings();toast('Bildrate niedrig: Darstellung auf „Geschwindigkeit“ umgestellt. Ändern unter Einstellungen.')},
   SQ3,DIRS,key,settings,
-  get G(){return G},get board(){return board},get slots(){return slots},get rot(){return rot},get dark(){return dark},
-  get sel(){return sel},get hover(){return hover},set hover(h){hover=h},
-  curTile,
-  stackLeft:()=>G?Math.max(0,G.lOrder.length-G.li):0,
-  check(q,r){const t=curTile();return t?evalPlace(board,t,rot,q,r):{ok:false,marks:[]}},
+  get G(){return VW?VW.S:G},get board(){return VW?VW.board:board},get slots(){return VW?NOSLOTS:slots},get rot(){return rot},get dark(){return dark},
+  get sel(){return VW?null:sel},get hover(){return VW?null:hover},set hover(h){hover=VW?null:h},
+  curTile:()=>VW?null:curTile(),
+  stackLeft:()=>VW?0:G?Math.max(0,G.lOrder.length-G.li):0,
+  check(q,r){const t=VW?null:curTile();return t?evalPlace(board,t,rot,q,r):{ok:false,marks:[]}},
   preview:(q,r)=>previewText(q,r),
   specInfo:k=>openSpec(k),specBtn,specOf,
   /* Schildchen auf dem Brett lassen Berührungen durch (sonst blieb ein Wischen, das auf einem Schild begann, ohne Wirkung).
@@ -1193,7 +1229,7 @@ const HB={
   iconAt(x,y,doc){let best=null,bd=1e9;for(const d of[document,doc])if(d)for(const n of d.querySelectorAll(ICONSEL)){if(n.hidden||n.style.display==='none')continue;const r=n.getBoundingClientRect();if(!r.width||x<r.left-9||x>r.right+9||y<r.top-9||y>r.bottom+9)continue;const dd=Math.hypot(x-(r.left+r.right)/2,y-(r.top+r.bottom)/2);if(dd<bd){bd=dd;best=n}}return best},
   iconTap(x,y,doc){const n=HB.iconAt(x,y,doc);if(!n)return false;n.click();return true},
   // Schildchen über den Plättchen: offene Aufträge (Fortschritt) und unvollendete Schreine (belegte Nachbarn)
-  markers(){if(!G)return[];const k=G.seed+':'+(G.rev||0)+':'+G.placed.length;if(k===mkKey)return mkList;mkKey=k;mkList=[];
+  markers(){const G=VW?VW.S:G0(),board=VW?VW.board:board0(),reg=VW?VW.reg:regs0();if(!G)return[];const k=(VW?'v':'')+G.seed+':'+(G.rev||0)+':'+G.placed.length;if(k===mkKey)return mkList;mkKey=k;mkList=[];
     for(const p of board.values()){const w=p.tile.wish,id=p.tile.id;
       // Sonderplättchen: Hat es schon ein eigenes Schild (Banner, offener Auftrag), führt dieses zu den Infos; sonst bekommt es ein eigenes Zeichen
       const sp=specOf(p.tile),k=sp?sp.k:'',tw=w&&!G.taskDone.includes(id)&&!G.taskFail.includes(id),fl=p.tile.flag&&p.tile.e.includes(p.tile.flag);
@@ -1207,22 +1243,22 @@ const HB={
       else if(sp)mkList.push({type:'spec',q:p.q,r:p.r,...sp})}
     return mkList},
   // Banner antippen: Umriss des ganzen Gebiets (alle Kanten dieser Landschaft im Gebiet, offene hell) ein- und ausblenden
-  get area(){return hiArea()},flagTap(q,r){const p=board.get(key(q,r));if(p&&p.tile.flag)HB.areaTap(q,r,p.tile.flag)},
+  get area(){return hiArea()},flagTap(q,r){const p=(VW?VW.board:board).get(key(q,r));if(p&&p.tile.flag)HB.areaTap(q,r,p.tile.flag)},
   // Banner oder offenen Auftrag antippen: Gebietsrand ein-/ausblenden (Bannerfarbe am Rand = dort noch offen)
   lanTap(q,r){if(hiA&&hiA.q===q&&hiA.r===r){hiA=null;hiRev++;return}hiA={q,r,lan:true};hiRev++;const a=hiArea();if(a)toast('Himmelslaterne: '+a.rim.length+(a.rim.length===1?' passende Kante':' passende Kanten')+' = +'+a.rim.length)},
   areaOn(q,r){const A=hiArea();return!!A&&((A.q===q&&A.r===r)||(A.flags||[]).includes(key(q,r)))},
-  areaTap(q,r,t){const p=board.get(key(q,r));if(!p||!p.tile.e.includes(t))return;if(HB.areaOn(q,r)){hiA=null;hiRev++;return}
+  areaTap(q,r,t){const p=(VW?VW.board:board).get(key(q,r));if(!p||!p.tile.e.includes(t))return;if(HB.areaOn(q,r)){hiA=null;hiRev++;return}
     hiA={q,r,t};hiRev++;const a=hiArea();if(!a)return;const n=new Set(a.edges.map(e=>e.q+','+e.r)).size,o=a.edges.filter(e=>e.open).length,os=o?o+(o===1?' offene Kante':' offene Kanten'):'geschlossen',w=p.tile.wish;
     toast(w&&w.t===t?'Auftrag '+NAME[t]+': '+n+' von genau '+w.n+' Plättchen · '+os:'Banner-Gebiet '+NAME[t]+(a.flags.length>1?' ×'+a.flags.length:'')+': '+n+' Plättchen · '+os)},
   get areaRev(){return hiRev},
-  lastPlaced(){const l=G&&G.placed.length?G.placed[G.placed.length-1]:null;if(!l)return null;const pl=(G.players||{})[l[4]];return{q:l[0],r:l[1],color:pl?PCOL[(+pl.c||0)%PCOL.length]:'#e2789a'}},
+  lastPlaced(){if(VW)return null;const l=G&&G.placed.length?G.placed[G.placed.length-1]:null;if(!l)return null;const pl=(G.players||{})[l[4]];return{q:l[0],r:l[1],color:pl?PCOL[(+pl.c||0)%PCOL.length]:'#e2789a'}},
   // Feld angetippt: erst auswählen, beim zweiten Tippen (oder direkt mit der Maus) setzen
-  tap(h,direct){if(!G||G.done)return;if(!h||!slots.has(key(h[0],h[1]))){sel=null;if(hiA){hiA=null;hiRev++}updPlace();return}
+  tap(h,direct){if(VW){if(hiA){hiA=null;hiRev++}return}if(!G||G.done)return;if(!h||!slots.has(key(h[0],h[1]))){sel=null;if(hiA){hiA=null;hiRev++}updPlace();return}
     const same=sel&&sel[0]===h[0]&&sel[1]===h[1];sel=h;updPlace();if(!isMyTurn())return;// nicht am Zug: das Antippen ist ein Vorschlag
     if(direct||same){if(HB.check(h[0],h[1]).ok)place(h[0],h[1]);else toast('So passt es nicht: Wasser und Pfade müssen passend anschließen. Dreh das Plättchen.')}},
   rotate:d=>rotate(d),
   // Plättchen der Mitspieler: wer am Zug ist (live) und Vorschläge der anderen
-  ghosts(){if(mode!=='online'||!G||G.done||!curTile())return[];const out=[],now=Date.now(),ok=e=>e&&e.on&&e.n===G.n&&e.seed===G.seed&&now-e.t<7000&&slots.has(key(e.q,e.r));
+  ghosts(){if(VW||mode!=='online'||!G||G.done||!curTile())return[];const out=[],now=Date.now(),ok=e=>e&&e.on&&e.n===G.n&&e.seed===G.seed&&now-e.t<7000&&slots.has(key(e.q,e.r));
     const mp=sel||(isMyTurn()?hover:null),me=G.turn===uid?(mp?{q:mp[0],r:mp[1],rot}:null):null,ta=G.turn!==uid&&ok(rp.get(G.turn))?rp.get(G.turn):null,act=me||ta;
     for(const[u,e]of rp){if(u===uid||!ok(e))continue;const pl=(G.players||{})[u];if(!pl)continue;const color=PCOL[(+pl.c||0)%PCOL.length];
       if(u===G.turn){out.push({u,q:e.q,r:e.r,rot:e.rot,name:pl.name,color,kind:'active'});continue}
@@ -1304,7 +1340,7 @@ $('bSet').onclick=$('bLobSet').onclick=()=>{renderSettings();netInfo();$('settin
 addEventListener('hb-view',applyView);
 $('bCenter').onclick=()=>{if(activeView)activeView.reset()};
 if(window.ResizeObserver){new ResizeObserver(()=>document.documentElement.style.setProperty('--toph',$('top').offsetHeight+'px')).observe($('top'));new ResizeObserver(()=>{const h=$('taskCard').offsetHeight;if(h)document.documentElement.style.setProperty('--tch',h+8+'px')}).observe($('taskCard'))}
-addEventListener('keydown',e=>{if(e.key==='Escape'){for(const id of['settings','camp','tasks','scoreOv'])$(id).hidden=true;closeHelp()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&VW){closeLand();return}if(e.key==='Escape'){for(const id of['settings','camp','tasks','scoreOv'])$(id).hidden=true;closeHelp()}});
 /* Startbildschirm: die Titelbild-Szene (cover.html) läuft in einem eigenen Rahmen und wird beim Start wieder entfernt */
 function showStart(){const s=$('start');if(!s.querySelector('iframe')){const f=document.createElement('iframe');f.src='cover.html?title=1&v=__BUILD__'+(/[?&]shot\b/.test(location.search)?'&shot=1':'');f.title='Titelbild';f.setAttribute('aria-hidden','true');f.tabIndex=-1;s.prepend(f)}s.hidden=false;try{sessionStorage.removeItem('hb_started')}catch(e){}$('bPlay').focus()}
 function hideStart(){const s=$('start'),f=s.querySelector('iframe');if(f)f.remove();s.hidden=true;try{sessionStorage.setItem('hb_started','1')}catch(e){}}
