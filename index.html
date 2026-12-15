@@ -402,7 +402,7 @@ const NODEINFO={
   truhe1:{name:'Erste Truhe',desc:'+5 Auftragsplättchen, +5 Auftragsmarker mit 4 und eure erste Himmelslaterne. Damit öffnet sich der Erfolg „Laternennacht“.'},
   truhe2:{name:'Zweite Truhe',desc:'+5 besondere Landschaftsplättchen und der Erfolg „Blühende Runde“.'},
   matsuri:{name:'Matsuri-Bühne',desc:'Sonderplättchen: Ist es am Rundenende rundum umbaut, gibt es 10 Punkte.'},
-  speicher:{name:'Kura-Speicher',desc:'Ein gezogenes Landschaftsplättchen dürft ihr in den Speicher legen und später statt eines neuen Plättchens spielen. Ist der Stapel leer, kommt es von selbst als nächstes Plättchen, erst danach endet die Runde.'},
+  speicher:{name:'Kura-Speicher',desc:'Ein gezogenes Landschaftsplättchen dürft ihr in den Speicher legen und später statt eines neuen Plättchens spielen. Ist der Stapel leer, kommt es von selbst als letztes Landschaftsplättchen (eine fällige Auftragskarte zuerst), erst danach endet die Runde.'},
   moench:{name:'Wandermönch',desc:'Sonderplättchen am Pfad-Ende: Am Rundenende 2 Punkte für jeden Übergang, der über den Pfad mit ihm verbunden ist. Übergänge sind Stellen, an denen der Pfad einen Fluss kreuzt oder unter einer Landschaft hindurchführt, wie beim Reisfeld-Steg oder beim Dorftor.'},
   hirsch:{name:'Sika-Hirsch',desc:'Ein zusätzliches Kirschhain-Auftragsplättchen mit dem Siebener-Marker: Das Gebiet muss genau 7 Plättchen groß werden.'},
   burgstadt:{name:'Burgstadt',desc:'Ein zusätzliches Dorf-Auftragsplättchen mit dem Siebener-Marker: Das Dorf muss genau 7 Plättchen groß werden.'},
@@ -668,7 +668,8 @@ function applyPlace(S,mv){
     txt=msgs.length?msgs.join(' · '):(task?'legt einen Auftrag an':'legt ein Plättchen');
   }
   // Stapel leer, aber noch ein Plättchen im Kura-Speicher: es kommt von selbst oben auf den Stapel und wird als Nächstes gespielt, die Runde geht weiter
-  if(N.store!=null&&N.li>=N.lOrder.length){N.lOrder.push(N.store);N.store=null;N.useStore=false;N.lPri=true;txt+=' · Das Plättchen aus dem Speicher kommt auf den Stapel'}
+  // kein Vorrang (lPri bleibt aus): fehlen weniger als maxOpen offene Aufträge, kommt zuerst eine Auftragskarte, das Speicherplättchen erst danach
+  if(N.store!=null&&N.li>=N.lOrder.length){N.lOrder.push(N.store);N.store=null;N.useStore=false;N.lPri=false;txt+=' · Das Plättchen aus dem Speicher kommt auf den Stapel'}
   N.cont=changed;N.n=S.n+1;
   const sh=sheetOf(N);N.score=sh.total;N.done=curId(N)==null;
   N.log=[...(S.log||[]),{u:mv.u,nm:mv.nm,id:(S.rev||0)+1,t:txt}].slice(-8);
@@ -739,7 +740,8 @@ function clean(d,deep){ // geteilte und geladene Daten sind nicht vertrauenswür
   const mods=cleanMods(d.mods&&typeof d.mods==='object'?d.mods:modsOf(camp));
   const players={};if(d.players&&typeof d.players==='object')for(const[k,v]of Object.entries(d.players).slice(0,16))players[str(k)]={name:str(v&&v.name,16)||'Gast',c:num(v&&v.c)};
   const bonus=nmap(d.bonus,['shrine','pagode','teehaus']),marks={};if(d.marks&&typeof d.marks==='object')for(const[k,v]of Object.entries(d.marks))marks[num(k)]=Math.min(7,Math.max(4,num(v)));
-  return{v:4,code:str(d.code,5),host:str(d.host),turn:str(d.turn),seed:num(d.seed),n:num(d.n),lOrder:arr(d.lOrder).slice(0,80).map(num),li:num(d.li),tOrder:arr(d.tOrder).slice(0,40).map(num),ti:num(d.ti),marks,cont:!!d.cont,store:d.store==null?null:num(d.store),prev:!deep&&d.prev?clean(d.prev,1):null,prevBy:str(d.prevBy),useStore:!!d.useStore,lPri:!!d.lPri,dbl:arr(d.dbl).map(num),heartOn:arr(d.heartOn).slice(0,8).map(num),
+  // lPri auf dem letzten Stapelplatz stammt nur vom alten Rundenende-Zurücklegen (Fehler: Speicher vor Auftragskarte); ein echtes Zurücklegen schiebt es nie ans Ende
+  return{v:4,code:str(d.code,5),host:str(d.host),turn:str(d.turn),seed:num(d.seed),n:num(d.n),lOrder:arr(d.lOrder).slice(0,80).map(num),li:num(d.li),tOrder:arr(d.tOrder).slice(0,40).map(num),ti:num(d.ti),marks,cont:!!d.cont,store:d.store==null?null:num(d.store),prev:!deep&&d.prev?clean(d.prev,1):null,prevBy:str(d.prevBy),useStore:!!d.useStore,lPri:!!d.lPri&&num(d.li)<arr(d.lOrder).length-1,dbl:arr(d.dbl).map(num),heartOn:arr(d.heartOn).slice(0,8).map(num),
     score:num(d.score),bonus:{shrine:bonus.shrine||0,pagode:bonus.pagode||0,teehaus:bonus.teehaus||0},
     placed:d.placed.filter(a=>Array.isArray(a)).map(a=>[num(a[0]),num(a[1]),num(a[2]),((num(a[3])%6)+6)%6,str(a[4])]),
     taskDone:arr(d.taskDone).map(num),taskFail:arr(d.taskFail).map(num),blessed:arr(d.blessed).map(num),
