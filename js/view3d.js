@@ -449,7 +449,7 @@ if(uSnow>0.){vec3 snN0=inverseTransformDirection(normal,viewMatrix);vec3 snG=nor
   function syncOthers(){const cur=HB.curTile(),gs=cur&&HB.ghosts?HB.ghosts().filter(g=>g.kind!=='bubble'):[],id=cur?G.seed+':'+cur.id:'';
     if(id!==othId){for(const o of others)scene.remove(o.g);others.length=0;othId=id}
     while(others.length<gs.length&&cur){const g=tileGroup(cur);const tr=x=>{x=x.clone();x.transparent=true;x.depthWrite=false;return x};g.traverse(m=>{if(m.material){m.material=Array.isArray(m.material)?m.material.map(tr):tr(m.material);m.castShadow=false}});
-      const rim=new T.Mesh(new T.RingGeometry(.86,.95,6,1).rotateX(-Math.PI/2).rotateY(Math.PI/6),new T.MeshBasicMaterial({transparent:true,opacity:.95,depthTest:false}));rim.position.y=TH+.03;rim.renderOrder=12;g.add(rim);scene.add(g);others.push({g,rim})}
+      const rim=new T.Mesh(cornerBand(T,.84,.96,0,.26).rotateX(-Math.PI/2).rotateY(Math.PI/6),new T.MeshBasicMaterial({transparent:true,opacity:.95,depthTest:false,side:T.DoubleSide}));rim.position.y=TH+.03;rim.renderOrder=12;g.add(rim);scene.add(g);others.push({g,rim})}
     others.forEach((o,i)=>{const gh=gs[i];o.g.visible=!!gh;if(!gh)return;const[x,z]=hx(gh.q,gh.r);o.g.position.set(x,gh.kind==='active'?.22:.14,z);o.g.rotation.y=-gh.rot*Math.PI/3;o.rim.material.color.set(gh.color);
       const op=gh.kind==='active'?.75:.45;o.g.traverse(m=>{if(m.material&&m!==o.rim)for(const x of[].concat(m.material))x.opacity=op})});
     return gs.length}
@@ -564,3 +564,7 @@ if(uSnow>0.){vec3 snN0=inverseTransformDirection(normal,viewMatrix);vec3 snG=nor
 
 (window.HBViews=window.HBViews||{})['3d']=(HB,Art)=>{try{return init3d(T,HB,Art)}catch(e){console.warn('3D nicht verfügbar',e);return null}};
 dispatchEvent(new Event('hb-view'));
+/* Eckmarken statt Ring (Mitspieler-Plättchen): Band zwischen zwei Sechsecken, nur ein Stück an jeder Ecke, damit die Kantenfarben frei bleiben */
+function cornerBand(T,r0,r1,start,f){const v=[],P=(r,i)=>{const a=start+i*Math.PI/3;return[Math.cos(a)*r,Math.sin(a)*r]},L=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+  for(let i=0;i<6;i++){const o0=P(r1,i),o1=P(r1,i+1),i0=P(r0,i),i1=P(r0,i+1);for(const[t0,t1]of[[0,f],[1-f,1]]){const A=L(i0,i1,t0),B=L(o0,o1,t0),C=L(o0,o1,t1),D=L(i0,i1,t1);v.push(...A,0,...B,0,...C,0,...A,0,...C,0,...D,0)}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.computeVertexNormals();return g}

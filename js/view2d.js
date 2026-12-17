@@ -65,7 +65,10 @@
       if(last){const[x,y]=w2s(last.q,last.r);Art.hexPath(cx,HS*cam.z*.97,x,y);cx.strokeStyle=last.color;cx.globalAlpha=.75;cx.lineWidth=2.5;cx.stroke();cx.globalAlpha=1}
       // Plättchen der Mitspieler: wer am Zug ist und Vorschläge (halbtransparent, Rand in Spielerfarbe)
       if(cur&&HB.ghosts)for(const gh of HB.ghosts()){if(gh.kind==='bubble')continue;const[x,y]=w2s(gh.q,gh.r);cx.globalAlpha=gh.kind==='active'?.7:.45;cx.drawImage(tileImg(cur,gh.rot),x-CW/2*sc,y-CW/2*sc-4*k,CW*sc,CW*sc);cx.globalAlpha=1;
-        Art.hexPath(cx,HS*k*.95,x,y-4*k);cx.strokeStyle=gh.color;cx.lineWidth=3;cx.setLineDash(gh.kind==='active'?[]:[7,5]);cx.stroke();cx.setLineDash([])}
+        // nur Eckmarken in Spielerfarbe: die farbigen Kanten des Plättchens bleiben frei
+        {const R=HS*k*.95,f=gh.kind==='active'?.24:.16,c=[];for(let i=0;i<6;i++){const an=(30-60*i)*Math.PI/180;c.push([x+Math.cos(an)*R,y-4*k+Math.sin(an)*R])}
+        cx.beginPath();for(let i=0;i<6;i++){const p=c[i],a=c[(i+5)%6],b=c[(i+1)%6];cx.moveTo(p[0]+(a[0]-p[0])*f,p[1]+(a[1]-p[1])*f);cx.lineTo(p[0],p[1]);cx.lineTo(p[0]+(b[0]-p[0])*f,p[1]+(b[1]-p[1])*f)}
+        cx.strokeStyle=gh.color;cx.lineWidth=gh.kind==='active'?4:3;cx.lineJoin='round';cx.lineCap='round';cx.stroke()}}
       if(pvOn){const[x,y]=w2s(pv[0],pv[1]);const ev=HB.check(pv[0],pv[1]);
         cx.globalAlpha=HB.sel?.95:.75;cx.drawImage(tileImg(cur,HB.rot),x-CW/2*sc,y-CW/2*sc-6*k,CW*sc,CW*sc);cx.globalAlpha=1;
         for(let i=0;i<6;i++)strip(x,y-6*k,i,cur.e[(i+HB.rot)%6]);

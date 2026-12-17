@@ -1227,7 +1227,7 @@ if(GAME){const Art=parent.HBAtmos.Art,Y=.7,hexX=(q,r)=>2*A*(q+r*.5),hexZ=r=>1.5*
     for(let i=0;i<=N;i++){const s=(i%N)/N*6,c=Math.floor(s),f=s-c,a0=Math.PI/6+c*Math.PI/3,a1=a0+Math.PI/3,lx=mix(Math.cos(a0),Math.cos(a1),f)*R,lz=mix(Math.sin(a0),Math.sin(a1),f)*R;for(const sc of[.9,.97]){const x=t.x+lx*sc,z=t.z+lz*sc;pos.push(x,Math.max(height(x,z),WL)+.5,z)}if(i<N)idx.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2)}
     ring.geometry.dispose();const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);ring.geometry=g;ring.material.color.set(l.color)}
   /* Mitspieler: Plättchen dessen, der am Zug ist, und Vorschläge der anderen, halb durchsichtig mit Ring in Spielerfarbe */
-  const oth=[],othRing=flat(new THREE.RingGeometry(R*.9,R*1.04,6,1,Math.PI/6));let othK='';
+  const oth=[],othRing=flat(cornerBand(THREE,R*.88,R*1.04,Math.PI/6,.26));let othK='';
   function others(cur,t){const gs=cur&&GAME.ghosts?GAME.ghosts().filter(g=>g.kind!=='bubble'):[];
     while(oth.length<gs.length){const g=new THREE.Group(),pl=new THREE.Mesh(plate.geometry,bm({opacity:.7,side:THREE.DoubleSide,depthTest:false})),st=strips.map(m=>{const x=new THREE.Mesh(m.geometry,bm({opacity:.8,side:THREE.DoubleSide,depthTest:false,toneMapped:false}));x.layers.set(2);x.renderOrder=5.7;g.add(x);return x}),
       rg=new THREE.Mesh(othRing,bm({opacity:.95,side:THREE.DoubleSide,depthTest:false,toneMapped:false}));pl.layers.set(2);pl.renderOrder=5.6;rg.layers.set(2);rg.renderOrder=5.8;rg.position.y=.05;g.add(pl,rg);scene.add(g);oth.push({g,pl,st,rg})}
@@ -1453,3 +1453,7 @@ if(STUDIO){const top=document.getElementById('uiTop'),box=document.createElement
   const fs=document.getElementById('oFS');let placed=false;
   setInterval(()=>{const A=window.__atmos;if(!A||A.busy())return;if(!placed){const f=A.fx().find(f=>f[0]===KIND);if(!f)return;placed=true;const o=A.orb;o.tx=f[1];o.tz=f[2];o.td=2.2;o.tel=.2;o.taz=f[3]+.7;A.snap()}
     const r=A.furStat(),k=v=>(v/1000).toFixed(1).replace('.',',')+' Tsd.';fs.textContent='Dreiecke '+(KIND==='hare'?'Hase':'Fuchs')+': Grundform '+k(r.near)+(r.surf?' · Felltextur-Fläche '+k(r.surf):'')+(r.border?' · Grenzfransen '+k(r.border):'')+(r.fin?' · Fins '+k(r.fin):'')+(r.shell?' · Shells '+k(r.shell):'')+' (nah unter 16 Einheiten)'},600)}
+/* Eckmarken statt Ring (Mitspieler-Plättchen): Band zwischen zwei Sechsecken, nur ein Stück an jeder Ecke, damit die Kantenfarben frei bleiben */
+function cornerBand(T,r0,r1,start,f){const v=[],P=(r,i)=>{const a=start+i*Math.PI/3;return[Math.cos(a)*r,Math.sin(a)*r]},L=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+  for(let i=0;i<6;i++){const o0=P(r1,i),o1=P(r1,i+1),i0=P(r0,i),i1=P(r0,i+1);for(const[t0,t1]of[[0,f],[1-f,1]]){const A=L(i0,i1,t0),B=L(o0,o1,t0),C=L(o0,o1,t1),D=L(i0,i1,t1);v.push(...A,0,...B,0,...C,0,...A,0,...C,0,...D,0)}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.computeVertexNormals();return g}
