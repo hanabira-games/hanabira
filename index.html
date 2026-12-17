@@ -43,6 +43,9 @@ summary .lvb{margin-left:10px;min-height:30px;padding:2px 10px;font-size:13px;ve
 .chip button{border:0;background:none;color:var(--pinkd);font:inherit;font-weight:700;cursor:pointer;padding:4px 2px;min-height:28px}
 .sp{flex:1}
 .dot{width:12px;height:12px;border-radius:50%;display:inline-block;border:2px solid var(--paper)}
+#plPop{position:fixed;z-index:40;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:8px 12px;box-shadow:0 8px 28px rgba(80,40,50,.22);display:flex;flex-direction:column;gap:6px;min-width:160px;max-width:calc(100vw - 16px)}#plPop[hidden]{display:none}
+.plc{display:contents}.pll{display:none}
+.plr{display:flex;align-items:center;gap:8px;font-size:15px;white-space:nowrap}.plr .dot{width:14px;height:14px;flex:none}.plr.off .dot{background:transparent!important;box-shadow:inset 0 0 0 2px var(--pc)}.plr.off b{opacity:.7}.plst{margin-left:auto;padding-left:10px;font-size:12.5px;color:var(--mut,#8a7480)}
 .dock{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:8px 10px;box-shadow:0 8px 28px rgba(80,40,50,.18);max-width:calc(100vw - 16px)}
 .cur{position:relative;width:92px;height:92px;flex:none}
 .cur canvas{width:92px;height:92px}
@@ -56,6 +59,7 @@ summary .lvb{margin-left:10px;min-height:30px;padding:2px 10px;font-size:13px;ve
   .dock .acts{display:flex;flex-basis:100%;justify-content:center;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:8px 10px;box-shadow:0 8px 28px rgba(80,40,50,.18)}
   #bRotL,#bRotR{width:54px;height:54px;font-size:24px;border-radius:50%;box-shadow:0 4px 14px rgba(80,40,50,.2)}.dock>.cur,.dock>.cur canvas{width:112px!important;height:112px!important}#bRotL{margin-right:14px}#bRotR{margin-left:14px}#bPlace{min-width:120px}
   #bMenu{display:inline-flex;flex:none;align-items:center;justify-content:center;width:36px;min-width:36px;aspect-ratio:1;height:36px;min-height:36px;padding:0;font-size:19px;line-height:1;border-radius:50%;box-shadow:0 2px 8px rgba(80,40,50,.1)}.menu{display:none;position:absolute;top:calc(100% - 2px);right:8px;flex-direction:column;align-items:stretch;gap:6px;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:8px;box-shadow:0 8px 28px rgba(80,40,50,.2);min-width:200px}
+  .menu #players .plc{display:none}.menu #players .pll{display:flex;flex-direction:column;gap:7px;width:100%;padding:4px 2px}.menu #players{height:auto;cursor:default;border-radius:14px;padding:6px 12px}.menu #players .plr{font-size:16px}
   .menu.open{display:flex}.top:has(.menu.open){z-index:6}.menu .btn,.menu .btn.ic{display:inline-flex;align-items:center;justify-content:center;width:100%;font-size:16px;padding:0 14px;gap:6px}.menu .ml{display:inline}.menu .chip{box-shadow:none;justify-content:center}}
 .cur span{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);background:var(--pinkd);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px;white-space:nowrap}
 .nx{display:flex;flex-direction:column;gap:2px;opacity:.75}
@@ -178,7 +182,7 @@ body.v3.snow{background:linear-gradient(180deg,#d9e2ef 0%,#e9eef5 45%,#f4f1ee 10
 #lbl3{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .lb3{position:fixed;left:0;top:0;pointer-events:none;white-space:nowrap;will-change:transform}
 .sp3{box-sizing:border-box;min-width:28px;height:28px;padding:0 5px;border:2px solid #fff;border-radius:999px;color:#fff;font:700 14px/1 system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(80,40,50,.35);text-shadow:0 1px 2px rgba(0,0,0,.35);cursor:pointer;pointer-events:auto}
-.sp3.spi{font:italic 800 17px/1 Georgia,'Times New Roman',serif}.sp3::before{content:'';position:absolute;inset:-9px}.lb3.sp3{position:fixed}#curI.sp3{position:absolute;top:-6px;left:-8px;z-index:2}#curI[hidden]{display:none}.lb3.lnk{pointer-events:auto;cursor:pointer}.cur.lnk{cursor:pointer}.sp3:focus-visible{outline:3px solid var(--pink,#e2789a);outline-offset:2px}
+.sp3.spf{font-size:15px;border-radius:9px}.sp3.spi{font:italic 800 17px/1 Georgia,'Times New Roman',serif}.sp3::before{content:'';position:absolute;inset:-9px}.lb3.sp3{position:fixed}#curI.sp3{position:absolute;top:-6px;left:-8px;z-index:2}#curI[hidden]{display:none}.lb3.lnk{pointer-events:auto;cursor:pointer}.cur.lnk{cursor:pointer}.sp3:focus-visible{outline:3px solid var(--pink,#e2789a);outline-offset:2px}
 .wish3{background:#fbf6ee;color:#3a2f33;border:3px solid;border-radius:999px;font:700 12px/1 "Zen Maru Gothic",sans-serif;padding:4px 7px;box-shadow:0 3px 8px rgba(80,40,50,.25)}
 .flag3{color:#fff;border:2px solid #fff;border-radius:9px;font:700 15px/1 system-ui,sans-serif;padding:3px 6px 4px;box-shadow:0 3px 8px rgba(80,40,50,.35);text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .mpl0{}#mpl{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
@@ -186,7 +190,7 @@ body.v3.snow{background:linear-gradient(180deg,#d9e2ef 0%,#e9eef5 45%,#f4f1ee 10
 .cpy{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-left:6px;flex:none}.sel{display:flex;align-items:center;gap:8px;font-weight:700}.sel select{flex:1;min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font:inherit;padding:0 8px;min-width:0}.mpn.bub{pointer-events:auto;cursor:pointer}.mpn canvas{width:48px;height:48px;margin:-6px -4px -6px -6px}.mpn.act{color:#fff}
 .mpa{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;border:2px solid #fff;color:#fff;border-radius:999px;padding:5px 10px 5px 8px;font:700 12.5px/1 inherit;display:flex;align-items:center;gap:6px;box-shadow:0 4px 12px rgba(80,40,50,.3);white-space:nowrap;min-height:32px}
 .mpa i{display:flex;width:15px;height:15px;flex:none}.mpa i svg{width:100%;height:100%;display:block}
-.feat3{width:30px;height:30px;filter:drop-shadow(0 2px 3px rgba(80,40,50,.3))}.feat3 svg{display:block;width:100%;height:100%}.flag3{pointer-events:auto;cursor:pointer}/* Schildchen auf dem Brett: Berührungen gehen an die Ansicht (Ziehen, Zoomen), Antippen löst sie über HB.iconTap aus */.lb3,.lb3.lnk,.lb3.sp3,.flag3,#mpl .mpa,#mpl .mpn.bub{pointer-events:none}.flag3.on,.wish3.on{outline:3px solid #fff;outline-offset:1px}
+.feat3{width:30px;height:30px;filter:drop-shadow(0 2px 3px rgba(80,40,50,.3))}.feat3 svg{display:block;width:100%;height:100%}.flag3{pointer-events:auto;cursor:pointer}/* Schildchen auf dem Brett: Berührungen gehen an die Ansicht (Ziehen, Zoomen), Antippen löst sie über HB.iconTap aus */.lb3,.lb3.lnk,.lb3.sp3,.flag3,#mpl .mpa,#mpl .mpn.bub,#mpl .mpn.sug{pointer-events:none}.flag3.on,.wish3.on{outline:3px solid #fff;outline-offset:1px}
 .lan3{background:linear-gradient(#f0a13a,#d8572f);color:#fff;border:2px solid #fff;border-radius:999px;font:800 12px/1 system-ui,sans-serif;padding:3px 6px;box-shadow:0 3px 8px rgba(80,40,50,.3);text-shadow:0 1px 2px rgba(0,0,0,.3)}.lan3.pop{animation:lanPop .6s ease-out}@keyframes lanPop{0%{scale:1}35%{scale:1.45}100%{scale:1}}
 #bCenter{position:fixed;right:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 124px);background:var(--paper);box-shadow:0 4px 14px rgba(80,40,50,.18);border-radius:50%}
 @media(min-width:900px){#bCenter{bottom:24px;right:16px}}
@@ -215,7 +219,7 @@ body.v3.snow{background:linear-gradient(180deg,#d9e2ef 0%,#e9eef5 45%,#f4f1ee 10
   <button class="btn ic" id="bCenter" type="button" hidden aria-label="Landschaft in die Mitte holen" title="Landschaft in die Mitte holen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></button>
   <button class="btn ic" id="bMenu" type="button" aria-label="Menü" aria-expanded="false" aria-controls="menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5h15M4.5 12h15M4.5 17.5h15"/></svg></button>
   <div class="menu" id="menu">
-    <span class="chip" id="players"></span>
+    <button class="chip bt" id="players" type="button" aria-label="Mitspielende anzeigen" aria-expanded="false"></button>
     <button class="btn" id="codeChip" type="button" hidden title="Einladungslink kopieren" aria-label="Einladungslink kopieren">Code&nbsp;<b id="codeTxt"></b><svg class="cpy" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
     <button class="btn ic" id="bSet" type="button" aria-label="Einstellungen" title="Einstellungen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" fill-rule="evenodd"><path d="M20.15 9.97 L22.10 10.58 L22.10 13.42 L20.15 14.03 L19.20 16.33 L20.15 18.14 L18.14 20.15 L16.33 19.20 L14.03 20.15 L13.42 22.10 L10.58 22.10 L9.97 20.15 L7.67 19.20 L5.86 20.15 L3.85 18.14 L4.80 16.33 L3.85 14.03 L1.90 13.42 L1.90 10.58 L3.85 9.97 L4.80 7.67 L3.85 5.86 L5.86 3.85 L7.67 4.80 L9.97 3.85 L10.58 1.90 L13.42 1.90 L14.03 3.85 L16.33 4.80 L18.14 3.85 L20.15 5.86 L19.20 7.67 Z M12 8 a4 4 0 1 0 0.01 0 Z"/></svg><span class="ml"> Einstellungen</span></button>
     <button class="btn ic" id="bHelp" type="button" aria-label="Spielregeln"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.6"/><path d="M9.3 9.4a2.8 2.8 0 1 1 4 2.5c-.8.4-1.3 1-1.3 1.9v.3"/><circle cx="12" cy="17.1" r="1.2" fill="currentColor" stroke="none"/></svg><span class="ml"> Spielregeln</span></button>
@@ -224,6 +228,7 @@ body.v3.snow{background:linear-gradient(180deg,#d9e2ef 0%,#e9eef5 45%,#f4f1ee 10
 </div>
 
 <div id="mpl" aria-live="off"></div>
+<div id="plPop" hidden role="dialog" aria-label="Mitspielende"></div>
 <div id="taskCard" hidden><img id="taskIc" alt=""><div><b id="taskH"></b><span id="taskS"></span></div></div>
 <div class="dock" id="dock" hidden>
   <button class="btn ic" id="bRotL" type="button" aria-label="Nach links drehen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5.59 8.30 A7.4 7.4 0 1 0 15.13 5.29"/><path d="M12.23 3.94 L17.25 2.64 L14.46 8.62 Z" fill="currentColor" stroke-width="1"/></svg></button>
@@ -444,6 +449,8 @@ const SPECN={moench:'Wandermönch',gaertnerin:'Bonsai-Gärtnerin',huegel:'Aussic
 function specOf(t){if(!t)return null;const k=t.feat;
   if(!k||!SPECN[k])return null;const s=SPEC[k]||['i','#4a4468'],c=s[1][0]==='#'?s[1]:(HBArt.TASKCOL[s[1]]||'#4a4468');return{k,g:s[0],c,name:SPECN[k]}}
 function openSpec(k){if(SPECN[k])showHelp({p:'plaettchen',k},true,true)}
+const stackFlag=t=>t&&!t.wish&&t.flag&&t.e&&t.e.includes(t.flag)?t.flag:null;
+function flagBtn(b,t){b.className='sp3 spf';b.textContent='⚑';b.style.background=HBArt.TASKCOL[t]||'#e0648c';b.title='Banner '+NAME[t];b.setAttribute('aria-label','Banner-Plättchen '+NAME[t])}
 function specBtn(b,sp){b.className='sp3'+(sp.g==='i'?' spi':'');b.textContent=sp.g;b.style.background=sp.c;b.title=sp.name+': antippen für Infos';b.setAttribute('aria-label','Infos zum Sonderplättchen „'+sp.name+'“')}
 const rewardOf=a=>(NODEINFO[a]&&NODEINFO[a].reward)||a;
 const achFor=id=>ACH.find(a=>rewardOf(a)===id&&a!==id)||(ACH.includes(id)?id:null);
@@ -819,8 +826,9 @@ function refresh(){
   const cid=curId(G),cur=cid==null?null:getTile(cid);canMove=!cur||anyMove(board,cur);
   $('score').textContent=G.score;$('roundTxt').textContent=G.camp.round;$('left').textContent=G.done?'leer':'noch '+Math.max(0,G.lOrder.length-G.li);{const nt=Math.max(0,G.tOrder.length-G.ti);$('leftT').textContent=G.done?'':'Aufträge '+nt}
   $('taskTxt').textContent=openTasks(G)+'/'+(G.mods.maxOpen||3);
-  miniTile($('curCv'),cur,rot);
-  {const sp=specOf(cur),own=sp&&(cur.wish||(cur.flag&&cur.e.includes(cur.flag))),b=$('curI'),c=b.parentNode;b.hidden=!sp||!!own;if(sp&&!own){specBtn(b,sp);b.onclick=()=>openSpec(sp.k)}
+  miniTile($('curCv'),cur,rot,true);
+  {const sp=specOf(cur),fl=stackFlag(cur),own=sp&&(cur.wish||fl),b=$('curI'),c=b.parentNode;b.hidden=!fl&&(!sp||!!own);if(sp&&!own){specBtn(b,sp);b.onclick=()=>openSpec(sp.k)}
+    else if(fl){flagBtn(b,fl);b.onclick=sp?()=>openSpec(sp.k):()=>toast('Banner '+NAME[fl]+': Ist sein Gebiet am Ende rundum geschlossen, gibt es 1 Punkt pro Plättchen.')}// Banner: Fahnen-Zeichen links oben, wie bei Sonderplättchen
     c.classList.toggle('lnk',!!own);c.onclick=own?()=>openSpec(sp.k):null;c.title=own?sp.name+': antippen für Infos':''}// mit Banner oder Auftrag: das Stapelbild selbst führt zu den Infos
   try{const w=cur&&cur.wish,tc=$('taskCard');tc.hidden=!w;if(w){tc.style.borderColor=HBArt.TASKCOL[w.t];$('taskIc').src=HBArt.iconURL(w.t,76);$('taskH').textContent='Auftrag: '+NAME[w.t]+' · genau '+w.n;
     $('taskS').textContent=(w.t==='P'||w.t==='W'?'Dieser '+(w.t==='P'?'Pfad':'Fluss')+' muss genau ':'Dieses '+NAME[w.t]+'-Gebiet muss genau ')+w.n+' Plättchen groß werden'}}catch(e){$('taskCard').hidden=true}
@@ -846,9 +854,27 @@ function refresh(){
   store();
   try{checkUnlocks()}catch(e){}
 }
-function drawPlayers(){const pl=$('players');pl.textContent='';const ps=Object.entries(G.players||{}).slice(0,8),on=onlineSet();
-  if(mode==='solo'||!ps.length){pl.textContent='Allein';return}
-  ps.forEach(([id,p])=>{const d=el('span','dot');d.style.background=PCOL[(+p.c||0)%PCOL.length];d.style.opacity=on.has(id)?1:.3;d.title=p.name+(on.has(id)?'':' (offline)');pl.append(d);if(ps.length<=3){const s=el('span','',p.name+(id===uid?' (du)':''));s.style.opacity=on.has(id)?1:.5;pl.append(s)}})}
+/* Wer länger als 30 Minuten fehlt, wird in der Spielerleiste ausgeblendet (zuletzt gesehen merkt sich jedes Gerät selbst) */
+const AWAY=30*60*1000;
+function seenMap(){try{return JSON.parse(localStorage.getItem('hb_seen_'+code)||'{}')||{}}catch(e){return{}}}
+function shownPlayers(){const on=onlineSet(),now=Date.now(),sm=seenMap();let ch=false;
+  for(const id of on)if(!(now-(sm[id]||0)<60000)){sm[id]=now;ch=true}if(!(now-(sm[uid]||0)<60000)){sm[uid]=now;ch=true}
+  if(ch)try{localStorage.setItem('hb_seen_'+code,JSON.stringify(sm))}catch(e){}
+  return Object.entries(G.players||{}).filter(([id])=>id===uid||on.has(id)||G.turn===id||now-(sm[id]||0)<AWAY)}
+function plRow(id,p,on){const r=el('div','plr'+(on.has(id)?'':' off')),d=el('span','dot');d.style.background=PCOL[(+p.c||0)%PCOL.length];d.style.setProperty('--pc',PCOL[(+p.c||0)%PCOL.length]);// offline: Punkt nur als Ring, Name bleibt gut lesbar
+  
+  r.append(d,el('b','',p.name+(id===uid?' (du)':'')));const st=G.turn===id?'am Zug':on.has(id)?'':'offline';if(st)r.append(el('span','plst',st));return r}
+function drawPlayers(){const pl=$('players');pl.textContent='';if(mode==='solo'||!G||!Object.keys(G.players||{}).length){pl.textContent='Allein';return}
+  const ps=shownPlayers(),on=onlineSet(),cp=el('span','plc'),ls=el('span','pll');
+  ps.slice(0,8).forEach(([id,p])=>{const d=el('span','dot');d.style.background=PCOL[(+p.c||0)%PCOL.length];d.style.opacity=on.has(id)?1:.3;d.title=p.name+(on.has(id)?'':' (offline)');cp.append(d);if(ps.length<=3){const s=el('span','',p.name+(id===uid?' (du)':''));s.style.opacity=on.has(id)?1:.5;cp.append(s)}});
+  for(const[id,p]of ps)ls.append(plRow(id,p,on));// Handy: im Menü stehen alle untereinander mit Namen
+  pl.append(cp,ls);if(!$('plPop').hidden)fillPlPop()}
+setInterval(()=>{if(G&&mode==='online')drawPlayers()},60000);
+/* Antippen der Spielerleiste: Liste mit Farbe und Namen (Tooltips gibt es auf dem Handy nicht) */
+function fillPlPop(){const b=$('plPop');b.textContent='';if(!G||mode!=='online'){b.hidden=true;return}const on=onlineSet();
+  for(const[id,p]of shownPlayers())b.append(plRow(id,p,on));
+  const a=$('players').getBoundingClientRect(),w=b.offsetWidth||180;b.style.top=(a.bottom+6)+'px';b.style.left=Math.max(8,Math.min(innerWidth-w-8,a.left+a.width/2-w/2))+'px'}
+function togglePlPop(show){const b=$('plPop');show=show===undefined?b.hidden:show;if(show&&(!G||mode!=='online'||$('menu').classList.contains('open')))show=false;b.hidden=!show;$('players').setAttribute('aria-expanded',show);if(show)fillPlPop()}
 const UNLS=['truhe1','truhe2','speicher','matsuri','steg','moench','hirsch','dorftor','gaertnerin','burgstadt','bauernhof','bluetentunnel','huegel','wolke','pagode','mond','drache','paket4',...DBLF];
 const achOpen=(c,id)=>c.ach.some(x=>x.id===id)&&!hasU(c,rewardOf(id));
 function progressEl(c){const d=el('div'),fr=frontier(c),left=SEGS.some(s=>!nodeReached(c,s.t));
@@ -1014,7 +1040,7 @@ function renderTasks(){if(!G)return;const pos=new Map(G.placed.map(a=>[a[2],a]))
     if(!ids.length){body.append(el('p','none',none));continue}const ul=el('ul','tll '+kind);for(const id of ids){const li=item(id,kind);if(li)ul.append(li)}body.append(ul)}
   const nt=Math.max(0,G.tOrder.length-G.ti);$('tlNote').textContent=(G.done?'':'Noch '+nt+' Auftr'+(nt===1?'ag':'äge')+' im Stapel. ')+'Antippen zeigt das Plättchen auf dem Spielbrett.'}
 function renderScore(){if(!G)return;$('scR').textContent='Runde '+G.camp.round+' · Zwischenstand';const d=$('scSheet');d.textContent='';const sh=sheetOf(G),se=sheetEl(sh,sh.total),tl=se.querySelector('.total span');if(tl)tl.textContent='Punkte bisher';d.append(se)}
-function leave(noStore){if(VW)closeLand(true);if(!noStore)store();if(net){try{net.room.leave()}catch(e){}net=null}peers.clear();pIn.clear();peerSt.clear();pNm.clear();pOld.clear();mode=null;G=null;
+function leave(noStore){if(VW)closeLand(true);togglePlPop(false);if(!noStore)store();if(net){try{net.room.leave()}catch(e){}net=null}peers.clear();pIn.clear();peerSt.clear();pNm.clear();pOld.clear();mode=null;G=null;
   for(const id of['top','dock','end','camp','tasks','scoreOv','bCenter','settings','help'])$(id).hidden=true;$('lobby').hidden=false;renderSaves();
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
 function saveName(){try{localStorage.setItem('hb_name',myName())}catch(e){}}
@@ -1186,7 +1212,7 @@ $('bReset').onclick=()=>{const b=$('bReset');if(b.dataset.sure!=='1'){b.dataset.
   b.dataset.sure='';$('camp').hidden=true;solo(true)};
 $('bLvX').onclick=()=>closeLand();$('bAgain').onclick=leave;$('bUndoEnd').onclick=()=>{if(G)act({k:'undo',n:G.n})};$('bView').onclick=()=>{const h=G&&G.done&&G.camp.history.find(x=>x.round===G.camp.round);if(h&&h.land){openLand(h,'end');return}endHidden=G.camp.round;$('end').hidden=true};// wie im Kampagnenblatt; nur alte Runden ohne gespeicherte Landschaft zeigen das Brett wie früher$('bEndOpen').onclick=()=>{endHidden=-1;$('end').hidden=false};
 $('bNext').onclick=()=>{if(G)act({k:'next',round:G.camp.round})};
-const rotate=d=>{if(VW)return;const wasArmed=!!(sel&&G&&armed===armKey(sel[0],sel[1]));rot=(rot+d+6)%6;if(wasArmed)armed=armKey(sel[0],sel[1]);if(G&&curId(G)!=null)miniTile($('curCv'),getTile(curId(G)),rot);updPlace()};
+const rotate=d=>{if(VW)return;const wasArmed=!!(sel&&G&&armed===armKey(sel[0],sel[1]));rot=(rot+d+6)%6;if(wasArmed)armed=armKey(sel[0],sel[1]);if(G&&curId(G)!=null)miniTile($('curCv'),getTile(curId(G)),rot,true);updPlace()};
 $('bRotL').onclick=()=>rotate(5);$('bRotR').onclick=()=>rotate(1); // rotate(1) dreht im Uhrzeigersinn
 $('bPlace').onclick=()=>{if(sel)place(sel[0],sel[1])};$('bHerz').onclick=()=>{if(G)act({k:'heart',n:G.n})};$('bUndo').onclick=()=>{if(G)act({k:'undo',n:G.n})};$('bDiscard').onclick=()=>{if(G)act({k:'skip',n:G.n})};$('bKura').onclick=()=>{if(G)act({k:G.store==null?'keep':'usestore',n:G.n})};
 if(/^#[A-Z0-9]{5}$/.test(location.hash))$('code').value=location.hash.slice(1);
@@ -1239,7 +1265,7 @@ function openLand(h,back){const L=h&&h.land;if(!L||!G)return;const memo=new Map(
 function closeLand(quiet){if(!VW)return;const back=VW.back;VW=null;if(hiA){hiA=null;hiRev++}document.body.classList.remove('hbview');$('lv').hidden=true;mkKey='';
   HBidle.wake();if(activeView){activeView.reset();if(activeView.invalidate)activeView.invalidate()}
   if(!quiet&&G){if(back==='end')endHidden=-1;refresh();if(back!=='end'){renderCamp();$('camp').hidden=false}}}
-const ICONSEL='.lb3.lnk,.flag3,button.lb3,.mpn.bub,.mpa';
+const ICONSEL='.lb3.lnk,.flag3,button.lb3,.mpn.bub,.mpn.sug,.mpa';
 const HB={
   perfAuto(){if(settings.aPerf||settings.aPerfAuto)return;settings.aPerfAuto=1;saveSettings();renderSettings();toast('Bildrate niedrig: Darstellung auf „Geschwindigkeit“ umgestellt. Ändern unter Einstellungen.')},
   SQ3,DIRS,key,settings,
@@ -1280,7 +1306,10 @@ const HB={
   lastPlaced(){if(VW)return null;const l=G&&G.placed.length?G.placed[G.placed.length-1]:null;if(!l)return null;const pl=(G.players||{})[l[4]];return{q:l[0],r:l[1],color:pl?PCOL[(+pl.c||0)%PCOL.length]:'#e2789a'}},
   // Feld angetippt: erst auswählen, beim zweiten Tippen (oder direkt mit der Maus) setzen
   tap(h,direct){if(VW){if(hiA){hiA=null;hiRev++}return}if(!G||G.done)return;if(!h||!slots.has(key(h[0],h[1]))){sel=null;if(hiA){hiA=null;hiRev++}updPlace();return}
-    const same=sel&&sel[0]===h[0]&&sel[1]===h[1];sel=h;updPlace();if(!isMyTurn())return;// nicht am Zug: das Antippen ist ein Vorschlag
+    const same=sel&&sel[0]===h[0]&&sel[1]===h[1];
+    // am Zug und auf dem Feld liegt ein Vorschlag: das Plättchen kommt gleich in dessen Drehung dorthin (nächstes Tippen setzt es)
+    if(!same&&isMyTurn()){const sg=sugAt(h[0],h[1]);if(sg&&sg.rot!==rot){adoptSug(sg);return}}
+    sel=h;updPlace();if(!isMyTurn())return;// nicht am Zug: das Antippen ist ein Vorschlag
     if(direct||same){if(HB.check(h[0],h[1]).ok)place(h[0],h[1]);else toast('So passt es nicht: Wasser und Pfade müssen passend anschließen. Dreh das Plättchen.')}},
   rotate:d=>rotate(d),
   // Plättchen der Mitspieler: wer am Zug ist (live) und Vorschläge der anderen
@@ -1292,6 +1321,9 @@ const HB={
       if(kind)out.push({u,q:e.q,r:e.r,rot:e.rot,name:pl.name,color,kind})}
     return out}
 };
+/* Vorschlag eines Mitspielers auf diesem Feld (der neueste zuerst) und übernehmen: Feld wählen und in dessen Drehung drehen */
+function sugAt(q,r){let best=null,bt=-1;for(const g of HB.ghosts())if(g.kind==='ghost'&&g.q===q&&g.r===r){const e=rp.get(g.u),t=e?e.t:0;if(t>bt){bt=t;best=g}}return best}
+function adoptSug(g){if(!G||!isMyTurn())return;sel=[g.q,g.r];armed='';rotate((g.rot-rot+6)%6);updPlace();if(activeView&&activeView.invalidate)activeView.invalidate()}
 /* Mehrspieler: eigene Position senden (wer am Zug ist: live; die anderen: ihr Vorschlag) und die der anderen anzeigen */
 /* Spielleitung weg, ohne dass es jemand gemerkt hat (z. B. Gerät im Hintergrund eingefroren): nach zwei Prüfungen ohne sie übernimmt jemand */
 {let miss=0;setInterval(()=>{if(mode!=='online'||!net||!G||onlineSet().has(G.host)){miss=0;return}if(++miss===1)sayHello(1);else checkHost()},8000)}
@@ -1306,14 +1338,15 @@ function mpFrame(){if(HBidle.sleeping()){mpLoop=false;return}requestAnimationFra
     for(const g of gs){const id=g.u;seen.add(id);let o=mpEls.get(id);const sig=g.kind+'|'+g.name+'|'+g.color+'|'+(g.kind==='bubble'?g.rot+':'+(cur&&cur.id):'');
       if(!o||o.sig!==sig){if(o){o.lab.remove();o.arr.remove()}const lab=el('div','mpn'+(g.kind==='active'?' act':''));lab.style.borderColor=g.color;if(g.kind==='active')lab.style.background=g.color;
         if(g.kind==='bubble'){const c=document.createElement('canvas');c.width=c.height=80;miniTile(c,cur,g.rot);edgeStrips(c,cur,g.rot);lab.append(c);lab.classList.add('bub');lab.title='Antippen, um diese Drehung zu übernehmen'}
-        lab.append(el('span','',g.kind==='active'?g.name+' ist am Zug':g.kind==='bubble'?g.name+': so gedreht':'Vorschlag '+g.name));
+        if(g.kind==='ghost'){lab.classList.add('sug');lab.title='Antippen, um das Plättchen so hinzulegen'}
+        lab.append(el('span','',g.kind==='active'?g.name:g.kind==='bubble'?g.name+': so gedreht':'Vorschlag '+g.name));
         const arr=el('button','mpa');arr.type='button';arr.style.background=g.color;{const ic=el('i');ic.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4.5 21 12 4 19.5 7.5 12Z"/></svg>';arr.append(ic)}arr.append(el('span','',g.kind==='active'?g.name:'Vorschlag '+g.name));arr.title='Dorthin springen';
         box.append(lab,arr);o={lab,arr,sig};mpEls.set(id,o)}
       o.arr.onclick=()=>{if(activeView&&activeView.focus)activeView.focus(g.q,g.r)};
-      if(g.kind==='bubble')o.lab.onclick=()=>{if(!G)return;sel=[g.q,g.r];armed='';rotate((g.rot-rot+6)%6);if(activeView&&activeView.invalidate)activeView.invalidate()};
+      if(g.kind==='bubble')o.lab.onclick=()=>{if(!G)return;sel=[g.q,g.r];armed='';rotate((g.rot-rot+6)%6);if(activeView&&activeView.invalidate)activeView.invalidate()}
+      else if(g.kind==='ghost')o.lab.onclick=()=>{if(isMyTurn())adoptSug(g);else if(activeView&&activeView.focus)activeView.focus(g.q,g.r)};
       const[x,y]=activeView._proj(g.q,g.r);const inside=x>16&&x<W-16&&y>top+20&&y<bot;
-      if(inside&&g.kind==='active'){o.arr.style.display='none';o.lab.style.display='none'}// der Knopf unten sagt schon, wer am Zug ist
-      else if(inside&&g.kind==='bubble'){o.arr.style.display='none';o.lab.style.display='';const fk='b'+g.q+','+g.r,n=stk.get(fk)||0,[x1]=activeView._proj(g.q+1,g.r),hw=Math.max(24,Math.abs(x1-x)*.5),w=o.lab.offsetWidth||150,h=(o.lab.offsetHeight||40)+6,right=x+hw+8+w<W-8||x-hw-8-w<8;stk.set(fk,n+1);
+      if(inside&&g.kind==='bubble'){o.arr.style.display='none';o.lab.style.display='';const fk='b'+g.q+','+g.r,n=stk.get(fk)||0,[x1]=activeView._proj(g.q+1,g.r),hw=Math.max(24,Math.abs(x1-x)*.5),w=o.lab.offsetWidth||150,h=(o.lab.offsetHeight||40)+6,right=x+hw+8+w<W-8||x-hw-8-w<8;stk.set(fk,n+1);
         const yy=y+(n%2?1:-1)*Math.ceil(n/2)*h;o.lab.style.transform=`translate(${(right?x+hw+8:x-hw-8).toFixed(1)}px,${yy.toFixed(1)}px) translate(${right?0:-100}%,-50%)`}
       else if(inside){o.arr.style.display='none';o.lab.style.display='';const fk=g.q+','+g.r,base=stk.get(fk)??((sel&&sel[0]===g.q&&sel[1]===g.r)||(hover&&hover[0]===g.q&&hover[1]===g.r)?40:0),lift=44+base;stk.set(fk,base+(o.lab.offsetHeight||30)+6);o.lab.style.transform=`translate(${x.toFixed(1)}px,${(y-lift).toFixed(1)}px) translate(-50%,-100%)`}
       else{o.lab.style.display='none';o.arr.style.display='';const cx=W/2,cy=(top+bot)/2,dx=x-cx,dy=y-cy,sx=(W/2-70)/Math.abs(dx||1e-6),sy=((bot-top)/2-24)/Math.abs(dy||1e-6),f=Math.min(sx,sy),ax=cx+dx*f,ay=cy+dy*f,ang=Math.atan2(dy,dx)*180/Math.PI;
@@ -1361,7 +1394,8 @@ function todUi(){const m=settings.aTodM||'',on=(document.body.dataset.view||'2d'
   const h=todNow();$('todLbl').textContent=hhmm(h);$('todBox').hidden=!on||!m;$('todRow').hidden=m!=='wahl';if(on&&m)setTimeout(todPv,60)}
 $('setTod').onchange=e=>{settings.aTodM=e.target.value||undefined;if(settings.aTodM==='wahl'&&settings.aTodH==null)settings.aTodH=22;saveSettings();todUi()};
 $('setTodH').oninput=e=>{settings.aTodH=+e.target.value;$('todLbl').textContent=hhmm(settings.aTodH);saveSettings();todPv()};$('setFog').onchange=e=>{settings.aFog=e.target.checked;saveSettings()};$('setCap').onchange=e=>{settings.aCap=e.target.checked;saveSettings()};
-{const mn=$('menu'),mb=$('bMenu'),close=()=>{mn.classList.remove('open');mb.setAttribute('aria-expanded','false')};mb.onclick=e=>{e.stopPropagation();const o=mn.classList.toggle('open');mb.setAttribute('aria-expanded',String(o))};mn.addEventListener('click',e=>{if(e.target.closest('button'))close()});document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&e.target!==mb)close()})}
+{const mn=$('menu'),mb=$('bMenu'),close=()=>{mn.classList.remove('open');mb.setAttribute('aria-expanded','false')};mb.onclick=e=>{e.stopPropagation();const o=mn.classList.toggle('open');mb.setAttribute('aria-expanded',String(o))};mn.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('#players'))close()});document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&e.target!==mb)close()})}
+$('players').onclick=e=>{e.stopPropagation();togglePlPop()};document.addEventListener('click',e=>{if(!$('plPop').hidden&&!e.target.closest('#plPop'))togglePlPop(false)});addEventListener('resize',()=>togglePlPop(false));
 $('bSet').onclick=$('bLobSet').onclick=()=>{renderSettings();netInfo();$('settings').hidden=false};$('bSetX').onclick=()=>{$('settings').hidden=true};
 addEventListener('hb-view',applyView);
 $('bCenter').onclick=()=>{if(activeView)activeView.reset()};
