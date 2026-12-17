@@ -44,6 +44,7 @@ summary .lvb{margin-left:10px;min-height:30px;padding:2px 10px;font-size:13px;ve
 .sp{flex:1}
 .dot{width:12px;height:12px;border-radius:50%;display:inline-block;border:2px solid var(--paper)}
 #plPop{position:fixed;z-index:40;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:8px 12px;box-shadow:0 8px 28px rgba(80,40,50,.22);display:flex;flex-direction:column;gap:6px;min-width:160px;max-width:calc(100vw - 16px)}#plPop[hidden]{display:none}
+.plc{display:contents}.pll{display:none}
 .plr{display:flex;align-items:center;gap:8px;font-size:15px;white-space:nowrap}.plr .dot{width:14px;height:14px;flex:none}.plr.off{opacity:.55}.plst{margin-left:auto;padding-left:10px;font-size:12.5px;color:var(--mut,#8a7480)}
 .dock{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:8px 10px;box-shadow:0 8px 28px rgba(80,40,50,.18);max-width:calc(100vw - 16px)}
 .cur{position:relative;width:92px;height:92px;flex:none}
@@ -58,6 +59,7 @@ summary .lvb{margin-left:10px;min-height:30px;padding:2px 10px;font-size:13px;ve
   .dock .acts{display:flex;flex-basis:100%;justify-content:center;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:8px 10px;box-shadow:0 8px 28px rgba(80,40,50,.18)}
   #bRotL,#bRotR{width:54px;height:54px;font-size:24px;border-radius:50%;box-shadow:0 4px 14px rgba(80,40,50,.2)}.dock>.cur,.dock>.cur canvas{width:112px!important;height:112px!important}#bRotL{margin-right:14px}#bRotR{margin-left:14px}#bPlace{min-width:120px}
   #bMenu{display:inline-flex;flex:none;align-items:center;justify-content:center;width:36px;min-width:36px;aspect-ratio:1;height:36px;min-height:36px;padding:0;font-size:19px;line-height:1;border-radius:50%;box-shadow:0 2px 8px rgba(80,40,50,.1)}.menu{display:none;position:absolute;top:calc(100% - 2px);right:8px;flex-direction:column;align-items:stretch;gap:6px;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:8px;box-shadow:0 8px 28px rgba(80,40,50,.2);min-width:200px}
+  .menu #players .plc{display:none}.menu #players .pll{display:flex;flex-direction:column;gap:7px;width:100%;padding:4px 2px}.menu #players{height:auto;cursor:default;border-radius:14px;padding:6px 12px}.menu #players .plr{font-size:16px}
   .menu.open{display:flex}.top:has(.menu.open){z-index:6}.menu .btn,.menu .btn.ic{display:inline-flex;align-items:center;justify-content:center;width:100%;font-size:16px;padding:0 14px;gap:6px}.menu .ml{display:inline}.menu .chip{box-shadow:none;justify-content:center}}
 .cur span{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);background:var(--pinkd);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px;white-space:nowrap}
 .nx{display:flex;flex-direction:column;gap:2px;opacity:.75}
@@ -834,16 +836,26 @@ function refresh(){
   store();
   try{checkUnlocks()}catch(e){}
 }
-function drawPlayers(){const pl=$('players');pl.textContent='';const ps=Object.entries(G.players||{}).slice(0,8),on=onlineSet();
-  if(mode==='solo'||!ps.length){pl.textContent='Allein';return}
-  ps.forEach(([id,p])=>{const d=el('span','dot');d.style.background=PCOL[(+p.c||0)%PCOL.length];d.style.opacity=on.has(id)?1:.3;d.title=p.name+(on.has(id)?'':' (offline)');pl.append(d);if(ps.length<=3){const s=el('span','',p.name+(id===uid?' (du)':''));s.style.opacity=on.has(id)?1:.5;pl.append(s)}});
-  if(!$('plPop').hidden)fillPlPop()}
+/* Wer länger als 30 Minuten fehlt, wird in der Spielerleiste ausgeblendet (zuletzt gesehen merkt sich jedes Gerät selbst) */
+const AWAY=30*60*1000;
+function seenMap(){try{return JSON.parse(localStorage.getItem('hb_seen_'+code)||'{}')||{}}catch(e){return{}}}
+function shownPlayers(){const on=onlineSet(),now=Date.now(),sm=seenMap();let ch=false;
+  for(const id of on)if(!(now-(sm[id]||0)<60000)){sm[id]=now;ch=true}if(!(now-(sm[uid]||0)<60000)){sm[uid]=now;ch=true}
+  if(ch)try{localStorage.setItem('hb_seen_'+code,JSON.stringify(sm))}catch(e){}
+  return Object.entries(G.players||{}).filter(([id])=>id===uid||on.has(id)||G.turn===id||now-(sm[id]||0)<AWAY)}
+function plRow(id,p,on){const r=el('div','plr'+(on.has(id)?'':' off')),d=el('span','dot');d.style.background=PCOL[(+p.c||0)%PCOL.length];
+  r.append(d,el('b','',p.name+(id===uid?' (du)':'')));const st=G.turn===id?'am Zug':on.has(id)?'':'offline';if(st)r.append(el('span','plst',st));return r}
+function drawPlayers(){const pl=$('players');pl.textContent='';if(mode==='solo'||!G||!Object.keys(G.players||{}).length){pl.textContent='Allein';return}
+  const ps=shownPlayers(),on=onlineSet(),cp=el('span','plc'),ls=el('span','pll');
+  ps.slice(0,8).forEach(([id,p])=>{const d=el('span','dot');d.style.background=PCOL[(+p.c||0)%PCOL.length];d.style.opacity=on.has(id)?1:.3;d.title=p.name+(on.has(id)?'':' (offline)');cp.append(d);if(ps.length<=3){const s=el('span','',p.name+(id===uid?' (du)':''));s.style.opacity=on.has(id)?1:.5;cp.append(s)}});
+  for(const[id,p]of ps)ls.append(plRow(id,p,on));// Handy: im Menü stehen alle untereinander mit Namen
+  pl.append(cp,ls);if(!$('plPop').hidden)fillPlPop()}
+setInterval(()=>{if(G&&mode==='online')drawPlayers()},60000);
 /* Antippen der Spielerleiste: Liste mit Farbe und Namen (Tooltips gibt es auf dem Handy nicht) */
 function fillPlPop(){const b=$('plPop');b.textContent='';if(!G||mode!=='online'){b.hidden=true;return}const on=onlineSet();
-  for(const[id,p]of Object.entries(G.players||{})){const r=el('div','plr'+(on.has(id)?'':' off')),d=el('span','dot');d.style.background=PCOL[(+p.c||0)%PCOL.length];
-    r.append(d,el('b','',p.name+(id===uid?' (du)':'')));const st=G.turn===id?'am Zug':on.has(id)?'':'offline';if(st)r.append(el('span','plst',st));b.append(r)}
+  for(const[id,p]of shownPlayers())b.append(plRow(id,p,on));
   const a=$('players').getBoundingClientRect(),w=b.offsetWidth||180;b.style.top=(a.bottom+6)+'px';b.style.left=Math.max(8,Math.min(innerWidth-w-8,a.left+a.width/2-w/2))+'px'}
-function togglePlPop(show){const b=$('plPop');show=show===undefined?b.hidden:show;if(show&&(!G||mode!=='online'))show=false;b.hidden=!show;$('players').setAttribute('aria-expanded',show);if(show)fillPlPop()}
+function togglePlPop(show){const b=$('plPop');show=show===undefined?b.hidden:show;if(show&&(!G||mode!=='online'||$('menu').classList.contains('open')))show=false;b.hidden=!show;$('players').setAttribute('aria-expanded',show);if(show)fillPlPop()}
 const UNLS=['truhe1','truhe2','speicher','matsuri','steg','moench','hirsch','dorftor','gaertnerin','burgstadt','bauernhof','bluetentunnel','huegel','wolke','pagode','mond','drache','paket4',...DBLF];
 const achOpen=(c,id)=>c.ach.some(x=>x.id===id)&&!hasU(c,rewardOf(id));
 function progressEl(c){const d=el('div'),fr=frontier(c),left=SEGS.some(s=>!nodeReached(c,s.t));
