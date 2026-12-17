@@ -758,6 +758,21 @@ let VW=null;// Ansicht einer früheren Runde (openLand)
 let G=null,mode=null,code='',board=new Map(),slots=new Map(),reg=()=>0,rot=0,sel=null,hover=null,busy=false,seenLog=-1,canMove=true,endHidden=-1,persisted=false;
 let net=null,uid='';const peers=new Map(),pIn=new Map(),peerSt=new Map(),pNm=new Map(),pOld=new Set();// pIn: Gerät ist im Spiel (true) oder wartet noch im Startbildschirm (false)
 try{uid=sessionStorage.getItem('hb_uid')||'';if(!uid){uid='p'+Math.random().toString(36).slice(2,10);sessionStorage.setItem('hb_uid',uid)}}catch(e){uid='p'+Math.random().toString(36).slice(2,10)}
+/* Feste Kennung pro gemeinsamem Spiel: Das Gerät merkt sich, mit welcher Kennung es im Spiel CODE sitzt (hb_me_CODE). Nach einem Verbindungsabbruch,
+   Neuladen, neuem Tab oder Neustart des Browsers kommt man so mit derselben Kennung zurück und behält Platz, Farbe und Zug, statt doppelt aufzutauchen.
+   Ist dasselbe Spiel auf diesem Gerät schon in einem anderen Tab offen (Antwort über BroadcastChannel), bekommt dieser Tab eine eigene Kennung. */
+const sesUid=uid,UIDRE=/^p[a-z0-9]{4,12}$/;
+const tabCh=(()=>{try{return new BroadcastChannel('hb_tabs')}catch(e){return null}})();
+if(tabCh)tabCh.onmessage=e=>{const d=e.data||{};if(d.q==='who'&&net&&net.code===d.c&&uid===d.u)tabCh.postMessage({a:'me',k:d.k})};
+function rememberUid(c){try{localStorage.setItem('hb_me_'+c,uid)}catch(e){}}
+function gameUid(c){let u='';try{u=localStorage.getItem('hb_me_'+c)||''}catch(e){}if(UIDRE.test(u))return u;
+  // ältere Spielstände ohne Merker: den eigenen Platz im gespeicherten Stand am Namen erkennen (nur eindeutig und nicht 'Gast')
+  const S=localCopy(c),nm=myName();if(!S||nm==='Gast')return'';const ks=Object.entries(S.players||{}).filter(([,v])=>v.name===nm).map(([k])=>k);return ks.length===1&&UIDRE.test(ks[0])?ks[0]:''}
+function claimUid(c,cb){const u=gameUid(c);if(!u){uid=sesUid;return cb()}
+  if(!tabCh){uid=u;return cb()}
+  const k=Math.random().toString(36).slice(2);let taken=false;const on=e=>{if(e.data&&e.data.a==='me'&&e.data.k===k)taken=true};tabCh.addEventListener('message',on);
+  tabCh.postMessage({q:'who',c,u,k});
+  setTimeout(()=>{tabCh.removeEventListener('message',on);if(!taken)uid=u;else{uid=sesUid!==u?sesUid:'p'+Math.random().toString(36).slice(2,10);try{sessionStorage.setItem('hb_uid',uid)}catch(e){}}cb()},250)}
 try{$('nm').value=localStorage.getItem('hb_name')||''}catch(e){}
 const myName=()=>($('nm').value.trim()||'Gast').slice(0,16);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -961,7 +976,7 @@ async function act(mv){
 }
 
 /* ---------- Lobby & Online ---------- */
-function enter(m,state,c){unlSeen=null;unlQ.length=0;try{localStorage.setItem('hb_last',m==='solo'?'hb_solo':'hb_g_'+c)}catch(e){}
+function enter(m,state,c){unlSeen=null;unlQ.length=0;try{localStorage.setItem('hb_last',m==='solo'?'hb_solo':'hb_g_'+c)}catch(e){}if(m==='online'&&c)rememberUid(c);
   mode=m;G=state;code=c||'';rot=0;sel=null;hover=null;endHidden=-1;tileMemo.clear();
   seenLog=G.log.length?G.log[G.log.length-1].id:-1;
   $('lobby').hidden=true;$('top').hidden=false;$('dock').hidden=false;$('bCenter').hidden=false;$('codeChip').hidden=!code;$('codeTxt').textContent=code;
@@ -1013,6 +1028,12 @@ function sayHello(r,opt){if(net)net.hello.send(helloMsg(r),opt).catch(()=>{})}
 const isMyTurn=()=>mode!=='online'||!G||!G.turn||G.turn===uid;
 function nextTurn(S,after){const on=onlineSet(),ids=Object.keys(S.players||{}).filter(u=>on.has(u));if(!ids.length)return uid;return ids[(ids.indexOf(after)+1)%ids.length]}
 function fixTurn(S){if(mode!=='online'||!S)return S;const on=onlineSet();return S.turn&&on.has(S.turn)&&(S.players||{})[S.turn]?S:{...S,turn:nextTurn(S,S.turn)}}
+/* Doppelter Eintrag nach Verbindungsabbruch (z. B. ältere Version mit neuer Kennung): Geht der alte Eintrag offline und sitzt jemand mit demselben
+   Namen schon online im Spiel, übernimmt dieser den alten Platz mit Farbe und Reihenfolge, der leere Doppelgänger verschwindet. */
+function mergeGhost(u){if(!u||!G||mode!=='online'||G.host!==uid)return;const ps=G.players||{},on=onlineSet();if(!ps[u]||on.has(u))return;
+  const nu=Object.keys(ps).find(k=>k!==u&&on.has(k)&&ps[k].name===ps[u].name);if(!nu)return;const out={};
+  for(const[k,v]of Object.entries(ps)){if(k===nu)continue;out[k===u?nu:k]=k===u?{name:ps[nu].name,c:v.c}:v}
+  bump(fixTurn({...G,players:out,turn:G.turn===u?nu:G.turn,placed:G.placed.map(l=>l[4]===u?[...l.slice(0,4),nu,...l.slice(5)]:l)}))}
 function hostFixTurn(){if(G&&mode==='online'&&G.host===uid){const F=fixTurn(G);if(F!==G)bump(F)}}
 function broadcast(){if(net&&G&&mode==='online')net.state.send(G).catch(()=>{})}
 function bump(N){N.rev=(G.rev||0)+1;G=N;refresh();broadcast()}
@@ -1028,7 +1049,7 @@ function connect(c){
   pvA.onMessage((d,{peerId})=>{const u=peers.get(peerId);if(!u||!d||typeof d!=='object')return;if(pIn.get(peerId)===false){pIn.set(peerId,true);hostFixTurn();if(G)drawPlayers()}// Vorschau schickt nur, wer im Spiel ist
   {const o=rp.get(u);if(!o||o.on!==!!d.on||o.q!==(+d.q||0)||o.r!==(+d.r||0)||o.rot!==(((+d.rot||0)%6)+6)%6)HBidle.wake()}rp.set(u,{on:!!d.on,q:+d.q||0,r:+d.r||0,rot:(((+d.rot||0)%6)+6)%6,n:+d.n,seed:+d.seed,t:Date.now()})});
   room.onPeerJoin(({peerId})=>{hello.send(helloMsg(),{target:peerId}).catch(()=>{});if(G&&mode==='online'&&G.host===uid)state.send(G,{target:peerId}).catch(()=>{})});
-  room.onPeerLeave(({peerId})=>{const u=peers.get(peerId);peers.delete(peerId);pIn.delete(peerId);peerSt.delete(peerId);pNm.delete(peerId);pOld.delete(peerId);rp.delete(u);if(G&&u&&u===G.host&&!onlineSet().has(u))checkHost();hostFixTurn();if(G)drawPlayers()});
+  room.onPeerLeave(({peerId})=>{const u=peers.get(peerId);peers.delete(peerId);pIn.delete(peerId);peerSt.delete(peerId);pNm.delete(peerId);pOld.delete(peerId);rp.delete(u);mergeGhost(u);if(G&&u&&u===G.host&&!onlineSet().has(u))checkHost();hostFixTurn();if(G)drawPlayers()});
   hello.onMessage((d,{peerId})=>{if(!d||typeof d.u!=='string')return;const u=d.u.slice(0,40),nm=String(d.nm||'Gast').slice(0,16);peers.set(peerId,u);
     const wasIn=pIn.get(peerId);pIn.set(peerId,d.g!==0||wasIn===true);// einmal im Spiel bleibt im Spiel (ein verspätetes Warte-Hallo über Firebase ändert das nicht)
     if(wasIn===false&&d.g!==0){hostFixTurn();if(G)drawPlayers()}pNm.set(peerId,nm);if(d.g===undefined)pOld.add(peerId);else pOld.delete(peerId);peerSt.set(peerId,Number.isFinite(+d.s)?+d.s:-1);// ältere Versionen schicken kein g: gelten als im Spiel
@@ -1073,6 +1094,9 @@ let joinT=null;
 function joinGame(){
   saveName();const c=$('code').value.trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(c))return lmsg('Der Code hat fünf Zeichen.');
   if(!netOk())return lmsg('Die Online-Verbindung ist noch nicht geladen.');
+  if(joinBusy)return;joinBusy=true;clearInterval(joinT);lmsg('Suche Mitspieler …');claimUid(c,()=>{joinBusy=false;joinGame2(c)})}
+let joinBusy=false;
+function joinGame2(c){
   const has=!!localCopy(c);
   lmsg(has?'Suche Mitspieler. Sonst geht es gleich mit eurem gespeicherten Stand weiter …':'Suche Mitspieler mit diesem Code …');connect(c);
   /* Warten auf den Stand. Alle 3 s ein Hallo mit Bitte um Antwort (die erste Nachricht kann beim Verbindungsaufbau verloren gehen),
