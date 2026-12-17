@@ -47,6 +47,12 @@
       // angetipptes Banner: Außenrand aller Plättchen des Gebiets, jede Kante in ihrer echten Farbe
       {const A=HB.area;if(A&&A.rim){cx.save();cx.lineCap='round';const rr=HS*k*.93;for(const e of A.rim){const[sx,sy]=w2s(e.q,e.r),a0=(30-60*e.i)*Math.PI/180,a1=(-30-60*e.i)*Math.PI/180;cx.beginPath();cx.moveTo(sx+Math.cos(a0)*rr,sy+Math.sin(a0)*rr);cx.lineTo(sx+Math.cos(a1)*rr,sy+Math.sin(a1)*rr);
         cx.strokeStyle='rgba(60,30,40,.4)';cx.lineWidth=7*k;cx.stroke();cx.strokeStyle=Art.edgeCol(e.c);cx.lineWidth=4.5*k;cx.stroke()}cx.restore()}}
+      // farbige Kanten der Nachbarn und des Plättchens: so sieht man beim Drehen sofort, was zusammenpasst.
+      // Die Nachbarkanten kommen vor die Zeichen, damit Fahnen, Aufträge und Laternen darüber liegen.
+      const pv=HB.sel||HB.hover,pvOn=!!(cur&&pv&&HB.slots.has(key(pv[0],pv[1])));
+      const strip=(sx,sy,i,c)=>{const a0=(30-60*i)*Math.PI/180,a1=(-30-60*i)*Math.PI/180,rr=HS*k*.9,sh=.12;const p0=[sx+Math.cos(a0)*rr,sy+Math.sin(a0)*rr],p1=[sx+Math.cos(a1)*rr,sy+Math.sin(a1)*rr];
+        cx.strokeStyle=Art.edgeCol(c);cx.lineWidth=4.2*k;cx.lineCap='round';cx.beginPath();cx.moveTo(p0[0]+(p1[0]-p0[0])*sh,p0[1]+(p1[1]-p0[1])*sh);cx.lineTo(p1[0]+(p0[0]-p1[0])*sh,p1[1]+(p0[1]-p1[1])*sh);cx.stroke()};
+      if(pvOn)for(const[dq,dr]of HB.DIRS){const n=board.get(key(pv[0]+dq,pv[1]+dr));if(!n)continue;const[nx,ny]=w2s(n.q,n.r);for(let i=0;i<6;i++)strip(nx,ny,i,n.tile.e[(i+n.rot)%6])}
       spHits.length=0;
       for(const m of HB.markers()){const[x,y]=w2s(m.q,m.r);
         if(m.type==='spec'){spec(x+20*k,y-14*k,k*1.1,m);continue}
@@ -60,12 +66,7 @@
       // Plättchen der Mitspieler: wer am Zug ist und Vorschläge (halbtransparent, Rand in Spielerfarbe)
       if(cur&&HB.ghosts)for(const gh of HB.ghosts()){if(gh.kind==='bubble')continue;const[x,y]=w2s(gh.q,gh.r);cx.globalAlpha=gh.kind==='active'?.7:.45;cx.drawImage(tileImg(cur,gh.rot),x-CW/2*sc,y-CW/2*sc-4*k,CW*sc,CW*sc);cx.globalAlpha=1;
         Art.hexPath(cx,HS*k*.95,x,y-4*k);cx.strokeStyle=gh.color;cx.lineWidth=3;cx.setLineDash(gh.kind==='active'?[]:[7,5]);cx.stroke();cx.setLineDash([])}
-      const pv=HB.sel||HB.hover;
-      if(cur&&pv&&HB.slots.has(key(pv[0],pv[1]))){const[x,y]=w2s(pv[0],pv[1]);const ev=HB.check(pv[0],pv[1]);
-        // farbige Kanten der Nachbarn und des Plättchens: so sieht man beim Drehen sofort, was zusammenpasst
-        const strip=(sx,sy,i,c)=>{const a0=(30-60*i)*Math.PI/180,a1=(-30-60*i)*Math.PI/180,rr=HS*k*.9,sh=.12;const p0=[sx+Math.cos(a0)*rr,sy+Math.sin(a0)*rr],p1=[sx+Math.cos(a1)*rr,sy+Math.sin(a1)*rr];
-          cx.strokeStyle=Art.edgeCol(c);cx.lineWidth=4.2*k;cx.lineCap='round';cx.beginPath();cx.moveTo(p0[0]+(p1[0]-p0[0])*sh,p0[1]+(p1[1]-p0[1])*sh);cx.lineTo(p1[0]+(p0[0]-p1[0])*sh,p1[1]+(p0[1]-p1[1])*sh);cx.stroke()};
-        for(const[dq,dr]of HB.DIRS){const n=board.get(key(pv[0]+dq,pv[1]+dr));if(!n)continue;const[nx,ny]=w2s(n.q,n.r);for(let i=0;i<6;i++)strip(nx,ny,i,n.tile.e[(i+n.rot)%6])}
+      if(pvOn){const[x,y]=w2s(pv[0],pv[1]);const ev=HB.check(pv[0],pv[1]);
         cx.globalAlpha=HB.sel?.95:.75;cx.drawImage(tileImg(cur,HB.rot),x-CW/2*sc,y-CW/2*sc-6*k,CW*sc,CW*sc);cx.globalAlpha=1;
         for(let i=0;i<6;i++)strip(x,y-6*k,i,cur.e[(i+HB.rot)%6]);
         if(!ev.ok){Art.hexPath(cx,HS*k,x,y-6*k);cx.fillStyle='rgba(200,66,58,.28)';cx.fill()}
