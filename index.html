@@ -182,7 +182,7 @@ body.v3.snow{background:linear-gradient(180deg,#d9e2ef 0%,#e9eef5 45%,#f4f1ee 10
 #lbl3{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .lb3{position:fixed;left:0;top:0;pointer-events:none;white-space:nowrap;will-change:transform}
 .sp3{box-sizing:border-box;min-width:28px;height:28px;padding:0 5px;border:2px solid #fff;border-radius:999px;color:#fff;font:700 14px/1 system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(80,40,50,.35);text-shadow:0 1px 2px rgba(0,0,0,.35);cursor:pointer;pointer-events:auto}
-.sp3.spi{font:italic 800 17px/1 Georgia,'Times New Roman',serif}.sp3::before{content:'';position:absolute;inset:-9px}.lb3.sp3{position:fixed}#curI.sp3{position:absolute;top:-6px;left:-8px;z-index:2}#curI[hidden]{display:none}.lb3.lnk{pointer-events:auto;cursor:pointer}.cur.lnk{cursor:pointer}.sp3:focus-visible{outline:3px solid var(--pink,#e2789a);outline-offset:2px}
+.sp3.spf{font-size:15px;border-radius:9px}.sp3.spi{font:italic 800 17px/1 Georgia,'Times New Roman',serif}.sp3::before{content:'';position:absolute;inset:-9px}.lb3.sp3{position:fixed}#curI.sp3{position:absolute;top:-6px;left:-8px;z-index:2}#curI[hidden]{display:none}.lb3.lnk{pointer-events:auto;cursor:pointer}.cur.lnk{cursor:pointer}.sp3:focus-visible{outline:3px solid var(--pink,#e2789a);outline-offset:2px}
 .wish3{background:#fbf6ee;color:#3a2f33;border:3px solid;border-radius:999px;font:700 12px/1 "Zen Maru Gothic",sans-serif;padding:4px 7px;box-shadow:0 3px 8px rgba(80,40,50,.25)}
 .flag3{color:#fff;border:2px solid #fff;border-radius:9px;font:700 15px/1 system-ui,sans-serif;padding:3px 6px 4px;box-shadow:0 3px 8px rgba(80,40,50,.35);text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .mpl0{}#mpl{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
@@ -449,6 +449,8 @@ const SPECN={moench:'Wandermönch',gaertnerin:'Bonsai-Gärtnerin',huegel:'Aussic
 function specOf(t){if(!t)return null;const k=t.feat;
   if(!k||!SPECN[k])return null;const s=SPEC[k]||['i','#4a4468'],c=s[1][0]==='#'?s[1]:(HBArt.TASKCOL[s[1]]||'#4a4468');return{k,g:s[0],c,name:SPECN[k]}}
 function openSpec(k){if(SPECN[k])showHelp({p:'plaettchen',k},true,true)}
+const stackFlag=t=>t&&!t.wish&&t.flag&&t.e&&t.e.includes(t.flag)?t.flag:null;
+function flagBtn(b,t){b.className='sp3 spf';b.textContent='⚑';b.style.background=HBArt.TASKCOL[t]||'#e0648c';b.title='Banner '+NAME[t];b.setAttribute('aria-label','Banner-Plättchen '+NAME[t])}
 function specBtn(b,sp){b.className='sp3'+(sp.g==='i'?' spi':'');b.textContent=sp.g;b.style.background=sp.c;b.title=sp.name+': antippen für Infos';b.setAttribute('aria-label','Infos zum Sonderplättchen „'+sp.name+'“')}
 const rewardOf=a=>(NODEINFO[a]&&NODEINFO[a].reward)||a;
 const achFor=id=>ACH.find(a=>rewardOf(a)===id&&a!==id)||(ACH.includes(id)?id:null);
@@ -809,8 +811,9 @@ function refresh(){
   const cid=curId(G),cur=cid==null?null:getTile(cid);canMove=!cur||anyMove(board,cur);
   $('score').textContent=G.score;$('roundTxt').textContent=G.camp.round;$('left').textContent=G.done?'leer':'noch '+Math.max(0,G.lOrder.length-G.li);{const nt=Math.max(0,G.tOrder.length-G.ti);$('leftT').textContent=G.done?'':'Aufträge '+nt}
   $('taskTxt').textContent=openTasks(G)+'/'+(G.mods.maxOpen||3);
-  miniTile($('curCv'),cur,rot);
-  {const sp=specOf(cur),own=sp&&(cur.wish||(cur.flag&&cur.e.includes(cur.flag))),b=$('curI'),c=b.parentNode;b.hidden=!sp||!!own;if(sp&&!own){specBtn(b,sp);b.onclick=()=>openSpec(sp.k)}
+  miniTile($('curCv'),cur,rot,true);
+  {const sp=specOf(cur),fl=stackFlag(cur),own=sp&&(cur.wish||fl),b=$('curI'),c=b.parentNode;b.hidden=!fl&&(!sp||!!own);if(sp&&!own){specBtn(b,sp);b.onclick=()=>openSpec(sp.k)}
+    else if(fl){flagBtn(b,fl);b.onclick=sp?()=>openSpec(sp.k):()=>toast('Banner '+NAME[fl]+': Ist sein Gebiet am Ende rundum geschlossen, gibt es 1 Punkt pro Plättchen.')}// Banner: Fahnen-Zeichen links oben, wie bei Sonderplättchen
     c.classList.toggle('lnk',!!own);c.onclick=own?()=>openSpec(sp.k):null;c.title=own?sp.name+': antippen für Infos':''}// mit Banner oder Auftrag: das Stapelbild selbst führt zu den Infos
   try{const w=cur&&cur.wish,tc=$('taskCard');tc.hidden=!w;if(w){tc.style.borderColor=HBArt.TASKCOL[w.t];$('taskIc').src=HBArt.iconURL(w.t,76);$('taskH').textContent='Auftrag: '+NAME[w.t]+' · genau '+w.n;
     $('taskS').textContent=(w.t==='P'||w.t==='W'?'Dieser '+(w.t==='P'?'Pfad':'Fluss')+' muss genau ':'Dieses '+NAME[w.t]+'-Gebiet muss genau ')+w.n+' Plättchen groß werden'}}catch(e){$('taskCard').hidden=true}
@@ -1185,7 +1188,7 @@ $('bReset').onclick=()=>{const b=$('bReset');if(b.dataset.sure!=='1'){b.dataset.
   b.dataset.sure='';$('camp').hidden=true;solo(true)};
 $('bLvX').onclick=()=>closeLand();$('bAgain').onclick=leave;$('bUndoEnd').onclick=()=>{if(G)act({k:'undo',n:G.n})};$('bView').onclick=()=>{const h=G&&G.done&&G.camp.history.find(x=>x.round===G.camp.round);if(h&&h.land){openLand(h,'end');return}endHidden=G.camp.round;$('end').hidden=true};// wie im Kampagnenblatt; nur alte Runden ohne gespeicherte Landschaft zeigen das Brett wie früher$('bEndOpen').onclick=()=>{endHidden=-1;$('end').hidden=false};
 $('bNext').onclick=()=>{if(G)act({k:'next',round:G.camp.round})};
-const rotate=d=>{if(VW)return;const wasArmed=!!(sel&&G&&armed===armKey(sel[0],sel[1]));rot=(rot+d+6)%6;if(wasArmed)armed=armKey(sel[0],sel[1]);if(G&&curId(G)!=null)miniTile($('curCv'),getTile(curId(G)),rot);updPlace()};
+const rotate=d=>{if(VW)return;const wasArmed=!!(sel&&G&&armed===armKey(sel[0],sel[1]));rot=(rot+d+6)%6;if(wasArmed)armed=armKey(sel[0],sel[1]);if(G&&curId(G)!=null)miniTile($('curCv'),getTile(curId(G)),rot,true);updPlace()};
 $('bRotL').onclick=()=>rotate(5);$('bRotR').onclick=()=>rotate(1); // rotate(1) dreht im Uhrzeigersinn
 $('bPlace').onclick=()=>{if(sel)place(sel[0],sel[1])};$('bHerz').onclick=()=>{if(G)act({k:'heart',n:G.n})};$('bUndo').onclick=()=>{if(G)act({k:'undo',n:G.n})};$('bDiscard').onclick=()=>{if(G)act({k:'skip',n:G.n})};$('bKura').onclick=()=>{if(G)act({k:G.store==null?'keep':'usestore',n:G.n})};
 if(/^#[A-Z0-9]{5}$/.test(location.hash))$('code').value=location.hash.slice(1);
