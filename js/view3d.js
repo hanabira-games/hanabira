@@ -448,7 +448,7 @@ if(uSnow>0.){vec3 snN0=inverseTransformDirection(normal,viewMatrix);vec3 snG=nor
   const others=[];let othId='',lastOthK='';
   function syncOthers(){const cur=HB.curTile(),gs=cur&&HB.ghosts?HB.ghosts().filter(g=>g.kind!=='bubble'):[],id=cur?G.seed+':'+cur.id:'';
     if(id!==othId){for(const o of others)scene.remove(o.g);others.length=0;othId=id}
-    while(others.length<gs.length&&cur){const g=tileGroup(cur);const tr=x=>{x=x.clone();x.transparent=true;x.depthWrite=false;return x};g.traverse(m=>{if(m.material){m.material=Array.isArray(m.material)?m.material.map(tr):tr(m.material);m.castShadow=false}});
+    while(others.length<gs.length&&cur){const g=tileGroup(cur);const tr=x=>{const w=x===waterMat;x=x.clone();x.transparent=true;x.depthWrite=!w;return x};g.traverse(m=>{if(m.material){if(m.material===waterMat)m.renderOrder=1;m.material=Array.isArray(m.material)?m.material.map(tr):tr(m.material);m.castShadow=false}});// Boden schreibt Tiefe und das Wasser kommt danach: sonst scheint die Wasserfläche (liegt über das ganze Feld knapp unter dem Boden) durch den halbdurchsichtigen Boden und das Plättchen wirkt überflutet
       const rim=new T.Mesh(cornerBand(T,.84,.96,0,.26).rotateX(-Math.PI/2).rotateY(Math.PI/6),new T.MeshBasicMaterial({transparent:true,opacity:.95,depthTest:false,side:T.DoubleSide}));rim.position.y=TH+.03;rim.renderOrder=12;g.add(rim);scene.add(g);others.push({g,rim})}
     others.forEach((o,i)=>{const gh=gs[i];o.g.visible=!!gh;if(!gh)return;const[x,z]=hx(gh.q,gh.r);o.g.position.set(x,gh.kind==='active'?.22:.14,z);o.g.rotation.y=-gh.rot*Math.PI/3;o.rim.material.color.set(gh.color);
       const op=gh.kind==='active'?.75:.45;o.g.traverse(m=>{if(m.material&&m!==o.rim)for(const x of[].concat(m.material))x.opacity=op})});
