@@ -491,26 +491,27 @@ if(uSnow>0.){vec3 snN0=inverseTransformDirection(normal,viewMatrix);vec3 snG=nor
   /* Zeichnet nur, wenn sich etwas geändert hat. Reine Zierde (Blütenblätter, schwebendes Plättchen) läuft mit
      halber Bildrate, Schatten werden nur bei echten Änderungen neu berechnet. Das schont Akku und schwache Geräte. */
   sun.shadow.autoUpdate=false;
-  let lastCamK='',lastGhostK='',lastDraw=0,force=true,quality=2,slowN=0,slowA=0,lastT=0,looping=false;
+  let lastCamK='',lastGhostK='',lastDraw=0,force=true,quality=2,slowN=0,slowA=0,lastT=0,looping=false,shC=null,shOld=false;// shC: Kamera beim letzten Schattenbild, shOld: Schatten beim Ziehen bewusst nicht erneuert
   function lowerQuality(){quality--;slowN=0;if(quality===1)R.setPixelRatio(1);else if(quality===0){R.shadowMap.enabled=false;sun.castShadow=false;propMat.needsUpdate=true;sideMat.needsUpdate=true;for(const L of texCache.values())L.mat.needsUpdate=true}force=true}
+  const calm=ms=>window.HBidle?HBidle.pace(ms):ms;// ohne Eingabe seltener zeichnen
   function loop(t){if(!on||(window.HBidle&&HBidle.sleeping())){looping=false;return}requestAnimationFrame(loop);G=HB.G;const dtRaw=t-lastT;lastT=t;
     if(!G){if(seed!==null){clearBoard();seed=null;bkey=skey='';force=true}if(force){force=false;placeCam();R.render(scene,camera)}return}
-    let dirty=force;force=false;
+    let dirty=force,camOnly=false;force=false;
     if(litDark!==HB.dark||litSnow!==!!HB.settings.snow){light();dirty=true}
     const bk=G.seed+'|'+G.placed.length+'|'+(G.rev||0)+'|'+G.taskDone.length+'|'+G.taskFail.length+'|'+G.blessed.length+'|'+HB.areaRev;if(bk!==bkey){bkey=bk;syncBoard();skey='';dirty=true}
     if(litSnow&&dirty)snowAll(scene);
     const cur=HB.curTile(),sk=bk+'|'+HB.rot+'|'+(cur?cur.id:'-')+'|'+G.done+'|'+HB.dark;if(sk!==skey){skey=sk;syncSlots();dirty=true}
     clampT();placeCam();
-    const camK=cam3.tx.toFixed(3)+','+cam3.tz.toFixed(3)+','+cam3.dist.toFixed(3)+','+cam3.yaw.toFixed(4)+','+innerWidth+'x'+innerHeight;if(camK!==lastCamK){lastCamK=camK;dirty=true}
-    const now=performance.now();if(drops.length)dirty=true;
+    const camK=cam3.tx.toFixed(3)+','+cam3.tz.toFixed(3)+','+cam3.dist.toFixed(3)+','+cam3.yaw.toFixed(4)+','+innerWidth+'x'+innerHeight;if(camK!==lastCamK){lastCamK=camK;camOnly=!dirty;dirty=true}else if(shOld&&ptr.size===0)dirty=true;// nach dem Ziehen einmal genau nachrechnen
+    const now=performance.now();if(drops.length){dirty=true;camOnly=false}
     drops=drops.filter(d=>{const f=Math.min(1,(now-d.t0)/320);d.g.position.y=.5*(1-f)*(1-f)-(f>.85?Math.sin((f-.85)/.15*Math.PI)*.02:0);if(f>=1)d.g.position.y=0;return f<1});
     const gAng0=gAng;syncGhost(t);
-    {const gs=HB.ghosts?HB.ghosts():[],ok=gs.map(g=>g.kind+g.q+','+g.r+','+g.rot+g.color).join('|')+(cur?cur.id:'');if(ok!==lastOthK){lastOthK=ok;syncOthers();dirty=true}}
-    const ghostK=ghost.visible?ghost.position.x+','+ghost.position.z+','+!!HB.sel+','+(cur?cur.id:''):'';if(ghostK!==lastGhostK||Math.abs(gAng-gAng0)>1e-4){lastGhostK=ghostK;dirty=true}
-    const petalsOn=NP>0&&!!HB.settings.petals;if(petalM.visible!==petalsOn){petalM.visible=petalsOn;dirty=true}
+    {const gs=HB.ghosts?HB.ghosts():[],ok=gs.map(g=>g.kind+g.q+','+g.r+','+g.rot+g.color).join('|')+(cur?cur.id:'');if(ok!==lastOthK){lastOthK=ok;syncOthers();dirty=true;camOnly=false}}
+    const ghostK=ghost.visible?ghost.position.x+','+ghost.position.z+','+!!HB.sel+','+(cur?cur.id:''):'';if(ghostK!==lastGhostK||Math.abs(gAng-gAng0)>1e-4){lastGhostK=ghostK;dirty=true;camOnly=false}
+    const petalsOn=NP>0&&!!HB.settings.petals;if(petalM.visible!==petalsOn){petalM.visible=petalsOn;dirty=true;camOnly=false}
     const animOn=!reduceM&&HB.settings.anim!==false&&quality>0;
     const ambient=(animOn||petalsOn||(ghost.visible&&!reduceM))&&!document.querySelector('.ov:not([hidden])');
-    if(!dirty&&!(ambient&&t-lastDraw>=(animOn&&!coarse?15:30))){drawMini();return}
+    if(!dirty&&!(ambient&&t-lastDraw>=(coarse?calm(30):animOn?15:30))){drawMini();return}
     if(animOn){uTime.value=t/1000;const ts=uTime.value;for(const g of tiles.values()){const A=g.userData.act;if(A)for(let i=0;i<A.length;i++)A[i](ts)}scene.fog.near=cam3.dist*1.6;scene.fog.far=cam3.dist*5;
       waterMat.bumpMap.offset.set(ts*.035,ts*.022);for(const L of lantG.children){const u=L.userData;L.position.y=u.y0+Math.sin(ts*1.2+u.ph)*.035;L.rotation.y=u.ph+ts*.15}
       const bc=frac(ts/38),bx=(bc*2-1)*(cam3.dist*1.3+6);birdG.visible=bc<.75;birdG.position.set(cam3.tx+bx*1.33,2.1+Math.sin(ts*.4)*.15,cam3.tz-1+bx*.35);birdG.rotation.y=-.26;
@@ -519,8 +520,10 @@ if(uSnow>0.){vec3 snN0=inverseTransformDirection(normal,viewMatrix);vec3 snG=nor
     if(animOn&&!dirty&&ptr.size===0&&!HB.settings.keepq){if(dtRaw>48&&dtRaw<400)slowA++;else slowA=Math.max(0,slowA-2);if(slowA>120){slowA=0;lowerQuality()}}
     // läuft es beim Ziehen dauerhaft zäh, Qualität senken: erst Auflösung, dann Schatten
     if(ptr.size>0&&dirty&&quality>0){if(dtRaw>42&&dtRaw<400)slowN++;else if(dtRaw<28)slowN=Math.max(0,slowN-1);if(slowN>45)lowerQuality()}
-    const dt=Math.min(4,(t-lastDraw)/16.7)||1;lastDraw=t;
-    if(dirty&&R.shadowMap.enabled){const sd=Math.max(7,Math.min(34,cam3.dist*.95));sun.position.set(cam3.tx-sd*.85,sd*.95,cam3.tz+sd*.5);sun.target.position.set(cam3.tx,0,cam3.tz);
+    const dt=Math.min(6,(t-lastDraw)/16.7)||1;lastDraw=t;
+    /* Bewegt sich nur die Kamera, reicht das vorhandene Schattenbild, bis sich der Ausschnitt merklich verschiebt (es ist größer als das Bild) */
+    if(dirty)shOld=!!(camOnly&&shC&&Math.hypot(cam3.tx-shC.x,cam3.tz-shC.z)<shC.sd*.15&&Math.abs(cam3.dist-shC.d)<shC.d*.12);
+    if(dirty&&!shOld&&R.shadowMap.enabled){const sd=Math.max(7,Math.min(34,cam3.dist*.95));shC={x:cam3.tx,z:cam3.tz,d:cam3.dist,sd};sun.position.set(cam3.tx-sd*.85,sd*.95,cam3.tz+sd*.5);sun.target.position.set(cam3.tx,0,cam3.tz);
       const sc=sun.shadow.camera;if(sc.right!==sd){sc.left=sc.bottom=-sd;sc.right=sc.top=sd;sc.near=.5;sc.far=sd*4;sc.updateProjectionMatrix()}sun.shadow.needsUpdate=true}
     if(petalsOn){for(let i=0;i<NP;i++){const q=pet[i];q.y-=q.v*(1+cam3.dist/12)*dt;q.x+=(Math.sin(t/1400+q.w)*.004+.003)*dt;q.a+=.02*dt;
       const sp=cam3.dist*1.1;if(q.y<0||Math.abs(q.x-cam3.tx)>sp||Math.abs(q.z-cam3.tz)>sp){q.y=cam3.dist*.45*(.4+Math.random()*.6);q.x=cam3.tx+(Math.random()-.5)*2*sp;q.z=cam3.tz+(Math.random()-.5)*2*sp}

@@ -1167,7 +1167,7 @@ if(GAME){orb.az=orb.taz=.3;orb.el=orb.tel=.72}
 
 /* ---------- Spiel: freie Felder, Vorschau des aktuellen Plättchens, Marken; Eingaben gehen an HB zurück ---------- */
 let gfx=null;
-if(GAME){const Art=parent.HBAtmos.Art,Y=.7,hexX=(q,r)=>2*A*(q+r*.5),hexZ=r=>1.5*R*r,flat=g=>{g.rotateX(-Math.PI/2);return g},bm=o=>new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,fog:false,...o});
+if(GAME){const Art=parent.HBAtmos.Art,Y=.7,hexX=(q,r)=>2*A*(q+r*.5),hexZ=r=>1.5*R*r,flat=g=>{g.rotateX(-Math.PI/2);return g},bm=o=>new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,fog:false,forceSinglePass:true/* flache Flächen: einmal zeichnen reicht */,...o});
   const MAXS=400,slotR=new THREE.InstancedMesh(flat(new THREE.RingGeometry(R*.84,R*.93,6,1,Math.PI/6)),bm({opacity:.8,side:THREE.DoubleSide}),MAXS),slotP=new THREE.InstancedMesh(flat(new THREE.CircleGeometry(R*.84,6,Math.PI/6)),bm({opacity:.2,color:0xfff3df,side:THREE.DoubleSide}),MAXS);
   for(const m of[slotR,slotP]){m.count=0;m.frustumCulled=false;m.layers.set(1);m.renderOrder=4;scene.add(m)}
   const gc=document.createElement('canvas');gc.width=gc.height=256;const gx=gc.getContext('2d'),gt=new THREE.CanvasTexture(gc);gt.colorSpace=THREE.SRGBColorSpace;gt.anisotropy=4;
@@ -1258,7 +1258,7 @@ const setVeg=v=>{v=!!v;if(v===VEG)return;VEG=v;for(const o of tileObjs){if(o.gra
 window.__atmos={noTrees(g){DBGH=g?2:1},furStat(){const r={near:0,surf:0,border:0,fin:0,shell:0};scene.traverse(m=>{if(!m.isMesh||!m.geometry.attributes.position)return;let v=true;for(let o=m;o;o=o.parent)if(!o.visible)v=false;if(!v)return;const n=tris(m.geometry);if(m.material===FURM)r.fin+=n;else if(m.material===SHM)r.shell+=n;else if(m.material===SFM)r.surf+=n;else if(m.material===BDM)r.border+=n;else if(m.material===actM)r.near+=n});return r},todShot:cv=>todShot(cv),tod:()=>({h:TOD.h,e:TOD.e}),h:height,bh:baseH,tiles:()=>[...TILES.values()],focus:(q,r)=>{if(gfx)gfx.focus(q,r)},veg:setVeg,ks:()=>KS,dbg:()=>tileObjs.map(o=>(o.lodR||[]).map(q=>{const k=[...BM].find(e=>e[1]===q.b)[0],bb=new THREE.Box3();q.b.getBoundingBoxAt(q.cur<0?q.ids.find(i=>i>=0):q.cur,bb);return[k,q.ids.join('/'),q.cur,q.n.join('/'),bb.min.toArray().map(v=>+v.toFixed(2)).join(','),bb.max.toArray().map(v=>+v.toFixed(2)).join(',')]})),lodStat:()=>{const r={n:[0,0,0],terrain:0,rim:0,bark:0,models:0,bloss:0,trees:0};for(const o of tileObjs){if(o.bl){r.bloss+=o.bl.count*2;r.trees+=o.trees.length}if(o.fxFar){r.fx=(r.fx||0)+o.fxTris;r.fxOn=(r.fxOn||0)+(o.fxFar.visible?1:0)}if(!o.lodR||!o.lodR.length)continue;r.n[o.L||0]++;for(const q of o.lodR){const k=[...BM].find(e=>e[1]===q.b)[0],i=q.cur<0?-1:q.ids.indexOf(q.cur);r[k==='terrain'||k==='rim'||k==='bark'?k:'models']+=i<0?0:q.n[i]}}return r},statI:()=>{const r=[];scene.traverse(m=>{if(!m.isInstancedMesh||!m.visible)return;const g=m.geometry,n=Math.round((g.index?g.index.count:g.attributes.position.count)/3);r.push([m.count,n,m.count*n])});return r.sort((a,b)=>b[2]-a[2])},stat:()=>{const r={model:0,actor:0,other:0,inst:0,by:{}},mk=new Map(Object.entries(MAT).map(([k,v])=>[v,k]));scene.traverse(m=>{if(!m.isMesh)return;const g=m.geometry,n=Math.round((g.index?g.index.count:g.attributes.position.count)/3);if(m.isInstancedMesh){r.inst+=n*m.count;return}const k=mk.get(m.material);if(k){r.model+=n;r.by[k]=(r.by[k]||0)+n}else if(m.material===actM)r.actor+=n;else r.other+=n});return r},walkers,time:()=>uTime.value,fx:()=>[...tileObjs.flatMap(o=>o.fx.map(f=>{const m=f.G.children[0];return[f.kind,m.position.x,m.position.z,m.rotation.y]})),...walkers.map(w=>['monk',w.m.position.x,w.m.position.z])],center,proj:(q,r)=>gfx?gfx.proj(q,r):[0,0],busy:()=>building||queue.length>0,n:()=>[TILES.size,tileObjs.length,BATCH.length],orb,snap(){orb.az=orb.taz;orb.el=orb.tel;orb.d=orb.td;camT.x=orb.tx;camT.z=orb.tz}};
 
 /* ---------- Nachbearbeitung ---------- */
-let sceneRT,composer,dof,rays,bloom,grade;const fsVert=`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+let sceneRT,composer,copy,dof,rays,bloom,grade;const fsVert=`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
 const DofShader={uniforms:{tDiffuse:{value:null},tDepth:{value:null},res:{value:new THREE.Vector2()},near:{value:1},far:{value:900},focus:{value:28},range:{value:9},maxblur:{value:9}},vertexShader:fsVert,
   fragmentShader:`#define TAPS ${COARSE?30:56}
 uniform sampler2D tDiffuse,tDepth;uniform vec2 res;uniform float near,far,focus,range,maxblur;varying vec2 vUv;
@@ -1275,25 +1275,42 @@ const RayShader={uniforms:{tDiffuse:{value:null},sun:{value:new THREE.Vector2(.5
     void main(){vec3 c=texture2D(tDiffuse,vUv).rgb;vec2 d=(sun-vUv)/44.;vec2 p=vUv;vec3 acc=vec3(0.);float w=1.;float j=fract(sin(dot(vUv,vec2(12.9898,78.233)))*43758.5453);p+=d*j;
       for(int i=0;i<44;i++){p+=d;vec2 q=clamp(p,0.,1.);vec3 s=texture2D(tDiffuse,q).rgb;float l=max(dot(s,vec3(.3,.5,.2))-1.7,0.);acc+=min(s,vec3(6.))*min(l,1.)*w;w*=.955;}
       gl_FragColor=vec4(c+acc/44.*amt*vec3(1.,.82,.66),1.);}`};
-const GradeShader={uniforms:{tDiffuse:{value:null},t:uTime},vertexShader:fsVert,
-  fragmentShader:`uniform sampler2D tDiffuse;uniform float t;varying vec2 vUv;
-    void main(){vec2 u=vUv-.5;float r2=dot(u,u);vec3 c;c.r=texture2D(tDiffuse,vUv+u*r2*.006).r;c.g=texture2D(tDiffuse,vUv).g;c.b=texture2D(tDiffuse,vUv-u*r2*.006).b;
+/* Tonwerte, Farbraum und Farbstimmung in einem Durchgang: OutputPass liefert die passenden Einstellungen (defines), hier steht nur der Shader */
+const GRADE=`precision highp float;uniform sampler2D tDiffuse;uniform float t;
+#include <tonemapping_pars_fragment>
+#include <colorspace_pars_fragment>
+varying vec2 vUv;
+    vec3 px(vec2 p){vec4 c=texture2D(tDiffuse,p);
+#ifdef ACES_FILMIC_TONE_MAPPING
+      c.rgb=ACESFilmicToneMapping(c.rgb);
+#elif defined(AGX_TONE_MAPPING)
+      c.rgb=AgXToneMapping(c.rgb);
+#else
+      c.rgb=NeutralToneMapping(c.rgb);
+#endif
+#ifdef SRGB_TRANSFER
+      c=sRGBTransferOETF(c);
+#endif
+      return c.rgb;}
+    void main(){vec2 u=vUv-.5;float r2=dot(u,u);vec3 c;c.r=px(vUv+u*r2*.006).r;c.g=px(vUv).g;c.b=px(vUv-u*r2*.006).b;
       float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.12);
       c=mix(c,c*c*(3.-2.*c),.32);
       c+=vec3(.022,.004,.05)*(1.-smoothstep(0.,.45,l));c*=mix(vec3(1.),vec3(1.05,1.0,.95),smoothstep(.45,1.,l));
       c*=1.-smoothstep(.16,.72,r2)*.42;
       float n=fract(sin(dot(vUv*vec2(1731.3,917.7)+fract(t)*31.,vec2(12.9898,78.233)))*43758.5453);c+=(n-.5)*.018;
-      gl_FragColor=vec4(c,1.);}`};
+      gl_FragColor=vec4(c,1.);}`;
+/* Der erste aktive Durchgang liest die Szene direkt; die Kopie (copy) braucht es nur, wenn Unschärfe und Strahlen beide aus sind, denn das Leuchten malt in sein Eingangsbild */
+const fromScene=p=>{const r=p.render;p.src=false;p.render=function(ren,w,rd,...a){r.call(this,ren,w,this.src?sceneRT:rd,...a)};return p};
 function resize(){const w=innerWidth,h=innerHeight,pr=Math.min(devicePixelRatio||1,COARSE?1.5:2)*(+Q.get('ss')||1)*resK*(fastWas?.8:1);renderer.setPixelRatio(pr);renderer.setSize(w,h,false);camera.aspect=w/h;
   camera.fov=(+Q.get('fov'))||(w/h<1?50:w/h<1.5?38:32);camera.updateProjectionMatrix();const W=Math.round(w*pr),H=Math.round(h*pr);
   if(sceneRT){sceneRT.dispose();composer.dispose()}
   sceneRT=new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType,samples:Q.has('nomsaa')?0:COARSE||LOW||fastWas?2:4,depthTexture:new THREE.DepthTexture(W,H)});
   composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(W,H,{type:THREE.HalfFloatType}));composer.setPixelRatio(1);composer.setSize(W,H);
-  composer.addPass(new TexturePass(sceneRT.texture));
-  dof=new ShaderPass(DofShader);dof.uniforms.tDepth.value=sceneRT.depthTexture;dof.uniforms.res.value.set(W,H);dofMax=H/1080*(+Q.get('blur')||6.5);composer.addPass(dof);
-  rays=new ShaderPass(RayShader);composer.addPass(rays);
+  copy=new TexturePass(sceneRT.texture);composer.addPass(copy);
+  dof=fromScene(new ShaderPass(DofShader));dof.uniforms.tDepth.value=sceneRT.depthTexture;dof.uniforms.res.value.set(W,H);dofMax=H/1080*(+Q.get('blur')||6.5);composer.addPass(dof);
+  rays=fromScene(new ShaderPass(RayShader));composer.addPass(rays);
   bloom=new UnrealBloomPass(new THREE.Vector2(W,H),.3,.8,1.0);composer.addPass(bloom);
-  composer.addPass(new OutputPass());grade=new ShaderPass(GradeShader);composer.addPass(grade);}
+  grade=new OutputPass();grade.uniforms.t=uTime;grade.material.fragmentShader=GRADE;composer.addPass(grade);}
 addEventListener('resize',resize);resize();
 
 
@@ -1417,7 +1434,10 @@ const t=SHOT?T0:Q.has('step')?T0+frames*.07:T0+clock.getElapsedTime();uTime.valu
   const fd=Math.max(3,camera.position.distanceTo(camT)-.5);const near=sstep(120,45,orb.d);dof.enabled=opt.dof&&near>.03;dof.uniforms.maxblur.value=dofMax*near;dof.uniforms.focus.value=fd;dof.uniforms.range.value=fd*.55;dof.uniforms.near.value=camera.near;dof.uniforms.far.value=camera.far;
   scene.fog.density=opt.fog?.0062*clamp(50/orb.d,.3,1):.0009;
   uCldSp.value=camera.position.distanceTo(camT);  lod();if(gfx)gfx.frame(t);
-  sv.copy(SUN).multiplyScalar(300).add(camera.position).project(camera);rays.uniforms.sun.value.set(sv.x*.5+.5,sv.y*.5+.5);rays.uniforms.amt.value=.5*TOD.ray*sstep(.1,.5,cp.set(0,0,-1).applyQuaternion(camera.quaternion).dot(SUN));
+  sv.copy(SUN).multiplyScalar(300).add(camera.position).project(camera);rays.uniforms.sun.value.set(sv.x*.5+.5,sv.y*.5+.5);cp.set(0,0,-1).applyQuaternion(camera.quaternion);
+  /* Sonnenstrahlen entstehen nur aus hellem Himmel: liegt auch der obere Bildrand unter dem Horizont (oder ist es Nacht), entfällt der teure Durchgang */
+  {const top=cp.y+Math.sqrt(Math.max(0,1-cp.y*cp.y))*Math.tan(camera.fov*Math.PI/360),am=.5*TOD.ray*sstep(.1,.5,cp.dot(SUN))*sstep(-.08,-.02,top);rays.uniforms.amt.value=am;rays.enabled=am>.002;
+    copy.enabled=!dof.enabled&&!rays.enabled;dof.src=dof.enabled;rays.src=rays.enabled&&!dof.enabled}
   renderer.info.reset();renderer.setRenderTarget(sceneRT);renderer.render(scene,camera);renderer.setRenderTarget(null);const tris=renderer.info.render.triangles,calls=renderer.info.render.calls;composer.render();
   /* Vorschau des Plättchens erst nach der Nachbearbeitung zeichnen, damit sie scharf bleibt */
   if(gfx&&gfx.over()){const ac=renderer.autoClear;renderer.autoClear=false;renderer.clearDepth();camera.layers.set(2);renderer.render(scene,camera);camera.layers.set(0);camera.layers.enable(1);renderer.autoClear=ac}
