@@ -29,11 +29,20 @@
     cx.shadowColor='rgba(80,40,50,.3)';cx.shadowBlur=5*k;cx.shadowOffsetY=1.5*k;cx.fillStyle=gr;cx.beginPath();cx.roundRect(x-w/2,y-h/2,w,h,h/2);cx.fill();cx.shadowColor='transparent';cx.strokeStyle='#fff';cx.lineWidth=1.6*k;cx.stroke();cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(t,x,y+.5*k);cx.restore()}
   const spAt=(sx,sy)=>{for(let i=spHits.length-1;i>=0;i--){const h=spHits[i];if(Math.hypot(sx-h.x,sy-h.y)<h.r)return h}return null};
 
+  /* Blütenblätter auf eigener Ebene: das Brett darunter muss für sie nicht neu gemalt werden */
+  const pc=document.createElement('canvas'),px=pc.getContext('2d'),coarse=matchMedia('(pointer:coarse)').matches;pc.hidden=true;pc.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none';cv.after(pc);let petT=0;
+  function drawPetals(t){petK=Math.min(6,(t-petT)/16.7);petT=t;
+    if(pc.hidden||pc.width!==cv.width||pc.height!==cv.height){pc.hidden=false;pc.width=cv.width;pc.height=cv.height}
+    px.setTransform(dpr,0,0,dpr,0,0);for(const p of petals)px.clearRect(p.x-9,p.y-9,18,18);
+    for(const p of petals){p.y+=p.v*petK;p.x+=(Math.sin(t/1400+p.w)*.5+.2)*petK;p.a+=.02*petK;if(p.y>H+10){p.y=-10;p.x=Math.random()*W}if(p.x>W+10)p.x=-10;
+      px.save();px.translate(p.x,p.y);if(paperSnow){px.fillStyle='rgba(255,255,255,.95)';px.strokeStyle='rgba(120,140,175,.45)';px.lineWidth=1;px.beginPath();px.arc(0,0,p.s*.6,0,7);px.fill();px.stroke()}else{px.rotate(p.a);px.fillStyle='rgba(240,160,185,.75)';px.beginPath();px.ellipse(0,0,p.s,p.s*.55,0,0,7);px.fill()}px.restore()}
+  }
   function frame(t){
     if(!on||(window.HBidle&&HBidle.sleeping())){looping=false;return}requestAnimationFrame(frame);
-    /* nur neu zeichnen, wenn sich etwas geändert hat; mit Blütenblättern höchstens 30 Bilder/s */
-    {const g=HB.G,c=g&&HB.curTile(),k=[cam.x,cam.y,cam.z,W,H,HB.rot,HB.sel,HB.hover,HB.dark,!!HB.settings.snow,g&&g.seed,g&&g.rev,g&&g.n,g&&g.placed&&g.placed.length,g&&HB.board.size,c&&c.id,g&&g.heartOn,HB.areaRev,g&&g.useStore,g&&g.turn,g&&HB.ghosts?HB.ghosts().map(e=>e.u+':'+e.q+','+e.r+','+e.rot+e.kind).join(';'):''].join('|'),pet=HB.settings.petals&&petals.length;
-      if(k===drawKey&&t-lastDraw<(pet?30:500))return;drawKey=k;petK=Math.min(4,(t-lastDraw)/16.7);lastDraw=t}
+    /* Blütenblätter höchstens 30 Bilder/s, hinter Dialogen gar nicht; das Brett nur, wenn sich etwas geändert hat */
+    if(HB.settings.petals&&petals.length){if(t-petT>=(coarse&&window.HBidle?HBidle.pace(30):30)&&!document.querySelector('.ov:not([hidden])'))drawPetals(t)}else if(!pc.hidden)pc.hidden=true;
+    {const g=HB.G,c=g&&HB.curTile(),k=[cam.x,cam.y,cam.z,W,H,HB.rot,HB.sel,HB.hover,HB.dark,!!HB.settings.snow,g&&g.seed,g&&g.rev,g&&g.n,g&&g.placed&&g.placed.length,g&&HB.board.size,c&&c.id,g&&g.heartOn,HB.areaRev,g&&g.useStore,g&&g.turn,g&&HB.ghosts?HB.ghosts().map(e=>e.u+':'+e.q+','+e.r+','+e.rot+e.kind).join(';'):''].join('|');
+      if(k===drawKey&&t-lastDraw<500)return;drawKey=k;lastDraw=t}
     if(paperDark!==HB.dark||paperSnow!==!!HB.settings.snow)makePaper();
     cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle=paper||'#f3eadb';cx.fillRect(0,0,W,H);
     const G=HB.G;
@@ -76,8 +85,6 @@
         ev.marks.forEach((m,i)=>{if(!m)return;const a=(-60*i)*Math.PI/180;cx.fillStyle=MC[m];cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.beginPath();cx.arc(x+Math.cos(a)*HS*k*.74,y-6*k+Math.sin(a)*HS*k*.74,4.5*k,0,7);cx.fill();cx.stroke()});
         if(ev.ok){const txt=HB.preview(pv[0],pv[1]);if(txt){cx.font='700 14px "Zen Maru Gothic",sans-serif';cx.textAlign='center';const tw=cx.measureText(txt).width+16;cx.fillStyle='rgba(251,246,238,.95)';cx.beginPath();cx.roundRect(x-tw/2,y-HS*k-34,tw,24,12);cx.fill();cx.fillStyle='#b9506f';cx.textBaseline='middle';cx.fillText(txt,x,y-HS*k-22)}}}
     }
-    if(HB.settings.petals)for(const p of petals){p.y+=p.v*petK;p.x+=(Math.sin(t/1400+p.w)*.5+.2)*petK;p.a+=.02*petK;if(p.y>H+10){p.y=-10;p.x=Math.random()*W}if(p.x>W+10)p.x=-10;
-      cx.save();cx.translate(p.x,p.y);if(paperSnow){cx.fillStyle='rgba(255,255,255,.95)';cx.strokeStyle='rgba(120,140,175,.45)';cx.lineWidth=1;cx.beginPath();cx.arc(0,0,p.s*.6,0,7);cx.fill();cx.stroke()}else{cx.rotate(p.a);cx.fillStyle='rgba(240,160,185,.75)';cx.beginPath();cx.ellipse(0,0,p.s,p.s*.55,0,0,7);cx.fill()}cx.restore()}
   }
 
   /* Eingabe: ziehen verschiebt, zwei Finger oder Mausrad zoomen */
@@ -101,7 +108,7 @@
   return{
     show(){on=true;cv.hidden=false;resize();if(!looping){looping=true;requestAnimationFrame(frame)}},
     _wake(){if(on&&!looping){looping=true;drawKey='';requestAnimationFrame(frame)}},
-    hide(){on=false;cv.hidden=true},
+    hide(){on=false;cv.hidden=true;pc.hidden=true},
     reset(){const w=innerWidth;cam.z=w<600?.8:1;cam.x=w/2;cam.y=innerHeight/2-40},
     _proj:(q,r)=>w2s(q,r),
     focus(q,r){cam.x=innerWidth/2-HS*SQ3*(q+r/2)*cam.z;cam.y=innerHeight/2-40-HS*1.5*r*cam.z}
